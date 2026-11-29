@@ -147,6 +147,16 @@ input,textarea,select{font-family:var(--font);font-size:14px;color:var(--tx)}
 #oqc-in{width:100%;font-size:17px;padding:13px 14px;border:1.5px solid var(--bd);border-radius:12px;outline:none;margin-bottom:11px;box-sizing:border-box;background:var(--bg);color:var(--tx)}
 #oqc-in:focus{border-color:var(--acc)}
 .oqc-tiles{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tm-modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.tm-modes button{min-height:38px;padding:0 3px;border-radius:9px;border:1px solid var(--bd2);background:var(--sur);color:var(--tx2);font-size:12px;font-weight:700;font-family:var(--font)}
+.tm-modes button.on{background:var(--tx);border-color:var(--tx);color:var(--sur)}
+.tm-explain{font-size:12px;color:var(--tx3);margin-top:6px;min-height:15px}
+.oqc-when{grid-template-columns:52px 1fr 1fr}
+.oqc-cal{position:relative;min-height:58px;border-radius:12px;border:1px solid var(--bd2);background:var(--bg3);font-size:22px;padding:0;overflow:hidden}
+.oqc-cal input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+#oqc-today{position:relative}
+#oqc-date-x{position:absolute;top:0;right:0;min-width:32px;min-height:32px;border:0;background:none;color:#fff;font-size:15px;font-weight:700;opacity:.9}
+.oqc-note{font-size:11px;color:var(--tx3);margin:-4px 0 8px}
 .oqc-t{min-height:58px;border-radius:12px;border:none;cursor:pointer;font-size:15px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center;padding:8px;text-align:center}
 .oqc-t:active{transform:scale(.96)}
 .oqc-div{display:flex;align-items:center;gap:8px;margin:13px 0 9px;font-size:11px;font-weight:700;color:var(--tx4);text-transform:uppercase;letter-spacing:.07em}
@@ -289,6 +299,7 @@ input,textarea,select{font-family:var(--font);font-size:14px;color:var(--tx)}
 .prio-dots.p0{color:var(--tx4)}.prio-dots.p0 i{background:none;border:1.5px solid currentColor;box-sizing:border-box;opacity:.55}
 .prio-dots.p1{color:#f59f00}.prio-dots.p2{color:#f76707}.prio-dots.p3{color:#e03131}
 .prio-b{font-weight:600!important}
+.prio-dots.prio-off{visibility:hidden;pointer-events:none}
 .prio-today{font-size:11px;color:var(--tx4);flex-shrink:0}
 .slot-add{min-width:32px;min-height:32px;display:inline-flex;align-items:center;justify-content:center;font-size:20px;font-weight:400;line-height:1;color:var(--tx2);background:none;border:none;padding:0;margin:-6px -4px -6px 0;flex-shrink:0}
 .srch-grp{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3);padding:12px 1rem 4px}
@@ -1363,28 +1374,32 @@ body.audio-on #toast{bottom:calc(var(--nav) + var(--audio-bar-h,54px) + 10px + e
     <div class="aw-chips aw-grid" id="aw-chips"></div>
     <div class="inp"><label>Text</label><input type="text" id="tm-text" placeholder="Task description" autocomplete="off"></div>
     <div class="aw-chips" id="aw-sugg"></div>
-    <div class="inp"><label>Tier</label>
-      <select id="tm-tier" onchange="updateTaskFields()">
+    <div class="inp"><label>When</label>
+      <div class="tm-modes" id="tm-modes">
+        <button type="button" data-m="day" onclick="_tmMode('day')">One day</button><button type="button" data-m="week" onclick="_tmMode('week')">Every week</button><button type="button" data-m="range" onclick="_tmMode('range')">Date range</button><button type="button" data-m="sticky" onclick="_tmMode('sticky')">Sticky</button>
+      </div>
+      <div class="tm-explain" id="tm-explain"></div>
+      <select id="tm-tier" onchange="updateTaskFields()" style="display:none" aria-hidden="true">
         <option value="1">Tier 1 — specific day / date</option>
         <option value="2">Tier 2 — window (from → to)</option>
         <option value="3">Tier 3 — sticky (always visible)</option>
       </select>
     </div>
     <div id="tm-t1">
-      <div class="inp"><label>How is this day specified?</label>
-        <select id="tm-day-mode" onchange="updateTaskDayMode()">
+      <div class="inp" style="display:none"><label>How is this day specified?</label>
+        <select id="tm-day-mode" onchange="updateTaskDayMode()" aria-hidden="true">
           <option value="weekday">Day of week (this/next occurrence)</option>
           <option value="recurring">Repeats every week on a day</option>
           <option value="date">Specific date</option>
         </select>
       </div>
-      <div id="tm-weekday-row" class="inp"><label>Day</label>
+      <div id="tm-weekday-row" class="inp"><label>Every</label>
         <select id="tm-day">
           <option value="Mon">Monday</option><option value="Tue">Tuesday</option><option value="Wed">Wednesday</option>
           <option value="Thu">Thursday</option><option value="Fri">Friday</option><option value="Sat">Saturday</option><option value="Sun">Sunday</option>
         </select>
       </div>
-      <div id="tm-date-row" class="inp" style="display:none"><label>Date (any date)</label><input type="date" id="tm-date"></div>
+      <div id="tm-date-row" class="inp" style="display:none"><label>Date</label><input type="date" id="tm-date"></div>
     </div>
     <div id="tm-t2" style="display:none">
       <div style="display:flex;gap:8px">
@@ -2714,6 +2729,41 @@ function openLPMenu(time,dateStr,endT){
   el('lp-menu-sh').classList.add('on');
 }
 function closeLPMenu(){el('lp-menu-sh').classList.remove('on');}
+// ── Quick add: a picked date turns "Today" into that date (one tap still saves) ──
+let _oqcDate=null;
+function _oqcPickDate(v){
+  _oqcDate=(v&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&v!==todayStr())?v:null;
+  const b=document.getElementById('oqc-today'),inp=document.getElementById('oqc-date'),note=document.getElementById('oqc-work-note');
+  if(inp&&!_oqcDate)inp.value='';
+  if(note)note.style.display=_oqcDate?'':'none';
+  if(!b)return;
+  if(!_oqcDate){b.textContent='Today';return;}
+  b.textContent=_ptFmt(new Date(_oqcDate+'T12:00:00'));
+  const x=document.createElement('span');x.id='oqc-date-x';x.setAttribute('role','button');x.title='Back to today';x.textContent='✕';
+  x.style.cssText='position:absolute;top:0;right:0;min-width:32px;min-height:32px;display:flex;align-items:center;justify-content:center;font-size:15px;opacity:.9';
+  x.onclick=e=>{e.stopPropagation();e.preventDefault();_oqcPickDate('');};
+  b.appendChild(x);
+}
+
+// ── After a tick: hide or bring back that row's dots, and re-sort a second later ──
+(function(){
+  const f=window.toggleDone;if(typeof f!=='function')return;
+  let t=null;
+  window.toggleDone=function(dk,cbEl){
+    const r=f.apply(this,arguments);
+    try{
+      const row=cbEl&&cbEl.parentElement,b=row&&row.querySelector(':scope > .prio-dots');
+      if(b){
+        const done=localStorage.getItem(dk)==='1',tk=OTASKS.find(x=>x.id===b.dataset.pid),n=done?0:_prioGet(tk,b.dataset.pdate);
+        b.classList.toggle('prio-off',done);b.className=b.className.replace(/\bp[0-3]\b/,'p'+n);b.innerHTML=_prioBtnHtml(n);
+        _prioMarkText(row,n);
+      }
+      clearTimeout(t);t=setTimeout(()=>{if(_curTab==='planner'&&_pv==='day')_prioResort();},1000);
+    }catch(e){}
+    return r;
+  };
+})();
+
 // ── Page-turn swipe (planner day / week, live screen), as in Work v260 ──
 // The page follows the finger 1:1 once the gesture is clearly sideways; the neighbouring page slides
 // in behind it; on release the old page (a frozen copy) leaves and the real new page arrives.
@@ -3290,12 +3340,13 @@ function _prioDecorate(view){
         const row=x.dataset.ptid?x:x.parentElement;if(!row||row.dataset.prioDone)return;
         const info=_prioRowInfo(row,view);if(!info||info.work)return;
         row.dataset.prioDone='1';row.dataset.prioId=info.t.id;row.dataset.prioDate=info.ds;
-        const n=_prioGet(info.t,info.ds);
+        const n=_prioRowDone(row)?0:_prioGet(info.t,info.ds);
         if(info.cv&&_prioPerDay(info.t)){const s=document.createElement('span');s.className='prio-today';s.textContent='today';row.appendChild(s);}
         const b=document.createElement('button');
         b.className='prio-dots p'+n;b.dataset.pid=info.t.id;b.dataset.pdate=info.ds;b.title='Priority';
         b.setAttribute('aria-label','Priority '+n+' of 3');b.innerHTML=_prioBtnHtml(n);
         b.setAttribute('onclick','_prioTap(this,event)');
+        if(_prioRowDone(row))b.classList.add('prio-off');
         row.appendChild(b);
         _prioMarkText(row,n);
         parents.add(row.parentElement);
@@ -3325,7 +3376,7 @@ function _prioSortRuns(parent){
   };
   kids.forEach(k=>{if(_prioIsRow(k))run.push(k);else flush();});flush();
 }
-function _prioRowPrio(r){if(!r.dataset.prioId)return _workRowPrio(r);const t=OTASKS.find(x=>x.id===r.dataset.prioId);return _prioGet(t,r.dataset.prioDate);}
+function _prioRowPrio(r){if(_prioRowDone(r))return 0;if(!r.dataset.prioId)return _workRowPrio(r);const t=OTASKS.find(x=>x.id===r.dataset.prioId);return _prioGet(t,r.dataset.prioDate);}
 function _prioRowDone(r){
   if(r.dataset.ptid)return false;
   const info=_prioRowInfo(r);const dk=info&&info.dk;
@@ -3334,12 +3385,13 @@ function _prioRowDone(r){
 let _prioTimer=null;
 function _prioTap(b,ev){
   if(ev){ev.stopPropagation();ev.preventDefault();}
+  if(b.classList.contains('prio-off'))return;            // ticked: no priority to change
   const id=b.dataset.pid,ds=b.dataset.pdate;const t=OTASKS.find(x=>x.id===id);if(!t)return;
   const n=(_prioGet(t,ds)+1)%4;
   _prioSet(t,ds,n);
   // The dots change now; the row stays where it is so the next tap lands on the same task.
   document.querySelectorAll('.prio-dots').forEach(x=>{
-    if(x.dataset.pid!==id||(x.dataset.pdate!==ds&&_prioPerDay(t)))return;
+    if(x.dataset.pid!==id||(x.dataset.pdate!==ds&&_prioPerDay(t))||x.classList.contains('prio-off'))return;
     x.className='prio-dots p'+n;x.innerHTML=_prioBtnHtml(n);x.setAttribute('aria-label','Priority '+n+' of 3');
     const row=x.parentElement;if(row)_prioMarkText(row,n);
   });
@@ -4350,8 +4402,8 @@ function _openAddTaskBase(){
   _editTaskId=null;el('task-title').textContent='Add Task';el('tm-text').value='';
   el('tm-tier').value='1';el('tm-del').style.display='none';
   const _tal=el('tm-app-link');if(_tal)_tal.value='';
-  el('tm-day-mode').value='weekday';
-  el('tm-day').value='Mon';
+  el('tm-day-mode').value='date';
+  el('tm-day').value=DS[new Date().getDay()];
   const d=new Date();const ds=_ld(d);
   el('tm-date').value=ds;el('tm-from').value=ds;
   const to=new Date(d);to.setDate(to.getDate()+6);el('tm-to').value=_ld(to);
@@ -4369,10 +4421,32 @@ function openEditTask(id){
   const _tal2=el('tm-app-link');if(_tal2)_tal2.value=t.appLink||'';
   el('tm-del').style.display='';updateTaskFields();el('task-md').classList.add('on');
 }
+// One day / Every week / Date range / Sticky, stored as before (tier 1 date, tier 1 recurring, tier 2, tier 3).
+// The old "day of the week (this or next)" choice is the same as one day: it becomes that day's next date.
+const _TM_EXPLAIN={day:'Shows on that date only.',week:'Comes back every week on this day.',
+  range:'Shows every day from the first date to the last.',sticky:'Always visible until ticked. No date.'};
+function _tmModeNow(){
+  const tier=+el('tm-tier').value,dm=el('tm-day-mode').value;
+  return tier===3?'sticky':tier===2?'range':dm==='recurring'?'week':'day';
+}
+function _tmMode(m){
+  if(m==='sticky')el('tm-tier').value='3';
+  else if(m==='range')el('tm-tier').value='2';
+  else{el('tm-tier').value='1';el('tm-day-mode').value=m==='week'?'recurring':'date';
+    if(m==='day'&&!el('tm-date').value)el('tm-date').value=todayStr();}
+  updateTaskFields();
+}
 function updateTaskFields(){
-  const tier=+el('tm-tier').value;
+  if(+el('tm-tier').value===1&&el('tm-day-mode').value==='weekday'){             // old kind: next date on that weekday
+    const want=DS.indexOf(el('tm-day').value),d=new Date();
+    if(want>=0){d.setDate(d.getDate()+((want-d.getDay()+7)%7));el('tm-date').value=_ld(d);}
+    el('tm-day-mode').value='date';
+  }
+  const tier=+el('tm-tier').value,m=_tmModeNow();
   el('tm-t1').style.display=tier===1?'':'none';el('tm-t2').style.display=tier===2?'':'none';
   if(tier===1)updateTaskDayMode();
+  document.querySelectorAll('#tm-modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  const ex=el('tm-explain');if(ex)ex.textContent=_TM_EXPLAIN[m];
 }
 function updateTaskDayMode(){
   const mode=el('tm-day-mode')?.value||'weekday';
@@ -7585,11 +7659,13 @@ if('serviceWorker' in navigator){
   <input id="oqc-in" type="text" placeholder="What needs doing?" autocomplete="off"
     onkeydown="if(event.key==='Enter')oqcSave(1);if(event.key==='Escape')closeOmniCapture()" oninput="_awRenderFor('oqc')">
   <div class="aw-chips" id="oqc-sugg"></div>
-  <div class="oqc-tiles">
-    <button class="oqc-t" style="background:var(--acc)" onclick="oqcSave(1)">Today</button>
+  <div class="oqc-tiles oqc-when">
+    <label class="oqc-cal" id="oqc-cal" title="Pick a date">📅<input type="date" id="oqc-date" aria-label="Pick a date" onchange="_oqcPickDate(this.value)"></label>
+    <button class="oqc-t" id="oqc-today" style="background:var(--acc)" onclick="oqcSave(1)">Today</button>
     <button class="oqc-t" style="background:#6b7280" onclick="oqcSave(3)">Ongoing</button>
   </div>
   <div class="oqc-div">Work</div>
+  <div class="oqc-note" id="oqc-work-note" style="display:none">Work tasks still land on today.</div>
   <div class="oqc-tiles" id="oqc-wcats"></div>
 </div>
 <script>
@@ -7602,10 +7678,12 @@ function openOmniCapture(){
   document.getElementById('oqc-sheet').classList.add('on');
   var i=document.getElementById('oqc-in');
   i.value='';
+  _oqcPickDate('');
   try{_awRenderFor('oqc');}catch(e){}
   setTimeout(function(){i.focus();},240);
 }
 function closeOmniCapture(){
+  try{_oqcPickDate('');}catch(e){}
   document.getElementById('oqc-bd').classList.remove('on');
   document.getElementById('oqc-sheet').classList.remove('on');
   document.getElementById('oqc-in').blur();
@@ -7614,19 +7692,19 @@ async function oqcSave(tier){
   var text=document.getElementById('oqc-in').value.trim();
   try{_awRemember(text);}catch(e){}
   if(!text){document.getElementById('oqc-in').focus();return;}
-  var d=new Date();
+  var d=_oqcDate?new Date(_oqcDate+'T12:00:00'):new Date(),when=_oqcDate?_ptFmt(d):'Today';
   OTASKS.push({
     id:'t_'+Date.now(),
     text:text,
     tier:tier,
     day:tier===3?null:DS[d.getDay()],
     recurring:false,
-    date:tier===3?null:d.toLocaleDateString('en-CA'),
+    date:tier===3?null:_ld(d),
     from:null,to:null,taskTime:null
   });
   await saveOmniTasks();
   closeOmniCapture();
-  showToast(tier===3?'\u2713 Added \u00B7 Ongoing':'\u2713 Added \u00B7 Today');
+  showToast(tier===3?'\u2713 Added \u00B7 Ongoing':'\u2713 Added \u00B7 '+when);
   try{if(_curTab==='planner')renderDay();}catch(e){}
   try{if(_curTab==='checklists'&&typeof renderCVTasks==='function')renderCVTasks();}catch(e){}
 }
