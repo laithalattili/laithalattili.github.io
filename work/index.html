@@ -111,6 +111,10 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .qc-row{display:flex;align-items:center;gap:8px;margin-bottom:11px}
 .qc-sticky{flex:1;min-height:42px;border-radius:var(--r);border:1.5px solid var(--border2);background:#fff;color:var(--text2);font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
 .qc-sticky.on{background:#fffbe6;border-color:#ffe066;color:#7d5800}
+.qc-date{position:relative;flex:0 0 46px;min-height:42px;border-radius:var(--r);border:1.5px solid var(--border2);background:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;overflow:hidden}
+.qc-date.on{background:#e7f5ff;border-color:#74c0fc}
+.qc-date input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.qc-sticky.dated{background:#e7f5ff;border-color:#74c0fc;color:#1864ab}
 .qc-div{display:flex;align-items:center;gap:8px;margin:12px 0 9px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em}
 .qc-div:before,.qc-div:after{content:'';flex:1;height:1px;background:var(--border)}
 .qc-chip{font-size:12px;font-weight:700;padding:7px 12px;border-radius:14px;border:1.5px solid var(--border2);background:#fff;color:var(--text2);cursor:pointer}
@@ -123,6 +127,18 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .plan-band{display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:9px;border:1px solid}
 .plan-band-count{font-size:10px;font-weight:700;color:#fff;border-radius:9px;padding:1px 7px}
 .tab.active{color:#212529;border-top:2px solid #212529;background:#f8f9fa}
+.tab.tab-plan{color:#00205B;font-weight:700}
+.tab.tab-plan .tab-icon{display:flex;align-items:center;justify-content:center;width:30px;height:24px;border-radius:8px;background:#e3e9f4;color:#00205B;margin-top:-3px}
+.tab.tab-plan .ico{width:16px;height:16px}
+.tab.tab-plan.active{color:#00205B;border-top-color:#00205B;background:#f3f6fb}
+.tab.tab-plan.active .tab-icon{background:#00205B;color:#fff}
+#tab-plan{touch-action:pan-y}
+.plan-wk{display:flex;align-items:center;gap:6px;padding:.1rem 0 .55rem}
+.plan-wk-btn{flex:0 0 36px;height:36px;border-radius:50%;border:1px solid var(--border);background:#fff;font-size:18px;color:#495057;cursor:pointer;line-height:1}
+.plan-wk-lbl{flex:1;text-align:center;font-size:13px;font-weight:700;color:var(--text2);line-height:1.2}
+.plan-wk-lbl.cur{color:#b7791f}
+.plan-wk-lbl small{display:block;font-size:10px;font-weight:600;color:#adb5bd}
+.plan-wk-now{flex:0 0 auto;height:30px;padding:0 10px;border-radius:15px;background:#fff7e6;border:1px solid #f59f00;color:#7d5800;font-size:11px;font-weight:700;cursor:pointer}
 .tab-dot{position:absolute;top:4px;right:calc(50% - 14px);width:7px;height:7px;border-radius:50%;background:#2b8a3e;display:none}
 .tab-content{display:none}.tab-content.active{display:block}
 
@@ -2375,11 +2391,11 @@ setTimeout(function(){var s=document.getElementById('boot-splash');if(!s)return;
   </div>
 </div>
 <div class="tabs">
-  <button class="tab active" onclick="showTab('sched',this)"><span class="tab-icon"><svg class="ico"><use href="#i-cal"/></svg></span>Sched</button>
   <button class="tab" onclick="showTab('lists',this)"><span class="tab-icon"><svg class="ico"><use href="#i-users"/></svg></span>Lists</button>
-  <button class="qc-fab plan-fab" id="plan-fab" onclick="showPlanTab(this)" aria-label="Open plan"><svg class="ico" style="width:24px;height:24px"><use href="#i-clip"/></svg></button>
-  <button class="qc-fab" onclick="openQuickCapture()" aria-label="Quick add task"><svg class="ico" style="width:26px;height:26px"><use href="#i-plus"/></svg></button>
   <button class="tab" onclick="showTab('calendar',this)"><span class="tab-icon"><svg class="ico"><use href="#i-cal"/></svg></span>Cal</button>
+  <button class="qc-fab plan-fab active" id="sched-fab" onclick="schedFabTap()" aria-label="Schedule"><svg class="ico" style="width:24px;height:24px"><use href="#i-table"/></svg></button>
+  <button class="qc-fab" onclick="openQuickCapture()" aria-label="Quick add task"><svg class="ico" style="width:26px;height:26px"><use href="#i-plus"/></svg></button>
+  <button class="tab tab-plan" id="plan-fab" onclick="showPlanTab(this)" aria-label="Open plan"><span class="tab-icon"><svg class="ico"><use href="#i-clip"/></svg></span>Plan</button>
   <button class="tab" onclick="showTab('workflows',this)"><span class="tab-icon"><svg class="ico"><use href="#i-mail"/></svg></span>Flows</button>
 </div>
 
@@ -23938,18 +23954,19 @@ function _awBarHtml(){
   return '<div class="aw-bar">Showing only <span class="aw-tag" style="background:'+a.c+'">'+_awFilter+'</span><button onclick="awFilter(null,event)">✕ Show all</button></div>';
 }
 // Quick capture: chips insert the action word; then earlier "middle parts" are offered
-function _awChipsRender(){
-  const el=document.getElementById('qc-aw');if(!el)return;
-  const cur=awParse((document.getElementById('qc-input')||{}).value||'');
-  el.innerHTML=ACTION_WORDS.map(a=>'<button type="button" class="aw-chip'+(cur&&cur.w===a.w?' on':'')+'" style="--awc:'+a.c+'" onmousedown="event.preventDefault()" onclick="awPick(\''+a.w+'\')">'+a.w+'</button>').join('');
+function _awChipsRender(inpId,boxId){
+  inpId=inpId||'qc-input';boxId=boxId||'qc-aw';
+  const el=document.getElementById(boxId);if(!el)return;
+  const cur=awParse((document.getElementById(inpId)||{}).value||'');
+  el.innerHTML=ACTION_WORDS.map(a=>'<button type="button" class="aw-chip'+(cur&&cur.w===a.w?' on':'')+'" style="--awc:'+a.c+'" onmousedown="event.preventDefault()" onclick="awPick(\''+a.w+'\',\''+inpId+'\')">'+a.w+'</button>').join('');
 }
-function awPick(w){
-  const inp=document.getElementById('qc-input');if(!inp)return;
+function awPick(w,inpId){
+  const inp=document.getElementById(inpId||'qc-input');if(!inp)return;
   const cur=awParse(inp.value);
   const rest=cur?cur.rest:inp.value.replace(/^\s+/,'');
   inp.value=(cur&&cur.w===w)?rest:(w+': '+rest);       // tapping the active chip removes it
   inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(e){}
-  try{qcOnInput();}catch(e){}
+  try{inp.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}
 }
 function _awMiddles(w){
   const seen={},out=[];
@@ -23959,19 +23976,20 @@ function _awMiddles(w){
   (typeof OMNI_TASKS!=='undefined'?OMNI_TASKS:[]).slice().reverse().forEach(x=>add(x&&x.text));
   return out;
 }
-function _awMidRender(){
-  const el=document.getElementById('qc-aw-mid'),inp=document.getElementById('qc-input');if(!el||!inp)return;
+function _awMidRender(inpId,boxId){
+  inpId=inpId||'qc-input';boxId=boxId||'qc-aw-mid';
+  const el=document.getElementById(boxId),inp=document.getElementById(inpId);if(!el||!inp)return;
   const a=awParse(inp.value);
   if(!a||a.rest.indexOf(':')>=0){el.innerHTML='';return;}       // only while the middle part is being typed
   const typed=a.rest.trim().toLowerCase();
   const list=_awMiddles(a.w).filter(m=>!typed||m.toLowerCase().indexOf(typed)===0).slice(0,6);
-  el.innerHTML=list.map(m=>'<button type="button" class="aw-mid" onmousedown="event.preventDefault()" data-m="'+_omniEsc(m)+'" onclick="awPickMid(this.getAttribute(\'data-m\'))">'+_omniEsc(m)+'</button>').join('');
+  el.innerHTML=list.map(m=>'<button type="button" class="aw-mid" onmousedown="event.preventDefault()" data-m="'+_omniEsc(m)+'" onclick="awPickMid(this.getAttribute(\'data-m\'),\''+inpId+'\')">'+_omniEsc(m)+'</button>').join('');
 }
-function awPickMid(m){
-  const inp=document.getElementById('qc-input');const a=awParse(inp.value);if(!a)return;
+function awPickMid(m,inpId){
+  const inp=document.getElementById(inpId||'qc-input');if(!inp)return;const a=awParse(inp.value);if(!a)return;
   inp.value=a.w+': '+m+': ';
   inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(e){}
-  try{qcOnInput();}catch(e){}
+  try{inp.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}
 }
 
 // Setting: show personal event names and task texts inside Work (default on).
@@ -25525,7 +25543,7 @@ function renderTodayView(){
     function _taskRow(t){
       const _done=localStorage.getItem(t.scope==='sticky'?('plan_done_'+t.id):('plan_done_'+t.id+'_w'+_wNum))==='1';
       const _cat=_catMap[t.cat]||{color:'#868e96'};
-      return`<div class="plan-task-row${planPrio(t)?' p'+planPrio(t):''}" data-task-id="${t.id}" style="background:#fff;border-radius:8px;margin-bottom:3px;border:1px solid #e9ecef">
+      return`<div class="plan-task-row${planPrioEff(t)?' p'+planPrioEff(t):''}" data-task-id="${t.id}" style="background:#fff;border-radius:8px;margin-bottom:3px;border:1px solid #e9ecef">
         <div class="plan-task-cat-dot" style="background:${_cat.color}"></div>
         <input type="checkbox" ${_done?'checked':''} onchange="planToggleDone('${t.id}')">
         <div class="plan-task-label${_done?' done':''}">
@@ -25539,6 +25557,7 @@ function renderTodayView(){
     const _sticky=_planTs.filter(t=>t.scope==='sticky'&&_awPass(t));
     const _nonSticky=_planTs.filter(t=>t.scope!=='sticky'&&_awPass(t));
 
+    _prioDoneFn=t=>localStorage.getItem(t.scope==='sticky'?('plan_done_'+t.id):('plan_done_'+t.id+'_w'+_wNum))==='1';
     let _tHtml='';
     if(_taskSortMode()==='prio'){
       // One list for the whole day: most dots first, then by action word; category shown by the dot colour
@@ -26473,6 +26492,7 @@ function renderWeekTasksView(){
   // Task done key: sticky uses task id, others use id+weekNum
   function doneKey(t){return t.scope==='sticky'?('plan_done_'+t.id):('plan_done_'+t.id+'_w'+wNum);}
   function isDone(t){return localStorage.getItem(doneKey(t))==='1';}
+  _prioDoneFn=isDone;
   function toggleDone(taskId){
     const t=tasks.find(x=>x.id===taskId);if(!t)return;
     const k=doneKey(t);
@@ -26504,7 +26524,7 @@ function renderWeekTasksView(){
     }
     if(t.time)metaParts.push('⏱ '+t.time);
     if(t.anchor&&!_tpAnchorFuture(t)&&!done)metaParts.push(`<span onclick="event.stopPropagation();tpGapPicker('${t.id}')" style="color:#f59f00;font-weight:700;cursor:pointer" title="The planned period passed — tap to replan">📌 planned ${_tpTraceLbl(t)} · replan</span>`);
-    return`<div class="plan-task-row${planPrio(t)?' p'+planPrio(t):''}" data-task-id="${t.id}">
+    return`<div class="plan-task-row${planPrioEff(t)?' p'+planPrioEff(t):''}" data-task-id="${t.id}">
       <div class="plan-task-cat-dot" style="background:${cat.color}"></div>
       <input type="checkbox" ${done?'checked':''} onchange="planToggleDone('${t.id}')">
       <div style="flex:1">
@@ -26517,8 +26537,12 @@ function renderWeekTasksView(){
     </div>`;
   }
 
-  let html=`<div id="tt-plan-sticky"><div style="display:flex;align-items:center;justify-content:space-between;padding:.25rem 0 .5rem">
-    <div style="font-size:12px;font-weight:600;color:var(--text2)">W${wNum} · ${fmtD(mon)} – ${fmtD(fri)}</div>
+  const _rel=ttWeekOffset===0?'This week':ttWeekOffset===1?'Next week':ttWeekOffset===-1?'Last week':(Math.abs(ttWeekOffset)+' weeks '+(ttWeekOffset>0?'ahead':'ago'));
+  let html=`<div id="tt-plan-sticky"><div class="plan-wk">
+    <button class="plan-wk-btn" onclick="planNavWeek(-1)" aria-label="Previous week">‹</button>
+    <div class="plan-wk-lbl${ttWeekOffset===0?' cur':''}" id="plan-wk-lbl">W${wNum} · ${fmtD(mon)} – ${fmtD(fri)}<small>${_rel}</small></div>
+    ${ttWeekOffset!==0?'<button class="plan-wk-now" onclick="planNavWeek(0)">This week</button>':''}
+    <button class="plan-wk-btn" onclick="planNavWeek(1)" aria-label="Next week">›</button>
   </div>
   <div class="plan-view-toggle">
     <button class="plan-tog-btn${viewMode==='day'?' active':''}" onclick="setPlanView('day')">By Day</button>
@@ -26668,6 +26692,10 @@ function planPrio(t){
   if(t.scope==='recurring')return(t.prioBy&&t.prioBy[_prioWeekKey()])||0;
   return t.prio||0;
 }
+// A ticked task shows no dots and sorts as "no priority"; the value is kept, so unticking brings
+// the dots back. Each list sets _prioDoneFn to its own "is this ticked here?" before rendering.
+let _prioDoneFn=null;
+function planPrioEff(t){try{if(_prioDoneFn&&_prioDoneFn(t))return 0;}catch(e){}return planPrio(t);}
 // WITHIN each category: higher priority first; then grouped by action word in the list's order
 // (untagged tasks last); otherwise the original order.
 function _awRank(x){const a=awParse(x&&x.text);if(!a)return 999;const i=ACTION_WORDS.findIndex(w=>w.w===a.w);return i<0?999:i;}
@@ -26681,7 +26709,7 @@ function toggleTaskSort(){
   try{if(ttView==='today')renderTodayView();}catch(e){}
 }
 function _prioSortFlat(list){
-  return list.map((x,n)=>({x,n})).sort((a,b)=>(planPrio(b.x)-planPrio(a.x))||(_awRank(a.x)-_awRank(b.x))||(a.n-b.n)).map(o=>o.x);
+  return list.map((x,n)=>({x,n})).sort((a,b)=>(planPrioEff(b.x)-planPrioEff(a.x))||(_awRank(a.x)-_awRank(b.x))||(a.n-b.n)).map(o=>o.x);
 }
 // Sticky block: category-first with small visible category labels (By category mode),
 // or one dots-first list (By priority mode). rowFn draws one task.
@@ -26706,7 +26734,7 @@ function _prioSortGrouped(list){
   else list.forEach((x,i)=>{if(!(x.cat in order))order[x.cat]=i;});   // no saved order: first appearance
   return list.map((x,n)=>({x,n})).sort((a,b)=>{
     const ca=order[a.x.cat]??999,cb=order[b.x.cat]??999;
-    return (ca-cb)||(planPrio(b.x)-planPrio(a.x))||(_awRank(a.x)-_awRank(b.x))||(a.n-b.n);
+    return (ca-cb)||(planPrioEff(b.x)-planPrioEff(a.x))||(_awRank(a.x)-_awRank(b.x))||(a.n-b.n);
   }).map(o=>o.x);
 }
 function _prioSort(list){
@@ -26714,12 +26742,14 @@ function _prioSort(list){
   list.forEach((x,i)=>{const c=x.cat||'';(byCat[c]=byCat[c]||[]).push(i);});
   Object.keys(byCat).forEach(c=>{
     const idx=byCat[c];
-    const sorted=idx.map((i,n)=>({x:list[i],n})).sort((a,b)=>(planPrio(b.x)-planPrio(a.x))||(_awRank(a.x)-_awRank(b.x))||(a.n-b.n));
+    const sorted=idx.map((i,n)=>({x:list[i],n})).sort((a,b)=>(planPrioEff(b.x)-planPrioEff(a.x))||(_awRank(a.x)-_awRank(b.x))||(a.n-b.n));
     idx.forEach((i,n)=>{out[i]=sorted[n].x;});
   });
   return out;
 }
 function _prioDotsHtml(t){
+  let _dn=false;try{_dn=!!(_prioDoneFn&&_prioDoneFn(t));}catch(e){}
+  if(_dn)return '<span class="prio-dots" style="visibility:hidden" aria-hidden="true"></span>';
   const n=planPrio(t);
   return `<button class="prio-dots p${n}" data-prio-id="${t.id}" onclick="planCyclePrio('${t.id}',event)" title="Priority" aria-label="Priority ${n} of 3">${n?'●'.repeat(n):'○'}</button>`;
 }
@@ -26845,13 +26875,21 @@ function _openPlanTaskModal(existing,defaultDay,defaultCat){
   // Pre-compute today's date string for default date input
   const todayISO=_todayDateStr();
   // Default date: if defaultDay given, find that day's date in current week
-  let defaultDateISO=t.date||todayISO;
+  let defaultDateISO=t.date||((ttWeekOffset!==0&&_activeMainTab==='plan')?_dateToStr(mon):todayISO);
   if(!t.date&&defaultDay){
     const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
     const di=days.indexOf(defaultDay);
     if(di>=0){const dd=new Date(mon);dd.setDate(mon.getDate()+di);defaultDateISO=_dateToStr(dd);}
   }
 
+  // "A day this week" and "a specific date" are one choice now (A day). An older week-day task
+  // opens on its real date and is saved as a dated task.
+  if(existing&&t.scope==='week-day'&&!t.date&&t.day){
+    const _di=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(t.day);
+    const _b=t.weekStart?new Date(t.weekStart+'T00:00:00'):new Date(mon);
+    if(_di>=0){_b.setDate(_b.getDate()+_di);defaultDateISO=_dateToStr(_b);}
+  }
+  const _uiScope=(t.scope==='week-day'||(!existing&&defaultDay))?'day':t.scope;
   const catOpts=cats.length
     ? cats.map(ct=>`<option value="${ct.id}"${t.cat===ct.id?' selected':''}>${ct.name}</option>`).join('')
     : '<option value="">No categories — add in Settings</option>';
@@ -26864,7 +26902,7 @@ function _openPlanTaskModal(existing,defaultDay,defaultCat){
     {v:'recurring',l:'Recurring',        sub:'Repeats on a schedule'},
     {v:'sticky',   l:'Sticky',           sub:'Always visible until ticked'},
   ];
-  const scopeOpts=scopeRows.map(o=>`<option value="${o.v}"${t.scope===o.v?' selected':''}>${o.l} — ${o.sub}</option>`).join('');
+  const scopeOpts=scopeRows.map(o=>`<option value="${o.v}"${_uiScope===o.v?' selected':''}>${o.l} — ${o.sub}</option>`).join('');
 
   const recurOpts=[
     {v:'weekly',    l:'Every week'},
@@ -26875,10 +26913,11 @@ function _openPlanTaskModal(existing,defaultDay,defaultCat){
   const dayOpts=['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
     .map(d=>`<option value="${d}"${(t.recurDay||t.day||defaultDay||'Mon')===d?' selected':''}>${d}</option>`).join('');
 
-  const showDate  = t.scope==='day';
-  const showRecur = t.scope==='recurring';
+  const showDate  = _uiScope==='day';
+  const showRecur = _uiScope==='recurring';
 
   window._ptmTask=t;
+  setTimeout(()=>{try{_awChipsRender('ptm-text','ptm-aw');_awMidRender('ptm-text','ptm-aw-mid');ptmWhenSync();}catch(e){}},0);
   const modal=document.createElement('div');
   modal.id='plan-task-modal';
   modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;display:flex;align-items:flex-end;justify-content:center';
@@ -26890,8 +26929,11 @@ function _openPlanTaskModal(existing,defaultDay,defaultCat){
 
     <div style="margin-bottom:.75rem">
       <label style="font-size:11px;font-weight:600;color:#495057;display:block;margin-bottom:4px">TASK</label>
+      <div id="ptm-aw" class="qc-aw"></div>
       <input type="text" id="ptm-text" value="${(t.text||'').replace(/"/g,'&quot;')}" placeholder="What needs to be done?" autocomplete="off"
+        oninput="_awChipsRender('ptm-text','ptm-aw');_awMidRender('ptm-text','ptm-aw-mid')"
         style="font-size:14px;padding:9px 11px;width:100%;box-sizing:border-box;border:1.5px solid var(--border);border-radius:9px;outline:none">
+      <div id="ptm-aw-mid" class="qc-aw-mid" style="margin:8px 0 0"></div>
     </div>
 
     <div style="margin-bottom:.75rem">
@@ -26904,13 +26946,16 @@ function _openPlanTaskModal(existing,defaultDay,defaultCat){
     </div>
     <div id="ptm-say-row" style="margin-bottom:.75rem;${t.say?'':'display:none'}"></div>
     <div id="ptm-scope-row" style="margin-bottom:.75rem;${t.say?'display:none':''}">
-      <label style="font-size:11px;font-weight:600;color:#495057;display:block;margin-bottom:4px">SCOPE</label>
-      <select id="ptm-scope" onchange="planModalScopeChange()"
-        style="width:100%;font-size:13px;padding:8px 10px;border:1.5px solid var(--border);border-radius:9px;background:#fff">${scopeOpts}</select>
+      <label style="font-size:11px;font-weight:600;color:#495057;display:block;margin-bottom:4px">WHEN</label>
+      <div id="ptm-when" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+        ${[['day','A day'],['week',ttWeekOffset===0?'This week':('Week '+getWeekNumber(ttWeekOffset))],['recurring','Repeats'],['sticky','Sticky']].map(o=>`<button type="button" data-when="${o[0]}" onclick="ptmSetWhen('${o[0]}')" style="font-size:12px;font-weight:700;padding:10px 2px;border-radius:9px;cursor:pointer;border:1.5px solid var(--border);background:#fff;color:#495057">${o[1]}</button>`).join('')}
+      </div>
+      <div id="ptm-when-hint" style="font-size:11px;color:#868e96;margin-top:6px;min-height:14px"></div>
+      <select id="ptm-scope" onchange="planModalScopeChange()" style="display:none">${scopeOpts}</select>
     </div>
 
     <!-- Week + day-of-week row -->
-    <div id="ptm-weekday-row" style="margin-bottom:.75rem;${t.scope==='week-day'?'':'display:none'}">
+    <div id="ptm-weekday-row" style="margin-bottom:.75rem;display:none">
       <label style="font-size:11px;font-weight:600;color:#495057;display:block;margin-bottom:4px">DAY</label>
       <select id="ptm-weekday" style="width:100%;font-size:13px;padding:8px 10px;border:1.5px solid var(--border);border-radius:9px;background:#fff">${dayOpts}</select>
     </div>
@@ -26918,8 +26963,12 @@ function _openPlanTaskModal(existing,defaultDay,defaultCat){
     <!-- Specific date row -->
     <div id="ptm-date-row" style="margin-bottom:.75rem;${showDate?'':'display:none'}">
       <label style="font-size:11px;font-weight:600;color:#495057;display:block;margin-bottom:4px">DATE</label>
-      <input type="date" id="ptm-date" value="${defaultDateISO}"
-        style="width:100%;box-sizing:border-box;font-size:13px;padding:8px 10px;border:1.5px solid var(--border);border-radius:9px;background:#fff">
+      <div style="display:flex;gap:6px">
+        <button type="button" onclick="ptmDateQuick(0)" style="font-size:12px;font-weight:600;padding:8px 10px;border-radius:9px;border:1.5px solid var(--border);background:#fff;cursor:pointer">Today</button>
+        <button type="button" onclick="ptmDateQuick(1)" style="font-size:12px;font-weight:600;padding:8px 10px;border-radius:9px;border:1.5px solid var(--border);background:#fff;cursor:pointer">Tomorrow</button>
+        <input type="date" id="ptm-date" value="${defaultDateISO}"
+          style="flex:1;min-width:0;box-sizing:border-box;font-size:13px;padding:8px 10px;border:1.5px solid var(--border);border-radius:9px;background:#fff">
+      </div>
     </div>
 
     <!-- Recurring options -->
@@ -26998,6 +27047,18 @@ function ptmPickSub(v,el){
   const hid=document.getElementById('ptm-sub');if(hid)hid.value=v;
 }
 
+function ptmSetWhen(v){const s=document.getElementById('ptm-scope');if(s){s.value=v;planModalScopeChange();}ptmWhenSync();}
+function ptmWhenSync(){
+  const v=(document.getElementById('ptm-scope')||{}).value;
+  document.querySelectorAll('#ptm-when [data-when]').forEach(b=>{
+    const on=b.getAttribute('data-when')===v;
+    b.style.background=on?'#212529':'#fff';b.style.color=on?'#fff':'#495057';b.style.borderColor=on?'#212529':'var(--border)';
+  });
+  const h=document.getElementById('ptm-when-hint');
+  if(h)h.textContent={day:'Shows on that date only.',week:(ttWeekOffset===0?'Shows all this week, with no particular day.':'Shows all of week '+getWeekNumber(ttWeekOffset)+' (the week you are looking at), with no particular day.'),
+    recurring:'Comes back on a chosen day every week, 2 weeks or month.',sticky:'Stays on every day until you tick it.'}[v]||'';
+}
+function ptmDateQuick(n){const d=new Date();d.setDate(d.getDate()+n);const e=document.getElementById('ptm-date');if(e)e.value=_dateToStr(d);}
 function planModalScopeChange(){
   const scope=document.getElementById('ptm-scope')?.value;
   const showWeekDay = scope==='week-day';
@@ -30251,8 +30312,61 @@ function doHouseBulkImport(){
 
 
 let _activeMainTab='sched';
+// The Plan page can look at other weeks without moving the schedule: the schedule's own week is
+// remembered on the way in and put back on the way out.
+let _planBackWeek=null;
+function _planLeave(to){
+  if(_activeMainTab!=='plan'||to==='plan'||_planBackWeek===null)return;
+  const moved=ttWeekOffset!==_planBackWeek;ttWeekOffset=_planBackWeek;_planBackWeek=null;
+  if(moved){try{renderTimetable();}catch(e){}}
+}
+function planNavWeek(dir,anim){
+  const el=document.getElementById('tt-week-view');
+  const go=()=>{if(_planBackWeek===null)_planBackWeek=ttWeekOffset;ttWeekOffset=dir===0?0:ttWeekOffset+dir;renderWeekTasksView();};
+  if(!el||!anim||dir===0){go();if(el){el.style.transition='';el.style.transform='';el.style.opacity='';}return;}
+  const w=window.innerWidth;
+  el.style.transition='transform .16s ease-in,opacity .16s';el.style.transform='translateX('+(-dir*w)+'px)';el.style.opacity='.3';
+  setTimeout(()=>{go();el.style.transition='none';el.style.transform='translateX('+(dir*w)+'px)';
+    void el.offsetWidth;el.style.transition='transform .2s ease-out,opacity .2s';el.style.transform='translateX(0)';el.style.opacity='1';
+    setTimeout(()=>{el.style.transition='';el.style.transform='';el.style.opacity='';},230);},165);
+}
+// Sched button: opens the schedule; tapped while already there, it jumps back to now.
+function schedFabTap(){
+  if(_activeMainTab==='sched'){try{ttGoNow();}catch(e){}return;}
+  showTab('sched');
+}
+(function(){   // the round Sched button follows whatever makes the schedule page visible
+  const run=()=>{const t=document.getElementById('tab-sched'),f=document.getElementById('sched-fab');if(!t||!f)return false;
+    const s=()=>f.classList.toggle('active',t.classList.contains('active'));s();
+    new MutationObserver(s).observe(t,{attributes:true,attributeFilter:['class']});return true;};
+  if(!run())document.addEventListener('DOMContentLoaded',run);
+})();
+// Plan page: drag sideways to turn the week (the page follows the finger)
+(function(){
+  let sx=0,sy=0,st=0,mode=0,el=null;   // mode 0 idle, 1 undecided, 2 horizontal, 3 vertical
+  const on=()=>_activeMainTab==='plan'&&!document.querySelector('#plan-task-modal,#qc-sheet.open,.modal-overlay.open,#tp-overlay');
+  document.addEventListener('touchstart',e=>{mode=0;
+    if(!on()||!e.touches||e.touches.length!==1)return;
+    if(!e.target.closest||!e.target.closest('#tab-plan')||e.target.closest('input,textarea,select'))return;
+    el=document.getElementById('tt-week-view');if(!el)return;
+    sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();mode=1;},{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(!mode||mode===3)return;const t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(mode===1){if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){mode=3;return;}
+      if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.5){mode=2;el.style.transition='none';}else return;}
+    el.style.transform='translateX('+dx+'px)';},{passive:true});
+  const end=e=>{
+    if(mode!==2){mode=0;return;}mode=0;
+    const t=(e.changedTouches&&e.changedTouches[0])||{clientX:sx};const dx=t.clientX-sx,dt=Date.now()-st;
+    _ptLpSuppress=true;setTimeout(()=>{_ptLpSuppress=false;},350);          // the drag must not tick a task
+    if(e.type==='touchend'&&(Math.abs(dx)>90||(Math.abs(dx)>40&&dt<300))){planNavWeek(dx<0?1:-1,true);return;}
+    el.style.transition='transform .18s ease-out';el.style.transform='translateX(0)';
+    setTimeout(()=>{el.style.transition='';el.style.transform='';},200);};
+  document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});
+})();
 function showPlanTab(btn){
   if(ttEditMode)lockEditMode();
+  if(_activeMainTab!=='plan')_planBackWeek=ttWeekOffset;
   document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   document.getElementById('tab-plan').classList.add('active');
@@ -30271,6 +30385,7 @@ function showSettingsTab(){
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   document.getElementById('plan-fab')?.classList.remove('active');
   document.getElementById('tab-settings').classList.add('active');
+  _planLeave('settings');
   _activeMainTab='settings';
   updateGlobalDefaultBtn();
 }
@@ -30285,7 +30400,9 @@ function showTab(name,btn){
   document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   document.getElementById('plan-fab')?.classList.remove('active');
+  btn=document.querySelector('.tab[onclick*="showTab(\''+name+'\'"]');   // never trust the caller's button: the bar order changed
   document.getElementById('tab-'+name).classList.add('active');if(btn)btn.classList.add('active');
+  _planLeave(name);
   _activeMainTab=name;
   try{setTimeout(_syncHeaderHeight,50);}catch(e){} // re-measure sticky layer heights for the tab now visible
   if(name==='sched'){_ttScrollToNow=true;renderTimetable();}
@@ -38828,7 +38945,7 @@ try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;cons
   <div id="qc-tag" style="display:none;margin:-6px 0 10px;font-size:11px"></div>
   <div id="qc-step1">
     <button id="qc-note-btn" onclick="qcSaveNote()" style="display:none;width:100%;min-height:52px;border:none;border-radius:var(--r);background:#0f766e;color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:10px"></button>
-    <div class="qc-row"><button id="qc-sticky" class="qc-sticky" onclick="qcToggleSticky()">Today</button></div>
+    <div class="qc-row"><label class="qc-date" id="qc-date-btn" title="Pick another date">📅<input type="date" id="qc-date" onclick="try{this.showPicker()}catch(e){}" onchange="qcPickDate(this.value)"></label><button id="qc-sticky" class="qc-sticky" onclick="qcToggleSticky()">Today</button></div>
     <div class="qc-cats" id="qc-cats"></div>
     <div class="qc-div">Personal</div>
     <div class="qc-cats"><button class="qc-cat" style="background:#6d4c9f;grid-column:1/-1" onclick="qcSendPersonal()">Send to Omni</button></div>
@@ -38851,9 +38968,21 @@ try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;cons
 </div>
 <script>
 var _qcSticky=false,_qcCtx=null,_qcSub=null,_qcVerb=null,_qcTag=null,_qcGradeSel=null;
+var _qcDate=null;   // a picked date other than today (YYYY-MM-DD), else null
+function _qcWhenLabel(){
+  var b=document.getElementById('qc-sticky'),d=document.getElementById('qc-date-btn');if(!b)return;
+  var dated=!!_qcDate&&!_qcSticky;
+  if(d)d.classList.toggle('on',dated);
+  b.classList.toggle('on',_qcSticky);b.classList.toggle('dated',dated);
+  if(_qcSticky)b.textContent='\u{1F4CC} Sticky \u00B7 no date';
+  else if(dated)b.textContent=new Date(_qcDate+'T00:00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+  else b.textContent='Today';
+}
+function qcPickDate(v){_qcDate=(v&&v!==_todayStr())?v:null;_qcSticky=false;_qcWhenLabel();}
 function qcToggleSticky(){
-  _qcSticky=!_qcSticky;var b=document.getElementById('qc-sticky');
-  b.classList.toggle('on',_qcSticky);b.textContent=_qcSticky?'\u{1F4CC} Sticky \u00B7 no date':'Today';
+  // on a picked date, the big button first goes back to Today; otherwise it switches Today / Sticky
+  if(_qcDate&&!_qcSticky){_qcDate=null;var i=document.getElementById('qc-date');if(i)i.value='';_qcWhenLabel();return;}
+  _qcSticky=!_qcSticky;_qcWhenLabel();
 }
 function qcOnInput(){
   try{_awChipsRender();_awMidRender();}catch(e){}
@@ -38883,7 +39012,7 @@ function qcSaveNote(){
 }
 function qcClearTag(){_qcTag=null;document.getElementById('qc-tag').style.display='none';}
 function openQuickCapture(){
-  _qcCtx=null;_qcSub=null;_qcVerb=null;_qcTag=null;_qcSticky=false;
+  _qcCtx=null;_qcSub=null;_qcVerb=null;_qcTag=null;_qcSticky=false;_qcDate=null;try{var _qd=document.getElementById('qc-date');if(_qd)_qd.value='';var _qb=document.getElementById('qc-date-btn');if(_qb)_qb.classList.remove('on');document.getElementById('qc-sticky').classList.remove('dated');}catch(e){}
   var cats=getContexts();
   var last=localStorage.getItem('qcLastCat')||'';
   document.getElementById('qc-cats').innerHTML=cats.map(function(ct,i){
@@ -38984,7 +39113,8 @@ function qcCommit(verb,grades){
     if(grades)item.grades=grades;
   } else {
     item.scope=_qcSticky?'sticky':'day';
-    item.date=_qcSticky?null:_todayStr();item.day=_qcSticky?null:dn[new Date().getDay()];
+    var _qdt=_qcSticky?null:(_qcDate||_todayStr());
+    item.date=_qdt;item.day=_qdt?dn[new Date(_qdt+'T00:00:00').getDay()]:null;
   }
   S.planData.push(item);
   _savePlanNow();
@@ -39005,8 +39135,9 @@ function qcEnter(){
 }
 function qcSendPersonal(){
   var text=qcText();if(!text){document.getElementById('qc-input').focus();return;}
-  var sticky=_qcSticky;closeQuickCapture();
-  sendToOmni(text,sticky).then(function(ok){showToastMsg(ok?'\u2713 Sent to Omni':'\u2717 Could not reach Omni',ok?'#16a34a':'#dc2626');});
+  var sticky=_qcSticky,dated=!!_qcDate&&!_qcSticky;closeQuickCapture();
+  // the inbox to Omni carries no date, so a picked date cannot travel with it: say so plainly
+  sendToOmni(text,sticky).then(function(ok){showToastMsg(ok?(dated?'\u2713 Sent to Omni \u2014 as today (it cannot take a date yet)':'\u2713 Sent to Omni'):'\u2717 Could not reach Omni',ok?'#16a34a':'#dc2626');});
 }
 </script>
 
