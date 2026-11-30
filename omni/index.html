@@ -272,6 +272,11 @@ input,textarea,select{font-family:var(--font);font-size:14px;color:var(--tx)}
 .flat-list{margin:0 .6rem .4rem;border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:var(--sur)}
 .task-sort-btn{font-size:11px;font-weight:700;padding:4px 9px;border-radius:7px;border:1px solid var(--bd);background:var(--sur);color:var(--tx2)}
 .task-sort-btn.on{color:#e03131;border-color:rgba(224,49,49,.4)}
+.task-seg{display:inline-flex;border:1px solid var(--bd2);border-radius:8px;overflow:hidden}
+.task-seg button{min-width:32px;min-height:32px;padding:0 10px;border:0;background:var(--sur);color:var(--tx3);font-size:11px;font-weight:700;font-family:var(--font)}
+.task-seg button.on{background:var(--tx);color:var(--sur)}
+.task-seg button+button{border-left:1px solid var(--bd2)}
+.prio-dots.prio-ro{opacity:.92}
 #where-pill b{display:block;font-size:12px}
 #where-pill{position:absolute;left:46px;top:50%;transform:translateY(-50%);z-index:41;font-size:11px;font-weight:700;white-space:nowrap;padding:3px 7px;line-height:1.15;text-align:left;border-radius:9px;border:0;background:#18130e;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.2);transition:opacity .6s;opacity:1}
 .pt-clip{position:fixed;overflow:hidden;pointer-events:none;z-index:20}
@@ -2452,6 +2457,31 @@ function _wCellAt(t,dateStr){
   return c;
 }
 
+
+// One-time: tasks saved as a weekday with no date ("Thu") used to come back every week, undone
+// again each time. Each becomes a dated task: the day it was last ticked if it ever was (so it is
+// past and done), otherwise its next occurrence. Runs after the done-state has loaded.
+async function _migrateOldWeekdayTasks(){
+  if(!_tasksLoaded&&!_tasksLocal)return;
+  const today=todayStr();let changed=false;
+  OTASKS.forEach(t=>{
+    if(!t||(t.tier||1)!==1||t.recurring||t.date||!t.day)return;
+    const want=DS.indexOf(t.day);if(want<0)return;
+    let best='';
+    try{
+      const pre='omni_td_'+t.id+'_';
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);if(!k||k.indexOf(pre)!==0)continue;
+        const m=k.slice(pre.length);
+        if(/^\d{4}-\d{2}-\d{2}$/.test(m)&&localStorage.getItem(k)==='1'&&m<=today&&m>best)best=m;
+      }
+    }catch(e){}
+    if(best)t.date=best;
+    else{const d=new Date();d.setDate(d.getDate()+(((want-d.getDay())%7)+7)%7);t.date=_ld(d);}
+    delete t.day;changed=true;
+  });
+  if(changed)await saveOmniTasks();
+}
 async function loadOmniTasks(){
   try{
     const{data,error}=await supaFrom('omni_settings').select('value').eq('key','tasks').single();
@@ -2499,7 +2529,7 @@ function getTasksFor(dayOffset){
   // ── Work tasks ──
   for(const t of WTASKS){
     let tier=0,show=false,urg=false;
-    if(t.scope==='sticky'){tier=3;show=true;}
+    if(t.scope==='sticky'){tier=3;show=!(isDone(dkWork(t))&&dateStr>(t.doneAt||''));}   // done sticky: gone from the next day (same rule as Work)
     else if(t.scope==='week'){
       // week tasks: show only if target day is in the SAME week as when task was created
       tier=2;show=wNum===(t.weekNum||todayWNum);
@@ -2524,7 +2554,7 @@ function getTasksFor(dayOffset){
   // ── Personal tasks ──
   for(const t of OTASKS){
     const tier=t.tier||1;let show=false,urg=false;
-    if(tier===3){show=true;}
+    if(tier===3){show=!(isDone(dkOmni(t,3))&&dateStr>(t.doneAt||''));}   // done sticky: gone from the next day
     else if(tier===1){
       if(t.recurring)show=t.day===dayName;
       else if(t.date)show=t.date===dateStr;
@@ -2745,16 +2775,24 @@ function _oqcPickDate(v){
   b.appendChild(x);
 }
 
-// ── After a tick: hide or bring back that row's dots, and re-sort a second later ──
+// ── After a tick: hide or bring back that row's dots, note when a sticky was done, re-sort ──
 (function(){
   const f=window.toggleDone;if(typeof f!=='function')return;
   let t=null;
   window.toggleDone=function(dk,cbEl){
     const r=f.apply(this,arguments);
     try{
+      const done=localStorage.getItem(dk)==='1';
+      // A sticky's tick date lives on the task itself (as in Work), so it syncs: every device
+      // shows it struck through today and hides it from tomorrow.
+      if(dk.indexOf('omni_td_')===0&&!/_\d{4}-\d{2}-\d{2}$/.test(dk)){
+        const tk=OTASKS.find(x=>'omni_td_'+x.id===dk);
+        if(tk){if(done)tk.doneAt=todayStr();else delete tk.doneAt;saveOmniTasks();}
+      }
       const row=cbEl&&cbEl.parentElement,b=row&&row.querySelector(':scope > .prio-dots');
       if(b){
-        const done=localStorage.getItem(dk)==='1',tk=OTASKS.find(x=>x.id===b.dataset.pid),n=done?0:_prioGet(tk,b.dataset.pdate);
+        const tk2=OTASKS.find(x=>x.id===b.dataset.pid);
+        const n=done?0:(b.dataset.pid?_prioGet(tk2,b.dataset.pdate):_workRowPrio(row));
         b.classList.toggle('prio-off',done);b.className=b.className.replace(/\bp[0-3]\b/,'p'+n);b.innerHTML=_prioBtnHtml(n);
         _prioMarkText(row,n);
       }
@@ -2941,23 +2979,42 @@ function toggleTaskSort(){try{localStorage.setItem('omni_task_sort',_taskSortMod
 // Work's own priority for a Work task shown here (planPrio: per week for recurring tasks)
 function _workRowPrio(r){
   try{
-    const cb=r.querySelector(':scope > [onclick*="toggleDone(\'plan_done_"]');if(!cb)return 0;
-    const dk=(/toggleDone\('([^']+)'/.exec(cb.getAttribute('onclick'))||[])[1]||'';
+    const cb=r.querySelector(':scope > [onclick*="toggleDone(\'plan_done_"],:scope > [onclick*="wkTick(\'plan_done_"]');if(!cb)return 0;
+    const dk=(/(?:toggleDone|wkTick)\('([^']+)'/.exec(cb.getAttribute('onclick'))||[])[1]||'';
     const t=(WTASKS||[]).find(x=>x&&x.id&&(dk==='plan_done_'+x.id||dk.indexOf('plan_done_'+x.id+'_')===0));if(!t)return 0;
     if(t.scope==='recurring'){const d=new Date();d.setDate(d.getDate()+(_dayOff||0));const m=new Date(d);m.setDate(d.getDate()-((d.getDay()+6)%7));return(t.prioBy&&t.prioBy[_ld(m)])||0;}
     return t.prio||0;
   }catch(e){return 0;}
+}
+
+// Every task row carries a thin left edge: indigo = yours, the category's colour = from Work.
+// Set while rows are still in their groups, so it survives the Sticky box and the flat priority list.
+function _provEdges(){
+  try{
+    const root=el('day-tasks');if(!root)return;
+    [...root.children].slice(1).forEach(g=>{
+      const sp=g.firstElementChild?g.firstElementChild.querySelectorAll('span'):[];
+      const col=sp[0]?getComputedStyle(sp[0]).backgroundColor:'#adb5bd';
+      [...g.children].forEach(r=>{
+        if(!r.classList||!r.classList.contains('task-row'))return;
+        const mine=!!r.querySelector('[onclick*="toggleDone(\'omni_td_"]');
+        r.style.boxShadow='inset 3px 0 0 '+(mine?'#6366f1':col);
+      });
+    });
+  }catch(e){}
 }
 function _stickyLayout(){
   try{
     const root=el('day-tasks');if(!root||!root.firstElementChild)return;
     const prio=_taskSortMode()==='prio';
     const bar=root.firstElementChild.lastElementChild;
-    if(bar&&!bar.querySelector('#task-sort-btn')){
-      const b=document.createElement('button');b.id='task-sort-btn';b.className='task-sort-btn'+(prio?' on':'');
-      b.textContent='⇅ '+(prio?'By priority':'By group');b.title='Order tasks by group or by priority';b.onclick=toggleTaskSort;
-      bar.insertBefore(b,bar.firstChild);
+    if(bar&&!bar.querySelector('#task-sort-seg')){
+      const s=document.createElement('div');s.id='task-sort-seg';s.className='task-seg';s.title='Order tasks by group or by priority';
+      s.innerHTML='<button type="button" data-mode="group">Groups</button><button type="button" data-mode="prio">Priority</button>';
+      s.querySelectorAll('button').forEach(b2=>{b2.onclick=()=>{if(_taskSortMode()!==b2.dataset.mode)toggleTaskSort();};});
+      bar.insertBefore(s,bar.firstChild);
     }
+    if(bar)bar.querySelectorAll('#task-sort-seg button').forEach(b2=>b2.classList.toggle('on',_taskSortMode()===b2.dataset.mode));
     const rowsOf=g=>[...g.children].filter(c=>c.classList&&c.classList.contains('task-row'));
     const groups=[...root.children].slice(1).filter(g=>rowsOf(g).length);
     const meta=g=>{const sp=g.firstElementChild?g.firstElementChild.querySelectorAll('span'):[];
@@ -3315,6 +3372,22 @@ function _prioSet(t,ds,n){
 function _prioBtnHtml(n){return n?'<i></i>'.repeat(n):'<i></i>';}
 function _prioDayDate(){const d=new Date();d.setDate(d.getDate()+(_dayOff||0));return _ld(d);}
 // A task row: its tick box tells us the task and date (omni_td_<id>[_YYYY-MM-DD]).
+
+// Work tasks show their Work priorities; the dots are read-only here (they are set in the Work app).
+function _prioWorkDots(row,info){
+  row.dataset.prioDone='1';
+  const done=!!info.dk&&localStorage.getItem(info.dk)==='1';
+  const n=done?0:_workRowPrio(row);
+  const b=document.createElement('button');
+  b.className='prio-dots prio-ro p'+n+(done?' prio-off':'');
+  b.title='Priority · set in the Work app';
+  b.setAttribute('aria-label','Priority '+n+' of 3, set in the Work app');
+  b.innerHTML=_prioBtnHtml(n);
+  b.setAttribute('onclick','_prioRoTap(event)');
+  row.appendChild(b);
+  _prioMarkText(row,n);
+}
+function _prioRoTap(ev){if(ev){ev.stopPropagation();ev.preventDefault();}showToast('Priority is set in the Work app');}
 function _prioRowInfo(row,view){
   if(row.dataset.ptid){const t=OTASKS.find(x=>x.id===row.dataset.ptid);return t?{t,ds:todayStr(),cv:true}:null;}
   const cb=row.querySelector(':scope > [onclick*="toggleDone(\'"],:scope > [onclick*="wkTick(\'"]');if(!cb)return null;
@@ -3336,9 +3409,10 @@ function _prioDecorate(view){
     const parents=new Set();
     roots.forEach(root=>{
       if(!root)return;
-      root.querySelectorAll('[data-ptid],[onclick*="toggleDone(\'omni_td_"],[onclick*="wkTick(\'omni_td_"]').forEach(x=>{
+      root.querySelectorAll('[data-ptid],[onclick*="toggleDone(\'omni_td_"],[onclick*="wkTick(\'omni_td_"],[onclick*="toggleDone(\'plan_done_"],[onclick*="wkTick(\'plan_done_"]').forEach(x=>{
         const row=x.dataset.ptid?x:x.parentElement;if(!row||row.dataset.prioDone)return;
-        const info=_prioRowInfo(row,view);if(!info||info.work)return;
+        const info=_prioRowInfo(row,view);if(!info)return;
+        if(info.work){_prioWorkDots(row,info);parents.add(row.parentElement);return;}
         row.dataset.prioDone='1';row.dataset.prioId=info.t.id;row.dataset.prioDate=info.ds;
         const n=_prioRowDone(row)?0:_prioGet(info.t,info.ds);
         if(info.cv&&_prioPerDay(info.t)){const s=document.createElement('span');s.className='prio-today';s.textContent='today';row.appendChild(s);}
@@ -3416,7 +3490,7 @@ function _prioResort(){
 // Add the dots after every redraw of the planner and the Checklists task list.
 (function(){
   const hook=(name,view)=>{const f=window[name];if(typeof f!=='function')return;
-    window[name]=function(){const r=f.apply(this,arguments);_prioDecorate(view);_awDecorate(view);if(view==='day')_stickyLayout();_taskSort(view);return r;};};
+    window[name]=function(){const r=f.apply(this,arguments);_prioDecorate(view);_awDecorate(view);if(view==='day'){_provEdges();_stickyLayout();}_taskSort(view);return r;};};
   hook('_renderDayNow','day');hook('renderWeek','week');hook('renderCVTasks','cv');   // renderDay only schedules _renderDayNow
 })();
 
@@ -5212,30 +5286,76 @@ function renderCVRhythms(){
 }
 function toggleRh(id,wk,el2){const dk='omni_rh_'+id+'_'+wk;const cur=localStorage.getItem(dk)==='1';localStorage.setItem(dk,cur?'0':'1');el2.classList.toggle('done',!cur);el2.innerHTML=!cur?'✓':'';}
 
+function _cvTaskState(t){
+  const tier=t.tier||1,today=todayStr();
+  let dk='omni_td_'+t.id+(tier===3?'':'_'+today),past=false,done=false;
+  if(tier===3){done=localStorage.getItem('omni_td_'+t.id)==='1';past=done&&today>(t.doneAt||'');dk='omni_td_'+t.id;}
+  else if(tier===1){
+    if(t.date){dk='omni_td_'+t.id+'_'+t.date;done=localStorage.getItem(dk)==='1';past=t.date<today;}
+    else done=localStorage.getItem(dk)==='1';
+  }else if(tier===2){done=localStorage.getItem(dk)==='1';past=!!t.to&&t.to<today;}
+  return{past,done,dk};
+}
+let _cvPastOpen=false;
+function _cvTogglePast(){_cvPastOpen=!_cvPastOpen;renderCVTasks();}
+async function _cvRestoreSticky(id){
+  const t=OTASKS.find(x=>x.id===id);if(!t)return;
+  setDone('omni_td_'+id,false);delete t.doneAt;
+  await saveOmniTasks();renderCVTasks();showToast('Task restored');
+  try{if(_curTab==='planner')renderDay();}catch(e){}
+}
+async function _cvClearPast(){
+  const ids=OTASKS.filter(t=>_cvTaskState(t).past).map(t=>t.id);
+  if(!ids.length)return;
+  if(!confirm('Delete '+ids.length+' past task'+(ids.length>1?'s':'')+'? This cannot be undone.'))return;
+  OTASKS=OTASKS.filter(t=>!ids.includes(t.id));
+  await saveOmniTasks();renderCVTasks();
+}
 function renderCVTasks(){
   const wrap=el('cv-tasks');if(!wrap)return;
   let h=`<div style="padding:.5rem .6rem .2rem;display:flex;align-items:center;justify-content:space-between">
     <div class="sec-lbl" style="padding:0">Personal Tasks</div>
     <button onclick="openAddTask()" style="font-size:11px;color:var(--acc);font-weight:700;background:none;border:none">+ Add</button>
   </div>`;
-  if(!OTASKS.length){h+=`<div class="empty"><div class="empty-i">📝</div><div class="empty-t">No tasks</div></div>`;wrap.innerHTML=h;return;}
+  const states={};OTASKS.forEach(t=>{states[t.id]=_cvTaskState(t);});
+  const active=OTASKS.filter(t=>!states[t.id].past),past=OTASKS.filter(t=>states[t.id].past);
+  if(!OTASKS.length){h+=`<div class="empty"><div class="empty-i">\u{1F4DD}</div><div class="empty-t">No tasks</div></div>`;wrap.innerHTML=h;return;}
   [1,2,3].forEach(tier=>{
-    const tasks=OTASKS.filter(t=>t.tier===tier);if(!tasks.length)return;
+    const tasks=active.filter(t=>(t.tier||1)===tier);if(!tasks.length)return;
     const tl=['','Day-locked','Window','Sticky'][tier];
     h+=`<div class="sec-lbl">Tier ${tier} — ${tl}</div><div style="margin:0 .6rem;border:1px solid var(--bd);border-radius:var(--r);overflow:hidden">`;
     tasks.forEach(t=>{
+      const st=states[t.id];
       const detail=tier===1?(t.recurring?'Weekly · '+t.day:t.date?'Date: '+t.date:'Day: '+t.day):tier===2?((t.from||'?')+' → '+(t.to||'?')):'Sticky — always shown';
       h+=`<div data-ptid="${t.id}" style="display:flex;align-items:center;gap:8px;padding:.45rem .7rem;border-bottom:.5px solid var(--bd);background:var(--sur)">
-        <div style="flex:1"><div class="cv-tx" style="font-size:13px;color:var(--tx)">${t.text}</div><div style="font-size:11px;color:var(--tx4)">${detail}</div></div>
+        <div style="flex:1"><div class="cv-tx" style="font-size:13px;color:var(--tx);${st.done?'text-decoration:line-through;opacity:.6':''}">${t.text}</div><div style="font-size:11px;color:var(--tx4)">${detail}</div></div>
         <button onclick="openEditTask('${t.id}')" style="font-size:12px;color:var(--tx4);background:none;border:none;padding:0">✎</button>
       </div>`;
     });
     h+='</div>';
   });
+  if(past.length){
+    h+=`<div style="margin:.6rem .6rem 0;display:flex;align-items:center;gap:8px">
+      <button onclick="_cvTogglePast()" style="flex:1;text-align:left;font-size:12px;font-weight:700;color:var(--tx3);background:none;border:none;min-height:32px;font-family:var(--font)">${_cvPastOpen?'▾':'▸'} Past · ${past.length}</button>
+      <button onclick="_cvClearPast()" style="font-size:11px;font-weight:700;color:#c92a2a;background:none;border:none;min-height:32px;font-family:var(--font)">Clear</button>
+    </div>`;
+    if(_cvPastOpen){
+      h+='<div style="margin:0 .6rem;border:1px solid var(--bd);border-radius:var(--r);overflow:hidden;opacity:.75">';
+      past.forEach(t=>{
+        const st=states[t.id],tier=t.tier||1;
+        const detail=tier===3?('Sticky · done '+(t.doneAt||'earlier')):tier===2?((t.from||'?')+' → '+(t.to||'?')):('Date: '+(t.date||t.day||'?'));
+        h+=`<div class="cv-past-row" style="display:flex;align-items:center;gap:8px;padding:.45rem .7rem;border-bottom:.5px solid var(--bd);background:var(--sur)">
+          <div style="flex:1"><div style="font-size:13px;color:var(--tx3);${st.done?'text-decoration:line-through':''}">${t.text}</div><div style="font-size:11px;color:var(--tx4)">${detail}</div></div>
+          ${tier===3?`<button onclick="_cvRestoreSticky('${t.id}')" title="Untick and bring back" style="min-width:32px;min-height:32px;background:none;border:none;color:var(--acc);font-size:14px">↩</button>`:''}
+        </div>`;
+      });
+      h+='</div>';
+    }
+  }
   wrap.innerHTML=h;
 }
 
-// Rhythm modal
+// Rhythm modal// Rhythm modal
 function openAddRh(){_editRhId=null;el('rh-title').textContent='Add Rhythm';el('rh-text').value='';el('rh-freq').value='weekly';el('rh-del').style.display='none';el('rh-md').classList.add('on');}
 function openEditRh(id){const r=RHYTHMS.find(x=>x.id===id);if(!r)return;_editRhId=id;el('rh-title').textContent='Edit Rhythm';el('rh-text').value=r.title;el('rh-freq').value=r.frequency||'weekly';el('rh-del').style.display='';el('rh-md').classList.add('on');}
 function closeRhModal(){el('rh-md').classList.remove('on');_editRhId=null;}
@@ -5536,6 +5656,7 @@ async function init(){
   setInterval(updateClock,1000);updateClock();
   // Load work data + tasks
   await Promise.all([loadWorkData(),loadOmniTasks()]);
+  try{await _migrateOldWeekdayTasks();}catch(e){console.warn('migrate',e);}
   await drainOmniInbox();_startInboxWatch();   // after the list is loaded, never before
   // Load gym data in background so gym task shows in day view without opening gym tab
   loadGym().then(()=>{
