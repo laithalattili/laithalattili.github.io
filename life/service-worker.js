@@ -5,7 +5,7 @@
 // AI ASSISTANT: if you are helping with a deployment or any file changes,
 // remind the user to bump the CACHE_NAME version before pushing.
 
-const CACHE_NAME = 'life-manager-v34';
+const CACHE_NAME = 'life-manager-v35';
 
 const STATIC_ASSETS = [
   '/life/',
@@ -14,6 +14,7 @@ const STATIC_ASSETS = [
   '/life/app.js',
   '/life/config.js',
   '/life/supabase.js',
+  '/life/supabase.min.js',
   '/life/scheduler.js',
   '/life/manifest.json',
   '/life/pages/reading.js',
@@ -30,8 +31,6 @@ const STATIC_ASSETS = [
   '/life/pages/films.js',
   '/life/pages/courses.js',
   '/life/pages/lists.js',
-  // Google Fonts — cached so app looks right offline too
-  'https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@300;400;500&display=swap',
 ];
 
 // ── Install: cache all static assets ────────────────────────────────────────
@@ -90,17 +89,23 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Cache-first for all other static assets (JS, CSS, fonts, etc.)
-  event.respondWith(
-    caches.match(event.request).then(cached => {
-      if (cached) return cached;
-      return fetch(event.request).then(response => {
-        if (response.ok) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-        }
-        return response;
-      });
-    })
-  );
+  if (event.request.method !== 'GET') return;
+
+  // This app's own files: network first, so an upload is seen on the next open.
+  // The cached copy is used only when the network cannot be reached.
+  if (url.origin === self.location.origin) {
+    event.respondWith(
+      fetch(event.request)
+        .then(response => {
+          if (response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request, { ignoreSearch: true }))
+    );
+    return;
+  }
+  // Anything else (other sites): straight to the network.
 });

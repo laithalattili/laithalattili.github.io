@@ -33,16 +33,27 @@ const SCHEDULER = {
     return this.formatDate(d);
   },
 
-  getWeekBounds(offset = 0) {
-    const today = new Date();
-    const dow = today.getDay(); // 0=Sun
-    const diff = dow === 0 ? -6 : 1 - dow;
-    const mon = new Date(today);
-    mon.setDate(today.getDate() + diff + offset * 7);
-    const sun = new Date(mon);
-    sun.setDate(mon.getDate() + 6);
-    return { start: this.formatDate(mon), end: this.formatDate(sun) };
+  // First day of the week: 0 = Sunday … 6 = Saturday. Set from Settings (app_settings.week_start).
+  weekStart: 1,
+  SUMMARY: '[summary]',
+
+  weekStartOf(dateStr) {
+    const d = new Date(dateStr + 'T12:00:00');
+    return this.addDays(dateStr, -((d.getDay() - this.weekStart + 7) % 7));
   },
+
+  getWeekBounds(offset = 0) {
+    const start = this.addDays(this.weekStartOf(this.formatDate(new Date())), offset * 7);
+    return { start, end: this.addDays(start, 6) };
+  },
+
+  dayShort(dateStr) {
+    return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(dateStr + 'T12:00:00').getDay()];
+  },
+
+  // A summary entry records a whole book (or its remainder) read at some earlier time.
+  // It counts towards page totals, never towards streaks or reading days.
+  isSummary(l) { return !!(l && typeof l.notes === 'string' && l.notes.indexOf(this.SUMMARY) === 0); },
 
   getPagesForDate(dateStr, routine, calRules) {
     const d = new Date(dateStr + 'T12:00:00');
@@ -96,14 +107,17 @@ const SCHEDULER = {
   },
 
   // Build plan for one book — returns {plan, readStart, readEnd, reviewStart, reviewEnd}
-  buildBookPlan(book, queueItem, phases, routine, rev, calRules, startDate) {
+  buildBookPlan(book, queueItem, phases, routine, rev, calRules, startDate, opts) {
+    opts = opts || {};
     const totalPages = parseInt(book.pages) || 200;
     const startPage = parseInt(queueItem.start_page) || 1;
     const currentPage = parseInt(queueItem.current_page) || startPage;
-    const pagesLeft = Math.max(1, totalPages - Math.max(startPage, currentPage) + 1);
-
     const plan = [];
-    let page = Math.max(startPage, Math.min(currentPage, totalPages));
+    // opts.page fixes the first planned page (the plan's anchor); it may be past the last page
+    // when the reading is already finished and only the review is left.
+    let page = opts.page != null ? Math.max(1, parseInt(opts.page) || 1)
+                                 : Math.max(startPage, Math.min(currentPage, totalPages));
+    const pagesLeft = Math.max(1, totalPages - page + 1);
     let date = startDate;
     const MAX = 800;
 
@@ -178,14 +192,15 @@ const SCHEDULER = {
     }
 
     const readingDays = plan.filter(p => p.type==='reading' && p.pages>0);
-    const readEnd = readingDays.length ? readingDays[readingDays.length-1].date : startDate;
+    let readEnd = readingDays.length ? readingDays[readingDays.length-1].date : startDate;
+    if (!readingDays.length && opts.reviewStart) readEnd = this.addDays(opts.reviewStart, -1);
 
-    // Review
-    const reviewStart = this.addDays(readEnd, 1);
+    // Review: starts the day after reading ends, from page 1, unless the plan was re-anchored.
+    const reviewStart = opts.reviewStart || this.addDays(readEnd, 1);
     date = reviewStart;
-    let rPage = 1; // Review always starts from page 1, regardless of where reading started
+    let rPage = Math.max(1, parseInt(opts.reviewPage) || 1);
     let days = 0;
-    while (rPage <= totalPages && days < 200) {
+    while (!opts.noReview && rPage <= totalPages && days < 200) {
       let pp = this.getReviewPagesForDate(date, rev, calRules);
       if (pp > 0) {
         const from = rPage;
@@ -205,7 +220,7 @@ const SCHEDULER = {
     return {plan, readStart:startDate, readEnd, reviewStart, reviewEnd};
   },
 
-  buildYearSchedule(queue, phases, routine, rev, calRules, forYear) {
+  buildYearSchedule(queue, phases, routine, rev, calRules, forYear, ctx) {
     const schedule = [];
     const today = this.formatDate(new Date());
     const currentYear = new Date().getFullYear();
@@ -220,14 +235,39 @@ const SCHEDULER = {
 
     const sortedQueue = [...queue].sort((a, b) => (a.position||0) - (b.position||0));
 
+    // ctx = { anchors, log } applies to the current year only: each started book has a fixed
+    // anchor (date + first page), so the plan stays in place from one day to the next.
+    const A = (ctx && !isFutureYear && !isPastYear) ? (ctx.anchors || {}) : null;
+    const LOG = (ctx && ctx.log) || [];
+    const maxAfter = (bookId, isReview, since) => {
+      let m = 0;
+      for (const l of LOG) {
+        if (l.book_id !== bookId || !!l.is_review !== isReview) continue;
+        if (since && l.date < since) continue;
+        const v = parseInt(l.current_page_after) || 0;
+        if (v > m) m = v;
+      }
+      return m;
+    };
+
     for (const item of sortedQueue) {
       const book = item.book;
       if (!book || !book.pages) continue;
 
       // Simple rule: pinned = use that date; otherwise = use cursor
       // Never start before today for current year
-      let startDate;
-      if (item.pinned_start_date) {
+      const total = parseInt(book.pages) || 200;
+      const a = A ? (A[item.id] || null) : null;
+      const closed = !!A && (!!item.completed_date || (!!a && a.page > total && !a.rdate));
+      let startDate, opts = {};
+      if (closed) {
+        // Finished book: no reading is planned. A review is planned only if one was asked for.
+        opts = { page: total + 1, noReview: !(a && a.rdate), reviewStart: a && a.rdate, reviewPage: a && a.rpage };
+        startDate = (a && a.rdate) || item.completed_date || (a && a.date) || today;
+      } else if (a) {
+        startDate = a.date;
+        opts = { page: a.page, reviewStart: a.rdate || null, reviewPage: a.rpage || null };
+      } else if (item.pinned_start_date) {
         startDate = item.pinned_start_date;
         if (!isFutureYear && !isPastYear && startDate < today) startDate = today;
       } else {
@@ -238,15 +278,31 @@ const SCHEDULER = {
         .filter(p => p.queue_id === item.id)
         .sort((a, b) => a.position - b.position);
 
-      const {plan, readStart, readEnd, reviewStart, reviewEnd} = this.buildBookPlan(
-        book, item, itemPhases, routine, rev, calRules, startDate
+      let {plan, readStart, readEnd, reviewStart, reviewEnd} = this.buildBookPlan(
+        book, item, itemPhases, routine, rev, calRules, startDate, opts
       );
 
-      const cp = parseInt(item.current_page) || parseInt(item.start_page) || 1;
+      let cp = parseInt(item.current_page) || parseInt(item.start_page) || 1;
       const sp = parseInt(item.start_page) || 1;
-      const pct = book.pages > 1
-        ? Math.min(100, Math.max(0, Math.round(((cp - sp) / (book.pages - sp)) * 100)))
-        : 0;
+      let furthest = Math.max(sp, cp) - 1, reviewFurthest = 0;
+      if (A) {
+        // Progress = the furthest page reached, taken from the log (never from a count of ticks).
+        const since = a ? (a.since || a.date) : null;
+        if (closed) furthest = total;
+        else if (a) furthest = Math.min(total, Math.max(a.page - 1, maxAfter(book.id, false, since)));
+        reviewFurthest = Math.min(total, Math.max(((a && a.rpage) || 1) - 1, a ? maxAfter(book.id, true, since) : 0));
+        cp = Math.min(total, furthest + 1);
+        if (closed) {
+          readStart = item.started_date || item.completed_date || (a && a.date) || startDate;
+          readEnd = item.completed_date || (a && a.rdate ? this.addDays(a.rdate, -1) : readStart);
+          if (!(a && a.rdate)) { reviewStart = readEnd; reviewEnd = readEnd; }
+        }
+      }
+      const pct = A
+        ? Math.min(100, Math.max(0, Math.round(((furthest - sp + 1) / Math.max(1, total - sp + 1)) * 100)))
+        : (book.pages > 1
+          ? Math.min(100, Math.max(0, Math.round(((cp - sp) / (book.pages - sp)) * 100)))
+          : 0);
 
       schedule.push({
         queueId: item.id,
@@ -260,11 +316,14 @@ const SCHEDULER = {
         readStart, readEnd, reviewStart, reviewEnd,
         plan,
         pinnedStartDate: item.pinned_start_date,
-        isMain: !!item.is_main
+        isMain: !!item.is_main,
+        furthest, reviewFurthest,
+        anchored: !!a, closed, completedDate: item.completed_date || null
       });
 
-      // Advance cursor: next book starts the day after this book's review ends
-      if (!item.pinned_start_date) {
+      // Advance cursor: next book starts the day after this book's review ends.
+      // A finished book never holds up the next one.
+      if (!item.pinned_start_date && !closed) {
         const nextStart = this.addDays(reviewEnd, 1);
         cursor = nextStart;
       }
@@ -276,55 +335,96 @@ const SCHEDULER = {
     return schedItem.plan ? schedItem.plan.find(p => p.date === dateStr) || null : null;
   },
 
-  getTodayPlans(schedule, readingLog) {
+  // A plan day is done when the furthest page reached covers its last page.
+  entryDone(s, e) {
+    return (e.type === 'review' ? s.reviewFurthest : s.furthest) >= e.toPage;
+  },
+
+  _item(s, e, today) {
+    const f = e.type === 'review' ? s.reviewFurthest : s.furthest;
+    const read = Math.max(0, Math.min(e.pages, (f || 0) - e.fromPage + 1));
+    const done = read >= e.pages;
+    return {
+      type: e.type, book: s, date: e.date,
+      fromPage: e.fromPage, toPage: e.toPage,
+      pagesPlanned: e.pages, pagesRead: read,
+      logged: done, done, logId: null,
+      overdue: !done && e.date < today
+    };
+  },
+
+  _active(e) { return e && e.pages > 0 && (e.type === 'reading' || e.type === 'review'); },
+
+  // What a given day holds: its planned pages, or (where no plan covers the day) what was logged.
+  getDayPlans(schedule, readingLog, dateStr) {
     const today = this.formatDate(new Date());
-    const plans = [];
+    const out = [];
+    const planned = new Set();
     for (const s of schedule) {
-      const entry = this.getPlanForDate(s, today);
-      if (!entry || entry.pages === 0) continue;
-      if (entry.type !== 'reading' && entry.type !== 'review') continue;
-      const logged = readingLog.find(l =>
-        l.date === today && l.book_id === s.bookId && l.is_review === (entry.type === 'review')
-      );
-      plans.push({
-        type: entry.type, book: s,
-        fromPage: entry.fromPage, toPage: entry.toPage,
-        pagesPlanned: entry.pages,
-        pagesRead: logged ? (logged.pages_read || 0) : 0,
-        logged: !!logged, logId: logged ? logged.id : null
+      const e = this.getPlanForDate(s, dateStr);
+      if (!this._active(e)) continue;
+      planned.add(s.bookId + '|' + (e.type === 'review'));
+      out.push(this._item(s, e, today));
+    }
+    for (const l of (readingLog || [])) {
+      if (l.date !== dateStr || this.isSummary(l) || !(l.pages_read > 0)) continue;
+      if (planned.has(l.book_id + '|' + !!l.is_review)) continue;
+      const s = schedule.find(x => x.bookId === l.book_id);
+      if (!s) continue;
+      const to = parseInt(l.current_page_after) || 0;
+      out.push({
+        type: l.is_review ? 'review' : 'reading', book: s, date: dateStr,
+        fromPage: to ? Math.max(1, to - l.pages_read + 1) : 0, toPage: to,
+        pagesPlanned: l.pages_read, pagesRead: l.pages_read,
+        logged: true, done: true, logId: l.id, overdue: false, history: true
       });
     }
+    return out;
+  },
+
+  // Today's list: every open day of this week (oldest first, each its own goal), then today.
+  getTodayPlans(schedule, readingLog) {
+    const today = this.formatDate(new Date());
+    const ws = this.weekStartOf(today);
+    const plans = [];
+    for (let d = ws; d < today; d = this.addDays(d, 1)) {
+      for (const s of schedule) {
+        const e = this.getPlanForDate(s, d);
+        if (!this._active(e) || this.entryDone(s, e)) continue;
+        plans.push(this._item(s, e, today));
+      }
+    }
+    for (const s of schedule) {
+      const e = this.getPlanForDate(s, today);
+      if (this._active(e)) plans.push(this._item(s, e, today));
+    }
     return plans;
+  },
+
+  // Open plan days from before this week (these are what a weekly re-plan clears).
+  olderOpen(s) {
+    const ws = this.weekStartOf(this.formatDate(new Date()));
+    return (s.plan || []).filter(e => e.date < ws && this._active(e) && !this.entryDone(s, e));
+  },
+
+  // First future plan day that is already done (reading ahead), or null.
+  aheadOf(s) {
+    const today = this.formatDate(new Date());
+    return (s.plan || []).some(e => e.date > today && this._active(e) && this.entryDone(s, e));
   },
 
   getWeekPlans(schedule, readingLog, weekStart) {
     const days = [];
     for (let i = 0; i < 7; i++) {
       const dateStr = this.addDays(weekStart, i);
-      const dayPlans = [];
-      for (const s of schedule) {
-        const entry = this.getPlanForDate(s, dateStr);
-        if (!entry || entry.pages === 0) continue;
-        if (entry.type !== 'reading' && entry.type !== 'review') continue;
-        const logged = readingLog.find(l =>
-          l.date === dateStr && l.book_id === s.bookId && l.is_review === (entry.type === 'review')
-        );
-        dayPlans.push({
-          type: entry.type, book: s,
-          fromPage: entry.fromPage, toPage: entry.toPage,
-          pagesPlanned: entry.pages,
-          pagesRead: logged ? (logged.pages_read || 0) : 0,
-          logged: !!logged, logId: logged ? logged.id : null
-        });
-      }
-      days.push({dateStr, dayPlans});
+      days.push({ dateStr, dayPlans: this.getDayPlans(schedule, readingLog, dateStr) });
     }
     return days;
   },
 
   calculateStreak(readingLog) {
     const today = this.formatDate(new Date());
-    const dates = new Set(readingLog.filter(l => !l.is_review && l.pages_read > 0).map(l => l.date));
+    const dates = new Set(readingLog.filter(l => !l.is_review && l.pages_read > 0 && !this.isSummary(l)).map(l => l.date));
     let streak = 0, check = today;
     while (dates.has(check) && streak < 400) {
       streak++;

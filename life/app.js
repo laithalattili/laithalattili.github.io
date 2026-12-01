@@ -1,6 +1,11 @@
 // Pages namespace - must be declared before page scripts load
 const PAGES = {};
 
+// Text from the database or from typing goes through esc() before it is put into the page.
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 // Laith Life Manager - App Core
 const APP = {
   currentPage: 'reading',
@@ -15,168 +20,232 @@ const APP = {
 
   async init() {
     this.defaultPage = localStorage.getItem('llm_default_page') || 'reading';
-    // Test Supabase connection before proceeding
-    const pinScreen = document.getElementById('pin-screen');
-    pinScreen.innerHTML = `
-      <div style="font-family: 'Georgia', serif; font-size: 1.4rem; color: #8b4513; margin-bottom: 0.5rem;">Laith Life Manager</div>
-      <div style="font-family: monospace; font-size: 0.75rem; color: #9a9088; letter-spacing: 0.1em;">Connecting...</div>
-    `;
-    let connected = false;
-    let connectError = '';
+    this._screen(`<div class="pin-title">Laith Life Manager</div><div class="pin-subtitle">Connecting...</div>`);
+    if (!AUTH.init()) {
+      this._screen(`
+        <div class="pin-title">Laith Life Manager</div>
+        <div class="pin-error" style="max-width:320px;text-align:center;line-height:1.7;">The sign-in part of the app did not load. Check your connection and try again.</div>
+        <button class="btn btn-primary" onclick="location.reload()">Retry</button>`);
+      return;
+    }
+    AUTH.onExpired = () => this.showLogin('Your session ended. Sign in again.');
+    const s = await AUTH.getSession();
+    if (!s) { this.showLogin(navigator.onLine === false ? 'You are offline. Connect to sign in.' : ''); return; }
+    this._afterSession(false);
+  },
+
+  _screen(html) {
+    const screen = document.getElementById('pin-screen');
+    screen.style.display = 'flex';
+    document.getElementById('app').classList.remove('visible');
+    // A fresh node each time, so listeners of the previous screen are gone.
+    const fresh = screen.cloneNode(false);
+    fresh.innerHTML = html;
+    screen.parentNode.replaceChild(fresh, screen);
+    return fresh;
+  },
+
+  // ── Sign-in ────────────────────────────────────────────
+  showLogin(msg) {
+    if (document.getElementById('login-form')) {
+      if (msg) document.getElementById('login-err').textContent = msg;
+      return;
+    }
+    this.closeModal();
+    this._screen(`
+      <div class="pin-title">Laith Life Manager</div>
+      <div class="pin-subtitle">Sign in</div>
+      <form id="login-form" style="width:min(320px,86vw);display:flex;flex-direction:column;gap:0.7rem;">
+        <input type="email" id="login-email" placeholder="Email" autocomplete="username" autocapitalize="none" spellcheck="false" style="font-size:16px;min-height:44px;">
+        <input type="password" id="login-pass" placeholder="Password" autocomplete="current-password" style="font-size:16px;min-height:44px;">
+        <button class="btn btn-primary" id="login-btn" type="submit" style="justify-content:center;min-height:44px;">Sign in</button>
+        <div class="pin-error" id="login-err" style="min-height:1.2em;text-align:center;">${esc(msg || '')}</div>
+      </form>`);
+    let busy = false;
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (busy) return;
+      const er = document.getElementById('login-err');
+      const email = (document.getElementById('login-email').value || '').trim();
+      const pass = document.getElementById('login-pass').value || '';
+      if (!email || !pass) { er.textContent = 'Enter your email and password.'; return; }
+      busy = true; er.textContent = 'Signing in...';
+      try {
+        await AUTH.signIn(email, pass);
+        this._afterSession(true);
+      } catch (err) {
+        er.textContent = (err && err.message) || String(err);
+        busy = false;
+      }
+    });
+  },
+
+  // Only the Owner of the Personal area may use this app (same rule as Omni). The database
+  // rules are the real lock; this keeps the app itself private. The answer is remembered,
+  // so a failed check (no connection) is not treated as a "no".
+  async _isOwner() {
     try {
-      connected = await DB.ping();
+      const s = AUTH.session;
+      if (!s) return false;
+      const hs = await DB.query('households', { select: 'id', filter: { name: 'Personal' } });
+      let ok = false;
+      if (hs[0]) {
+        const ms = await DB.query('members', { select: 'role_id', filter: { household_id: hs[0].id, user_id: s.user.id } });
+        if (ms[0]) {
+          const rr = await DB.query('roles', { select: 'name', filter: { id: ms[0].role_id } });
+          ok = !!(rr[0] && rr[0].name === 'Owner');
+        }
+      }
+      try { localStorage.setItem('life_owner_ok', ok ? '1' : '0'); } catch (e) {}
+      return ok;
     } catch (e) {
-      connectError = e.message || 'Unknown error';
+      try { return localStorage.getItem('life_owner_ok') === '1'; } catch (_) { return false; }
     }
-
-    if (!connected) {
-      pinScreen.innerHTML = `
-        <div style="font-family: 'Georgia', serif; font-size: 1.4rem; color: #8b4513; margin-bottom: 1rem;">Laith Life Manager</div>
-        <div style="font-family: monospace; font-size: 0.8rem; color: #b03020; text-align: center; max-width: 320px; line-height: 1.8;">
-          Cannot connect to database.<br>${connectError ? 'Error: ' + connectError + '<br>' : ''}
-          Check your internet connection and try reloading.
-        </div>
-        <button onclick="location.reload()" style="margin-top: 1.5rem; padding: 0.6rem 1.5rem; background: #8b4513; color: white; border: none; border-radius: 4px; font-family: monospace; cursor: pointer; letter-spacing: 0.06em;">
-          Retry
-        </button>
-      `;
-      return;
-    }
-    await this.checkPin();
   },
 
-  // ── PIN System ─────────────────────────────────────────
-  async checkPin() {
-    const storedPin = await DB.getSetting('pin_hash');
-    const lastUnlock = localStorage.getItem('llm_last_unlock');
-    const now = Date.now();
-    const weekMs = CONFIG.app.pinLockAfterDays * 24 * 60 * 60 * 1000;
-
-    if (!storedPin) {
-      this.showSetPin();
-      return;
-    }
-
-    if (!lastUnlock || (now - parseInt(lastUnlock)) > weekMs) {
-      this.showPinScreen(storedPin);
-      return;
-    }
-
-    this.unlock();
+  _forget() {
+    try { ['life_owner_ok', 'life_pin_h', 'llm_last_unlock', 'llm_feed_hash'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
   },
 
-  showSetPin() {
-    const screen = document.getElementById('pin-screen');
-    screen.innerHTML = `
+  async _afterSession(fresh) {
+    let known = false;
+    try { known = localStorage.getItem('life_owner_ok') === '1'; } catch (e) {}
+    if (known && !fresh) {
+      // Known owner on this device: open now, check in the background.
+      this._isOwner().then(async ok => {
+        if (ok) return;
+        await AUTH.signOut(); this._forget();
+        this.showLogin('This app is for Laith only.');
+      }).catch(() => {});
+    } else {
+      this._screen(`<div class="pin-title">Laith Life Manager</div><div class="pin-subtitle">Checking...</div>`);
+      if (!(await this._isOwner())) {
+        await AUTH.signOut(); this._forget();
+        this.showLogin('This app is for Laith only.');
+        return;
+      }
+    }
+    if (fresh) localStorage.removeItem('llm_last_unlock');   // a fresh sign-in always asks for the PIN once
+    this.checkPin();
+  },
+
+  async signOut() {
+    if (!confirm('Sign out of Life Manager on this device? You will need your email and password to sign in again.')) return;
+    await AUTH.signOut();
+    this._forget();
+    location.reload();
+  },
+
+  // ── PIN (screen lock after sign-in) ────────────────────
+  // One 6-digit PIN per person, shared by every app, kept in the database (never in this page).
+  checkPin() {
+    const lastUnlock = parseInt(localStorage.getItem('llm_last_unlock')) || 0;
+    const windowMs = CONFIG.app.pinLockAfterDays * 24 * 60 * 60 * 1000;
+    if (lastUnlock && (Date.now() - lastUnlock) <= windowMs) { this.unlock(); return; }
+    this.showPin('unlock');
+  },
+
+  async _sha(text) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join('');
+  },
+  async _pinKeep(p) { try { localStorage.setItem('life_pin_h', await this._sha('life:' + p)); } catch (e) {} },
+
+  // 'ok' | 'bad' | 'nopin' | 'locked' | 'denied' | 'offline'
+  async _pinVerify(p) {
+    try { return await DB.rpc('verify_pin', { p }); }
+    catch (e) { if (e && e.status === 401) return 'denied'; }
+    // The database could not be reached: compare with the last PIN that was accepted on this device.
+    let saved = null, h = null;
+    try { saved = localStorage.getItem('life_pin_h'); h = await this._sha('life:' + p); } catch (e) {}
+    if (saved && h && saved === h) return 'ok';
+    return saved ? 'bad' : 'offline';
+  },
+
+  showPin(mode, changing) {
+    const HINT = {
+      unlock: 'Enter your PIN',
+      old: 'Enter your current PIN',
+      setup: changing ? 'Choose your new 6-digit PIN' : 'Set a 6-digit PIN',
+      confirm: 'Type it again to confirm'
+    };
+    const screen = this._screen(`
       <div class="pin-title">Laith Life Manager</div>
-      <div class="pin-subtitle">Set your PIN to begin</div>
-      <div class="pin-dots" id="pin-dots">
-        ${[0,1,2,3].map(() => '<div class="pin-dot"></div>').join('')}
-      </div>
+      <div class="pin-subtitle" id="pin-hint">${HINT[mode]}</div>
+      <div class="pin-dots" id="pin-dots">${[0,1,2,3,4,5].map(() => '<div class="pin-dot"></div>').join('')}</div>
       <div class="pin-keypad">
-        ${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k =>
-          `<button class="pin-key${k === '⌫' ? ' del' : ''}" data-key="${k}">${k}</button>`
+        ${[1,2,3,4,5,6,7,8,9,changing ? '✕' : '',0,'⌫'].map(k =>
+          `<button class="pin-key${k === '⌫' || k === '✕' ? ' del' : ''}" data-key="${k}" ${k === '✕' ? 'aria-label="Cancel"' : ''}>${k}</button>`
         ).join('')}
       </div>
       <div class="pin-error" id="pin-error"></div>
-    `;
-    let entry = '';
-    let firstPin = '';
-    let phase = 'enter'; // 'enter' or 'confirm'
-
-    const updateDots = () => {
-      document.querySelectorAll('.pin-dot').forEach((d, i) => {
-        d.classList.toggle('filled', i < entry.length);
-      });
+      ${changing ? '' : '<button class="btn btn-secondary btn-sm" id="pin-signout" style="min-height:40px;">Sign out</button>'}
+    `);
+    let entry = '', first = '', oldPin = null, busy = false;
+    const dots = () => screen.querySelectorAll('.pin-dot').forEach((d, i) => d.classList.toggle('filled', i < entry.length));
+    const say = (msg, nextMode) => {
+      document.getElementById('pin-error').textContent = msg || '';
+      entry = ''; dots();
+      if (nextMode) { mode = nextMode; first = ''; document.getElementById('pin-hint').textContent = HINT[mode]; }
     };
-
-    const setSubtitle = (text) => {
-      document.querySelector('.pin-subtitle').textContent = text;
+    const done = () => {
+      localStorage.setItem('llm_last_unlock', Date.now().toString());
+      if (changing) { this._back(); this.notify('PIN changed ✓ (it applies to every app)', 'success'); }
+      else this.unlock();
     };
-
-    screen.addEventListener('click', async (e) => {
-      const key = e.target.dataset.key;
-      if (key === undefined) return;
-      if (key === '⌫') { entry = entry.slice(0, -1); updateDots(); return; }
-      if (key === '') return;
-      if (entry.length >= 4) return;
-      entry += key;
-      updateDots();
-
-      if (entry.length === 4) {
-        if (phase === 'enter') {
-          firstPin = entry;
-          entry = '';
-          phase = 'confirm';
-          setSubtitle('Confirm your PIN');
-          updateDots();
-        } else {
-          if (entry === firstPin) {
-            const hash = btoa(entry);
-            await DB.setSetting('pin_hash', hash);
-            localStorage.setItem('llm_last_unlock', Date.now().toString());
-            this.unlock();
-          } else {
-            document.getElementById('pin-error').textContent = 'PINs do not match. Try again.';
-            entry = ''; firstPin = ''; phase = 'enter';
-            setSubtitle('Set your PIN to begin');
-            updateDots();
+    const handle = async () => {
+      if (busy) return; busy = true;
+      const p = entry;
+      try {
+        if (mode === 'unlock' || mode === 'old') {
+          const v = await this._pinVerify(p);
+          if (v === 'ok') {
+            await this._pinKeep(p);
+            if (mode === 'old') { oldPin = p; say('', 'setup'); }
+            else done();
           }
-        }
-      }
-    });
-  },
-
-  showPinScreen(storedHash) {
-    const screen = document.getElementById('pin-screen');
-    screen.innerHTML = `
-      <div class="pin-title">Laith Life Manager</div>
-      <div class="pin-subtitle">Enter your PIN</div>
-      <div class="pin-dots" id="pin-dots">
-        ${[0,1,2,3].map(() => '<div class="pin-dot"></div>').join('')}
-      </div>
-      <div class="pin-keypad">
-        ${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k =>
-          `<button class="pin-key${k === '⌫' ? ' del' : ''}" data-key="${k}">${k}</button>`
-        ).join('')}
-      </div>
-      <div class="pin-error" id="pin-error"></div>
-    `;
-
-    let entry = '';
-    const updateDots = () => {
-      document.querySelectorAll('.pin-dot').forEach((d, i) => {
-        d.classList.toggle('filled', i < entry.length);
-      });
-    };
-
-    screen.addEventListener('click', (e) => {
-      const key = e.target.dataset.key;
-      if (key === undefined) return;
-      if (key === '⌫') { entry = entry.slice(0, -1); updateDots(); return; }
-      if (key === '') return;
-      if (entry.length >= 4) return;
-      entry += key;
-      updateDots();
-
-      if (entry.length === 4) {
-        if (btoa(entry) === storedHash) {
-          localStorage.setItem('llm_last_unlock', Date.now().toString());
-          this.unlock();
+          else if (v === 'nopin') { oldPin = null; say('', 'setup'); }
+          else if (v === 'locked') say('Too many tries. Wait 5 minutes.');
+          else if (v === 'denied') { this.showLogin('Please sign in first.'); }
+          else if (v === 'offline') say('Cannot check the PIN. Go online once first.');
+          else say('Incorrect PIN');
+        } else if (mode === 'setup') {
+          first = p; entry = ''; dots(); mode = 'confirm';
+          document.getElementById('pin-error').textContent = '';
+          document.getElementById('pin-hint').textContent = HINT.confirm;
         } else {
-          document.getElementById('pin-error').textContent = 'Incorrect PIN';
-          entry = '';
-          updateDots();
-          setTimeout(() => {
-            const err = document.getElementById('pin-error');
-            if (err) err.textContent = '';
-          }, 2000);
+          if (p !== first) { say('PINs did not match', 'setup'); return; }
+          let res;
+          try { res = await DB.rpc('set_pin', { old_pin: oldPin, new_pin: p }); } catch (e) { res = 'no connection'; }
+          if (res === 'ok') { await this._pinKeep(p); done(); }
+          else if (res === 'bad_old') say('Current PIN was wrong', 'old');
+          else if (res === 'locked') say('Too many tries. Wait 5 minutes.', 'setup');
+          else say('Could not save the PIN (' + res + ')', 'setup');
         }
-      }
+      } finally { busy = false; }
+    };
+    screen.addEventListener('click', (e) => {
+      if (e.target.id === 'pin-signout') { this.signOut(); return; }
+      const key = e.target.dataset ? e.target.dataset.key : undefined;
+      if (key === undefined || key === '' || busy) return;
+      if (key === '✕') { this._back(); return; }
+      if (key === '⌫') { entry = entry.slice(0, -1); dots(); document.getElementById('pin-error').textContent = ''; return; }
+      if (entry.length >= 6) return;
+      entry += key; dots();
+      if (entry.length === 6) setTimeout(handle, 80);
     });
   },
+
+  // Back to the app without reloading it (after changing the PIN, or cancelling that).
+  _back() {
+    document.getElementById('pin-screen').style.display = 'none';
+    document.getElementById('app').classList.add('visible');
+  },
+
+  changePin() { this.showPin('old', true); },
 
   unlock() {
+    localStorage.setItem('llm_last_unlock', Date.now().toString());
     document.getElementById('pin-screen').style.display = 'none';
     const app = document.getElementById('app');
     app.classList.add('visible');
@@ -185,10 +254,7 @@ const APP = {
 
   lock() {
     localStorage.removeItem('llm_last_unlock');
-    document.getElementById('pin-screen').style.display = 'flex';
-    document.getElementById('app').classList.remove('visible');
-    document.getElementById('pin-screen').innerHTML = '';
-    this.checkPin();
+    this.showPin('unlock');
   },
 
   // ── App Load ───────────────────────────────────────────
@@ -343,54 +409,55 @@ const APP = {
   async loadData() {
     try {
       const year = new Date().getFullYear();
-      [this.routine, this.reviewRoutine, this.calendarRules, this.yearQueue, this.readingLog] = await Promise.all([
+      let settings;
+      [this.routine, this.reviewRoutine, this.calendarRules, this.yearQueue, this.readingLog, settings] = await Promise.all([
         DB.getDefaultRoutine(),
         DB.getReviewRoutine(),
         DB.getCalendarRules(),
         DB.getYearlyQueue(year),
-        DB.getReadingLog()
+        DB.getReadingLog(),
+        DB.query('app_settings')
       ]);
 
       const queueIds = this.yearQueue.map(q => q.id);
       this.phases = await DB.getBookPhases(queueIds);
 
-      // Debug: log what we're working with
-      console.log('[LLM] Queue:', this.yearQueue.length, 'items');
-      console.log('[LLM] Routine:', JSON.stringify(this.routine));
-      if (this.yearQueue[0]) {
-        const q = this.yearQueue[0];
-        console.log('[LLM] First queue item:', JSON.stringify({
-          id: q.id, position: q.position,
-          current_page: q.current_page, start_page: q.start_page,
-          pinned_start_date: q.pinned_start_date,
-          book_title: q.book?.title, book_pages: q.book?.pages
-        }));
-      }
+      this.settings = {};
+      (settings || []).forEach(r => { this.settings[r.key] = r.value; });
+      const ws = parseInt(this.settings.week_start);
+      SCHEDULER.weekStart = (ws >= 0 && ws <= 6) ? ws : 1;
 
-      this.schedule = SCHEDULER.buildYearSchedule(
-        this.yearQueue,
-        this.phases,
-        this.routine,
-        this.reviewRoutine,
-        this.calendarRules,
-        new Date().getFullYear()
-      );
+      // ── The reading plan is fixed in place: each started book has an anchor ──
+      let plan = null;
+      try { plan = this.settings.reading_plan ? JSON.parse(this.settings.reading_plan) : null; } catch (e) { plan = null; }
+      const firstRun = !plan || !plan.anchors;
+      this.plan = firstRun ? { v: 1, anchors: {}, week: null, undo: null } : plan;
+      const before = JSON.stringify(this.plan);
+
+      if (this.yearQueue.length) {
+        const live = new Set(queueIds);
+        Object.keys(this.plan.anchors).forEach(id => { if (!live.has(id)) delete this.plan.anchors[id]; });
+      }
+      this._buildSchedule();
+      this._ensureAnchors(firstRun);
+      const today = SCHEDULER.formatDate(new Date());
+      if (firstRun) this.plan.week = SCHEDULER.weekStartOf(today);
+      else this._weeklyReplan();
+      if (this.plan.undo && this.plan.undo.day !== today) this.plan.undo = null;
+      this._buildSchedule();
+      this._loaded = true;
+
+      if (JSON.stringify(this.plan) !== before) await this._savePlan();
+      if (!this._flushing && this._queue().length && await this._flushQueue()) { await this.loadData(); return; }
+      this._reconcilePointers();
+      this.syncOmniFeed();
 
       // Sync books.status to match actual schedule — fixes stale "reading" labels
       this._syncBookStatuses().catch(() => {});
       // Auto-assign main book if none set
       this._ensureMainBook().catch(() => {});
-
-      console.log('[LLM] Schedule:', this.schedule.length, 'items');
-      if (this.schedule[0]) {
-        const s = this.schedule[0];
-        console.log('[LLM] First schedule item:', JSON.stringify({
-          title: s.title, pages: s.pages,
-          readStart: s.readStart, readEnd: s.readEnd,
-          currentPage: s.currentPage, planLength: s.plan?.length
-        }));
-      }
     } catch (e) {
+      this._loaded = false;
       this.notify('Failed to load data: ' + e.message, 'error');
     }
   },
@@ -399,9 +466,284 @@ const APP = {
     await this.loadData();
   },
 
+  planCtx() { return { anchors: (this.plan && this.plan.anchors) || {}, log: this.readingLog }; },
+
+  _buildSchedule() {
+    this.schedule = SCHEDULER.buildYearSchedule(
+      this.yearQueue, this.phases, this.routine, this.reviewRoutine, this.calendarRules,
+      new Date().getFullYear(), this.planCtx()
+    );
+  },
+
+  async _savePlan() {
+    try { await DB.setSetting('reading_plan', JSON.stringify(this.plan)); return true; }
+    catch (e) { this.notify('Could not save the reading plan: ' + e.message, 'error'); return false; }
+  },
+
+  // Give every book that has reached its start date a fixed anchor (date + first page).
+  _ensureAnchors(firstRun) {
+    const today = SCHEDULER.formatDate(new Date());
+    const ws = SCHEDULER.weekStartOf(today);
+    const yearStart = today.slice(0, 4) + '-01-01';
+    let made = false;
+    for (let pass = 0; pass < 8; pass++) {
+      let again = false;
+      for (const s of this.schedule) {
+        if (s.anchored || s.closed || s.readStart > today) continue;
+        const q = this.yearQueue.find(x => x.id === s.queueId);
+        if (!q) continue;
+        const total = parseInt(s.pages) || 200;
+        const date = (!firstRun && s.readStart >= ws) ? s.readStart : today;
+        const from = (firstRun && q.started_date) || yearStart;
+        const a = { date, since: from, page: Math.max(parseInt(q.start_page) || 1, parseInt(q.current_page) || 1) };
+        if (firstRun) {
+          // Take the true position from the log as well: the two apps used to disagree on it.
+          let mx = 0, rmx = 0, recentReview = false;
+          const recent = SCHEDULER.addDays(today, -21);
+          for (const l of this.readingLog) {
+            if (l.book_id !== s.bookId || l.date < from) continue;
+            const v = parseInt(l.current_page_after) || 0;
+            if (l.is_review) { if (l.date >= recent) { recentReview = true; if (v > rmx) rmx = v; } }
+            else if (v > mx) mx = v;
+          }
+          a.page = Math.max(a.page, mx + 1);
+          if (a.page > total && recentReview && rmx < total) { a.rdate = today; a.rpage = rmx + 1; }
+        }
+        this.plan.anchors[q.id] = a;
+        made = again = true;
+      }
+      if (!again) break;
+      this._buildSchedule();
+    }
+    return made;
+  },
+
+  // Once per week, on the first load on or after the week's first day: anything still unread
+  // from before this week moves the plan (and so every later book) forward. Nothing else does.
+  _weeklyReplan() {
+    const today = SCHEDULER.formatDate(new Date());
+    const W = SCHEDULER.weekStartOf(today);
+    if (this.plan.week === W) return false;
+    const prev = JSON.parse(JSON.stringify(this.plan.anchors));
+    const moved = [];
+    for (const s of this.schedule) {
+      if (!s.anchored || !SCHEDULER.olderOpen(s).length) continue;
+      this._reanchor(s, today);
+      moved.push(s.title);
+    }
+    this.plan.week = W;
+    this.plan.undo = moved.length ? { day: today, anchors: prev, moved } : null;
+    return true;
+  },
+
+  _reanchor(s, date) {
+    const a = this.plan.anchors[s.queueId];
+    if (!a) return;
+    const total = parseInt(s.pages) || 200;
+    if (!s.closed && s.furthest < total) {
+      this.plan.anchors[s.queueId] = { date, since: a.since || a.date, page: s.furthest + 1 };
+    } else {
+      a.rdate = date; a.rpage = Math.min(total, s.reviewFurthest + 1);
+    }
+  },
+
+  async undoReplan() {
+    if (!this.plan || !this.plan.undo) return;
+    this.plan.anchors = this.plan.undo.anchors;
+    this.plan.undo = null;
+    if (await this._savePlan()) this.notify('Plan put back where it was', 'success');
+    await this.refreshData();
+    this.rerender();
+  },
+
+  // Move one book's plan so that it starts again from today (or tomorrow, if today is already read).
+  async replanBook(queueId) {
+    const s = this.schedule.find(x => x.queueId === queueId);
+    if (!s || !s.anchored) return;
+    const today = SCHEDULER.formatDate(new Date());
+    const readToday = this.readingLog.some(l => l.book_id === s.bookId && l.date === today && !SCHEDULER.isSummary(l));
+    this._reanchor(s, readToday ? SCHEDULER.addDays(today, 1) : today);
+    this.plan.undo = null;
+    if (await this._savePlan()) this.notify('Plan moved ✓', 'success');
+    await this.refreshData();
+    this.rerender();
+  },
+
+  // yearly_queue.current_page is kept at "furthest page + 1" so both apps read the same position.
+  _reconcilePointers() {
+    for (const s of this.schedule) {
+      if (!s.anchored || s.closed) continue;
+      const q = this.yearQueue.find(x => x.id === s.queueId);
+      if (!q || parseInt(q.current_page) === s.currentPage) continue;
+      q.current_page = s.currentPage;
+      DB.update('yearly_queue', q.id, { current_page: s.currentPage })
+        .catch(e => this.notify('Could not save the current page: ' + e.message, 'error'));
+    }
+  },
+
+  // Record reading up to a page. Progress is the furthest page, so one entry can close
+  // several plan days (catching up) or future days (reading ahead).
+  async logReading({ queueId, toPage, isReview = false, date, notes = '', planned = null, fromQueue = false }) {
+    const s = this.schedule.find(x => x.queueId === queueId);
+    if (!s) return false;
+    const today = SCHEDULER.formatDate(new Date());
+    if (!date || date > today) date = today;
+    const total = parseInt(s.pages) || 200;
+    toPage = Math.min(total, parseInt(toPage) || 0);
+    const beforePage = isReview ? s.reviewFurthest : s.furthest;
+    const delta = toPage - beforePage;
+    if (delta <= 0) { if (!fromQueue) this.notify('Already logged up to p.' + beforePage, 'warning'); return false; }
+    const existing = this.readingLog.find(l =>
+      l.date === date && l.book_id === s.bookId && !!l.is_review === !!isReview && !SCHEDULER.isSummary(l));
+    const entry = {
+      book_id: s.bookId, date, is_review: !!isReview,
+      pages_planned: (existing ? (existing.pages_planned || 0) : 0) + (planned != null ? planned : delta),
+      pages_read: (existing ? (existing.pages_read || 0) : 0) + delta,
+      notes: notes || (existing ? existing.notes || '' : ''),
+      current_page_after: toPage
+    };
+    try {
+      if (existing) await DB.update('reading_log', existing.id, entry);
+      else await DB.insert('reading_log', entry);
+    } catch (e) {
+      if (!fromQueue && (e instanceof TypeError || navigator.onLine === false)) {
+        // No connection: keep "reached page X" on this device. It is safe to send later,
+        // because sending it twice changes nothing.
+        const q = this._queue();
+        q.push({ queueId, bookId: s.bookId, toPage, isReview: !!isReview, date, notes, planned, at: Date.now() });
+        this._queue(q);
+        this.notify('No connection. Kept on this device and sent when you are back online.', 'warning');
+        return false;
+      }
+      if (fromQueue) throw e;
+      this.notify('Not saved: ' + e.message, 'error'); return false;
+    }
+    if (!fromQueue) await this.refreshData();
+    return true;
+  },
+
+  _queue(set) {
+    try {
+      if (set) { if (set.length) localStorage.setItem('llm_q', JSON.stringify(set)); else localStorage.removeItem('llm_q'); return set; }
+      const q = JSON.parse(localStorage.getItem('llm_q') || '[]');
+      return Array.isArray(q) ? q : [];
+    } catch (e) { return []; }
+  },
+
+  // Send waiting entries, oldest first. Stops at the first one that still cannot be sent.
+  async _flushQueue() {
+    let q = this._queue();
+    if (!q.length || this._flushing) return false;
+    this._flushing = true;
+    let sent = 0;
+    try {
+      while (q.length) {
+        const it = q[0];
+        const s = this.schedule.find(x => x.queueId === it.queueId && x.bookId === it.bookId);
+        const reached = s ? (it.isReview ? s.reviewFurthest : s.furthest) : Infinity;
+        if (reached < it.toPage) {
+          try { await this.logReading({ ...it, fromQueue: true }); }
+          catch (e) {
+            if (e instanceof TypeError || navigator.onLine === false) break;   // still offline
+            this.notify('A waiting entry was refused and dropped: ' + e.message, 'error');
+          }
+          // The next waiting entry is measured against what has just been sent.
+          try { this.readingLog = await DB.getReadingLog(); } catch (e) { break; }
+          if (s) { if (it.isReview) s.reviewFurthest = Math.max(s.reviewFurthest, it.toPage); else s.furthest = Math.max(s.furthest, it.toPage); }
+          sent++;
+        }
+        q = q.slice(1); this._queue(q);
+      }
+    } finally { this._flushing = false; }
+    return sent > 0;
+  },
+
+  async deleteLog(logId) {
+    try { await DB.delete('reading_log', logId); }
+    catch (e) { this.notify('Not deleted: ' + e.message, 'error'); return false; }
+    await this.refreshData();
+    return true;
+  },
+
+  rerender(weekOffset) {
+    const main = document.getElementById('main-content');
+    if (!main) return;
+    if (this.currentPage === 'year') PAGES.year(main, this);
+    else if (this.currentPage === 'library' || this.currentPage === 'books') this.navigate(this.currentPage);
+    else if (this.currentPage === 'reading') PAGES.reading(main, this, weekOffset || 0);
+  },
+
+  // ── Hand the plan to Omni ──────────────────────────────
+  // One table (omni_schedule_feed) holds the plan days Omni shows. It is rewritten in two
+  // requests whenever the plan or the progress changes, and left alone when nothing changed.
+  _feedRows() {
+    const today = SCHEDULER.formatDate(new Date());
+    const from = SCHEDULER.weekStartOf(today);
+    const to = SCHEDULER.addDays(today, 60);
+    const rows = [];
+    for (const s of this.schedule) {
+      if (!s.anchored && s.readStart > to) continue;
+      const a = (this.plan.anchors || {})[s.queueId] || null;
+      const since = a ? (a.since || a.date) : null;
+      for (const e of (s.plan || [])) {
+        if (!SCHEDULER._active(e) || e.date > to) continue;
+        // Earlier weeks: only days still open are sent, so Omni can say the plan is behind.
+        if (e.date < from && (!s.anchored || SCHEDULER.entryDone(s, e))) continue;
+        const isReview = e.type === 'review';
+        rows.push({
+          date: e.date,
+          type: isReview ? 'reading-review' : 'reading',
+          title: s.title,
+          source_app: 'life',
+          source_id: s.bookId,
+          meta: JSON.stringify({
+            fromPage: e.fromPage, toPage: e.toPage, pagesPlanned: e.pages,
+            totalPages: s.pages || null, isReview, queueId: s.queueId,
+            base: a ? (isReview ? ((a.rpage || 1) - 1) : (a.page - 1)) : 0,
+            since
+          })
+        });
+      }
+    }
+    return rows;
+  },
+
+  async syncOmniFeed(force) {
+    if (!this._loaded) return;
+    if (this._feedBusy) { this._feedAgain = true; return; }
+    const rows = this._feedRows();
+    const hash = JSON.stringify(rows);
+    let last = null;
+    try { last = localStorage.getItem('llm_feed_hash'); } catch (e) {}
+    if (!force && last === hash) return;
+    this._feedBusy = true;
+    try {
+      const base = `${DB.url}/rest/v1/omni_schedule_feed`;
+      const del = await fetch(`${base}?source_app=eq.life&type=in.(reading,reading-review)`,
+        { method: 'DELETE', headers: DB.headers() });
+      if (!del.ok) throw new Error(await del.text());
+      if (rows.length) {
+        const stamp = new Date().toISOString();
+        const ins = await fetch(base, {
+          method: 'POST',
+          headers: { ...DB.headers(), 'Prefer': 'return=minimal' },
+          body: JSON.stringify(rows.map(r => ({ ...r, created_at: stamp })))
+        });
+        if (!ins.ok) throw new Error(await ins.text());
+      }
+      try { localStorage.setItem('llm_feed_hash', hash); } catch (e) {}
+    } catch (e) {
+      try { localStorage.removeItem('llm_feed_hash'); } catch (e2) {}
+      this.notify('Omni did not get the reading plan: ' + e.message, 'error');
+    } finally {
+      this._feedBusy = false;
+      if (this._feedAgain) { this._feedAgain = false; this.syncOmniFeed(); }
+    }
+  },
+
   async _ensureMainBook() {
     // If no main book is set but books are currently reading, auto-assign first one
-    const today = new Date().toISOString().split('T')[0];
+    const today = SCHEDULER.formatDate(new Date());
     const readingItems = this.schedule.filter(s =>
       s.readStart <= today && s.readEnd >= today
     );
@@ -423,7 +765,8 @@ const APP = {
       if (!qItem || !qItem.book) continue;
       const book = qItem.book;
       let correctStatus;
-      if (s.reviewEnd < today)                                                    correctStatus = 'completed';
+      if (s.closed && !(s.reviewStart <= today && s.reviewEnd >= today && s.plan.length)) correctStatus = 'completed';
+      else if (s.reviewEnd < today)                                                    correctStatus = 'completed';
       else if (s.reviewStart <= today && s.reviewEnd >= today)                    correctStatus = 'review';
       else if (s.readStart <= today && s.readEnd >= today)                        correctStatus = 'reading';
       else                                                                        correctStatus = 'to-read';
