@@ -383,7 +383,7 @@ PAGES.year = async (container, app) => {
         }
         app.closeModal();
         app.notify(`${year} added`, 'success');
-        PAGES.year(document.getElementById('main-content'), app);
+        PAGES.year((document.getElementById('module-content') || document.getElementById('main-content')), app);
       });
     }, 50);
   });
@@ -394,7 +394,7 @@ PAGES.year = async (container, app) => {
       const book = (all.find(q => q.book && q.book.id === btn.dataset.bookId) || {}).book;
       if (book && await PAGES.askPages(book, app)) {
         await app.refreshData();
-        PAGES.year(document.getElementById('main-content'), app);
+        PAGES.year((document.getElementById('module-content') || document.getElementById('main-content')), app);
       }
     });
   });
@@ -406,7 +406,7 @@ PAGES.year = async (container, app) => {
         if (!r.ok) throw new Error(await r.text());
         app.notify('Removed from the plan', 'success');
         await app.refreshData();
-        PAGES.year(document.getElementById('main-content'), app);
+        PAGES.year((document.getElementById('module-content') || document.getElementById('main-content')), app);
       } catch (e) { app.notify('Not removed: ' + e.message, 'error'); }
     });
   });
@@ -422,7 +422,7 @@ PAGES.year = async (container, app) => {
 
   // Single delegated handler for all main-content clicks (actions + move arrows)
   // Use a named handler stored on the element so re-renders don't stack up listeners
-  const mainContent = document.getElementById('main-content');
+  const mainContent = (document.getElementById('module-content') || document.getElementById('main-content'));
   if (mainContent._yearHandler) mainContent.removeEventListener('click', mainContent._yearHandler);
   let _actionPending = false;
   mainContent._yearHandler = (e) => {
@@ -546,7 +546,7 @@ function bindPick(books, year, app) {
         app.closeModal();
         app.notify('Book added ✓', 'success');
         await app.refreshData();
-        PAGES.year(document.getElementById('main-content'), app);
+        PAGES.year((document.getElementById('module-content') || document.getElementById('main-content')), app);
       } catch(e) { app.notify('Failed: ' + e.message, 'error'); }
     });
   });
@@ -591,7 +591,7 @@ PAGES.moveBook = async (queueId, direction, year) => {
     }
 
     await app.refreshData();
-    PAGES.year(document.getElementById('main-content'), app);
+    PAGES.year((document.getElementById('module-content') || document.getElementById('main-content')), app);
   } catch(e) { app.notify('Failed to move: ' + e.message, 'error'); }
 };
 
@@ -615,7 +615,7 @@ PAGES.removeFromYear = async (queueId, app) => {
         await DB.delete('yearly_queue', queueId);
         app.notify('Removed', 'success');
         await app.refreshData();
-        PAGES.year(document.getElementById('main-content'), app);
+        PAGES.year((document.getElementById('module-content') || document.getElementById('main-content')), app);
       } catch(e) { app.notify('Failed: ' + e.message, 'error'); }
     });
   }, 50);
@@ -748,7 +748,7 @@ PAGES.markBookComplete = async (bookId, queueId, totalPages, app) => {
       app.closeModal();
       app.notify('Book finished ✓', 'success');
       await app.refreshData();
-      PAGES.year(document.getElementById('main-content'), app);
+      PAGES.year((document.getElementById('module-content') || document.getElementById('main-content')), app);
     } catch(e) { busy = false; app.notify('Failed: ' + e.message, 'error'); }
   });
 };
@@ -803,7 +803,7 @@ PAGES.resetBookToSequential = async (queueId, app) => {
         app.closeModal();
         app.notify('Start date reset — book moved to end of queue ✓', 'success');
         await app.refreshData();
-        PAGES.year(document.getElementById('main-content'), app);
+        PAGES.year((document.getElementById('module-content') || document.getElementById('main-content')), app);
       } catch(e) { app.notify('Failed: ' + e.message, 'error'); }
     });
   }, 50);
@@ -824,7 +824,7 @@ PAGES.setMainBook = async (queueId, app) => {
     }
     app.notify('Main book updated ✓', 'success');
     await app.refreshData();
-    PAGES.year(document.getElementById('main-content'), app);
+    PAGES.year((document.getElementById('module-content') || document.getElementById('main-content')), app);
   } catch(e) { app.notify('Failed: ' + e.message, 'error'); }
 };
 
