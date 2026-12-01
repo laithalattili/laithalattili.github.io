@@ -522,6 +522,7 @@ input:focus,select:focus{border-color:var(--ink)}
 </div>
 
 <!-- DASHBOARD -->
+<div id="workhol-banner" style="display:none;position:sticky;top:0;z-index:60;margin:0 0 10px;padding:10px 12px;background:var(--amb-bg);border:1px solid var(--amb);border-radius:var(--r)"></div>
 <div id="finance-banner" style="display:none;position:sticky;top:0;z-index:60;margin:0 0 10px;padding:10px 12px;background:var(--amb-bg);border:1px solid var(--amb);border-radius:var(--r);box-shadow:var(--sh)"></div>
 <div id="page-dashboard" class="page active">
   <div class="page-hd">
@@ -1419,7 +1420,7 @@ function autosave(){
   }
   try{localStorage.setItem('lf_data',stateStr);}catch(e){console.warn('save',e);}
   try{localStorage.setItem('lf_ver',String(newVer));}catch(e){}
-  if(typeof updateFinanceBanner==='function')try{updateFinanceBanner();}catch(e){}
+  if(typeof updateFinanceBanner==='function')try{updateFinanceBanner();}catch(e){}_updWHB();
   if(typeof sbSchedulePush==='function')sbSchedulePush(newVer);
   if(typeof updateUndoButtons==='function')updateUndoButtons();
 }
@@ -1576,6 +1577,7 @@ function updateFinanceBanner(){
     }
   }catch(e){el.style.display='none';}
 }
+function _updWHB(){try{updateWorkHolBanner();}catch(e){}}
 function confirmFinanceNotified(key){
   S.financeNotified=S.financeNotified||{};
   S.financeNotified[key]=true;
@@ -1583,7 +1585,7 @@ function confirmFinanceNotified(key){
   updateFinanceBanner();
 }
 function showView(v){
-  if(typeof updateFinanceBanner==='function')updateFinanceBanner();
+  if(typeof updateFinanceBanner==='function')updateFinanceBanner();_updWHB();
   document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
   document.querySelectorAll('.nav-item,.bi,.bi-log').forEach(function(n){n.classList.remove('active');});
   var pg=document.getElementById('page-'+v);if(pg)pg.classList.add('active');
@@ -4447,7 +4449,7 @@ function deleteMotelEntry(sid,pid){if(!confirm('Remove?'))return;var s=settlemen
 // ═══ HOLIDAYS ═══
 var holOpenState={};
 function addHoliday(){var id='h'+Date.now();holidays.push({id:id,label:'New holiday',start:'2027-06-01',end:'2027-06-14',items:[],destinations:'',account:'boc',userAdded:true});holOpenState[id]=true;holidays.sort(function(a,b){return new Date(a.start)-new Date(b.start);});autosave();renderHolidays();}
-function removeHoliday(id){if(!confirm('Remove this holiday?'))return;holidays=holidays.filter(function(h){return h.id!==id;});delete holOpenState[id];autosave();renderHolidays();}
+function removeHoliday(id){if(!confirm('Remove this holiday?'))return;tomb('hol:'+id);holidays=holidays.filter(function(h){return h.id!==id;});delete holOpenState[id];autosave();sbPushNow();renderHolidays();}
 function holDays(h){return Math.round((new Date(h.end)-new Date(h.start))/86400000)+1;}
 function holItemTotal(item){if(item.type==='daily'||item.type==='hotel')return n2(item.amount*(item.nights||1));return n2(item.amount);}
 function holTotalByCur(h){var t={};safeArr(h.items).forEach(function(item){var c=item.currency||'RMB';t[c]=(t[c]||0)+holItemTotal(item);});return t;}
@@ -4728,6 +4730,160 @@ function holPocketPanel(h){
   }
   return wrap;
 }
+// ═══ WORK-CALENDAR HOLIDAY LINK ═══
+// Read-only view of the Work app's school calendar (work_app_data, key 'holidays').
+// Nothing changes without a click: changed dates, new holidays and removals all
+// wait for confirmation. If the table can't be read (no access yet), stay silent.
+var _workHols=null,_workHolsAt=0;
+function workHolDays(a,b){var s=parseLocalDate(a),e=parseLocalDate(b);if(!s||!e)return 0;return Math.round((e-s)/86400000)+1;}
+function workHolFmt(w){return w.start+' → '+w.end+' ('+workHolDays(w.start,w.end)+' days)';}
+function workHolById(id){return (_workHols||[]).find(function(w){return w.id===id;});}
+async function workHolFetch(force){
+  if(!force&&_workHolsAt&&Date.now()-_workHolsAt<5*60*1000)return;
+  try{
+    var r=await fetch(SB_URL+'/rest/v1/work_app_data?key=eq.holidays&select=value',{headers:frHdr()});
+    if(!r.ok){_workHols=null;return;}
+    var rows=await r.json();
+    var v=rows.length?rows[0].value:null;
+    var list=v;for(var _k=0;_k<3&&typeof list==='string';_k++)list=JSON.parse(list);
+    _workHols=Array.isArray(list)?list.filter(function(w){return w&&w.id&&w.start&&w.end;}):null;
+    _workHolsAt=Date.now();
+  }catch(e){_workHols=null;}
+  try{updateWorkHolBanner();}catch(e){}
+  if(currentPage==='holidays')try{renderHolidays();}catch(e){}
+}
+function workHolIssues(){
+  if(!_workHols||!_workHols.length)return [];
+  var out=[],now=today(),byId={},linked={};
+  _workHols.forEach(function(w){byId[w.id]=w;});
+  safeArr(holidays).forEach(function(h){if(h.workId&&h.workId!=='none')linked[h.workId]=1;});
+  safeArr(holidays).forEach(function(h){
+    if(h.archived)return;
+    var hEnd=parseLocalDate(h.end);
+    if(hEnd&&hEnd<now)return; // ended: never flagged
+    if(h.workId&&h.workId!=='none'){
+      var w=byId[h.workId];
+      if(!w){out.push({type:'gone',h:h});return;}
+      var acc=h.workAccepted||{};
+      if(acc.start===w.start&&acc.end===w.end)return;
+      if(h.start===w.start&&h.end===w.end){h.workAccepted={start:w.start,end:w.end};return;}
+      out.push({type:'changed',h:h,w:w});
+    }else if(!h.workId){
+      // suggest a link by best date overlap
+      var best=null,bestOv=0;
+      _workHols.forEach(function(w2){
+        if(linked[w2.id])return;
+        var we=parseLocalDate(w2.end);if(we&&we<now)return;
+        var s=Math.max(+parseLocalDate(h.start),+parseLocalDate(w2.start));
+        var e=Math.min(+parseLocalDate(h.end),+parseLocalDate(w2.end));
+        var ov=e>=s?Math.round((e-s)/86400000)+1:0;
+        if(ov>bestOv){bestOv=ov;best=w2;}
+      });
+      if(best&&bestOv>=Math.min(workHolDays(h.start,h.end),workHolDays(best.start,best.end))/2){
+        out.push({type:'link',h:h,w:best});linked[best.id]=1;
+      }
+    }
+  });
+  S.workHolDeclined=S.workHolDeclined||{};
+  _workHols.forEach(function(w){
+    if(linked[w.id]||S.workHolDeclined[w.id])return;
+    var we=parseLocalDate(w.end);
+    if(we&&we<now)return;
+    out.push({type:'new',w:w});
+  });
+  return out;
+}
+function updateWorkHolBanner(){
+  var el=document.getElementById('workhol-banner');if(!el)return;
+  var n=0;try{n=workHolIssues().length;}catch(e){}
+  if(!n){el.style.display='none';el.innerHTML='';return;}
+  el.style.display='block';
+  el.innerHTML='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
+    +'<span style="font-size:13px;color:var(--amb);font-weight:700">✈</span>'
+    +'<span style="flex:1;min-width:200px;font-size:12px;color:var(--ink)"><b>Work calendar:</b> '+n+' holiday '+(n===1?'update needs':'updates need')+' your review. Nothing is changed until you confirm.</span>'
+    +'<button class="btn btn-sm btn-p" onclick="showView(\'holidays\')">Review</button></div>';
+}
+function workHolSaveUI(){autosave();sbPushNow();updateWorkHolBanner();renderHolidays();}
+function workHolApply(hid,mode){
+  var h=safeArr(holidays).find(function(x){return x.id===hid;});if(!h)return;
+  var w=workHolById(h.workId);if(!w)return;
+  if(mode!=='keep'){
+    var oldDays=workHolDays(h.start,h.end)||1,newDays=workHolDays(w.start,w.end)||1;
+    h.start=w.start;h.end=w.end;
+    safeArr(h.items).forEach(function(it){
+      if(it.type!=='daily')return;
+      var oldN=it.nights||1,oldTot=n2((it.amount||0)*oldN);
+      var newN=(oldN===oldDays)?newDays:Math.max(1,Math.round(oldN*newDays/oldDays));
+      it.nights=newN;
+      if(mode==='total'&&newN>0)it.amount=n2(oldTot/newN);
+    });
+    holidays.sort(function(a,b){return new Date(a.start)-new Date(b.start);});
+    try{syncHolidayBudgets();}catch(e){}
+  }
+  h.workAccepted={start:w.start,end:w.end};
+  workHolSaveUI();
+}
+function workHolLink(hid,wid,accept){
+  var h=safeArr(holidays).find(function(x){return x.id===hid;});if(!h)return;
+  if(!accept){h.workId='none';workHolSaveUI();return;}
+  h.workId=wid;
+  var w=workHolById(wid);
+  // Link only: dates not touched. If they differ, a 'changed' card follows.
+  h.workAccepted=(w&&h.start===w.start&&h.end===w.end)?{start:w.start,end:w.end}:null;
+  workHolSaveUI();
+}
+function workHolNew(wid,accept){
+  if(!accept){S.workHolDeclined=S.workHolDeclined||{};S.workHolDeclined[wid]=true;workHolSaveUI();return;}
+  var w=workHolById(wid);if(!w)return;
+  holidays.push({id:'h'+Date.now(),label:w.name||'Holiday',start:w.start,end:w.end,items:[],destinations:'',account:'boc',userAdded:true,workId:w.id,workAccepted:{start:w.start,end:w.end}});
+  holidays.sort(function(a,b){return new Date(a.start)-new Date(b.start);});
+  workHolSaveUI();
+}
+function workHolGone(hid,del){
+  var h=safeArr(holidays).find(function(x){return x.id===hid;});if(!h)return;
+  if(del){tomb('hol:'+hid);holidays=holidays.filter(function(x){return x.id!==hid;});try{syncHolidayBudgets();}catch(e){}}
+  else{h.workId='none';}
+  workHolSaveUI();
+}
+function workHolCardsInto(hp){
+  var issues=[];try{issues=workHolIssues();}catch(e){}
+  if(!issues.length)return;
+  var box=document.createElement('div');
+  box.style.cssText='background:var(--amb-bg);border:1px solid var(--amb);border-radius:var(--r);padding:10px;margin-bottom:12px';
+  box.innerHTML='<div style="font-size:12px;font-weight:800;color:var(--amb);margin-bottom:7px">✈ Work calendar — needs your confirmation</div>';
+  function card(html,btns){
+    var c=document.createElement('div');
+    c.style.cssText='background:var(--surf);border:.5px solid var(--brd);border-radius:var(--r);padding:9px;margin-bottom:7px';
+    c.innerHTML='<div style="font-size:12px;color:var(--ink);margin-bottom:7px">'+html+'</div>';
+    var br=document.createElement('div');br.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+    btns.forEach(function(b){
+      var bt=document.createElement('button');bt.className='btn btn-sm'+(b[2]?' btn-p':'');bt.textContent=b[0];bt.onclick=b[1];br.appendChild(bt);
+    });
+    c.appendChild(br);box.appendChild(c);
+  }
+  issues.forEach(function(i){
+    if(i.type==='changed'){
+      var ratePrev=(function(){var d=safeArr(i.h.items).find(function(t){return t.type==='daily';});return d?n2(d.amount)+' '+(d.currency||'')+'/day':null;})();
+      card('<b>'+i.h.label+'</b> changed in the work calendar:<br><span class="mono">'+i.h.start+' → '+i.h.end+' ('+workHolDays(i.h.start,i.h.end)+' days)</span> → <span class="mono"><b>'+workHolFmt(i.w)+'</b></span>'+(ratePrev?'<br><span style="color:var(--ink3);font-size:11px">Daily items currently '+ratePrev+'</span>':''),
+        [['Update, keep daily rate',function(){workHolApply(i.h.id,'rate');},true],
+         ['Update, keep total',function(){workHolApply(i.h.id,'total');}],
+         ['Keep my dates',function(){workHolApply(i.h.id,'keep');}]]);
+    }else if(i.type==='gone'){
+      card('<b>'+i.h.label+'</b> is no longer in the work calendar.',
+        [['Keep it',function(){workHolGone(i.h.id,false);},true],
+         ['Delete holiday',function(){if(confirm('Delete "'+i.h.label+'" and its budget?'))workHolGone(i.h.id,true);}]]);
+    }else if(i.type==='link'){
+      card('Link <b>'+i.h.label+'</b> to work holiday <b>'+(i.w.name||'')+'</b> <span class="mono">('+workHolFmt(i.w)+')</span>? Linked holidays warn you here when the school dates change.',
+        [['Link',function(){workHolLink(i.h.id,i.w.id,true);},true],
+         ['Don’t link',function(){workHolLink(i.h.id,null,false);}]]);
+    }else if(i.type==='new'){
+      card('The work calendar has <b>'+(i.w.name||'')+'</b> <span class="mono">('+workHolFmt(i.w)+')</span>, not in this app. Add it (without a budget) so you can plan it?',
+        [['Add holiday',function(){workHolNew(i.w.id,true);},true],
+         ['No',function(){workHolNew(i.w.id,false);}]]);
+    }
+  });
+  hp.appendChild(box);
+}
 function getActiveHolidays(){
   return safeArr(holidays).filter(function(h){return !h.archived&&holIsActive(h)&&safeArr(h.items).some(function(i){return i.type==='daily';});});
 }
@@ -4768,6 +4924,8 @@ function holToggleAll(){
 function holDefaultCurrency(account){return account==='arab'?'JOD':account==='cash-jod'?'JOD':'RMB';}
 function renderHolidays(){
   var hp=document.getElementById('holiday-planner');if(!hp)return;hp.innerHTML='';
+  workHolCardsInto(hp);
+  if(!_workHolsAt)workHolFetch();
   var anyOpen=holidays.some(function(h){return holOpenState[h.id];});
   var btn=document.getElementById('hol-toggle-btn');if(btn)btn.textContent=anyOpen?'\u21C5 Collapse all':'\u21C5 Expand all';
   var CURRENCIES=['RMB','JOD','GBP','USD','EUR','THB','Other'];
@@ -6377,7 +6535,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
   migrateBudgets();
   initCatColors();
-  setTimeout(function(){if(typeof seedUndo==='function')seedUndo();if(typeof updateFinanceBanner==='function')updateFinanceBanner();},1200);
+  setTimeout(function(){if(typeof seedUndo==='function')seedUndo();if(typeof updateFinanceBanner==='function')updateFinanceBanner();_updWHB();},1200);
   try{
     var _lw=document.querySelector('.log-amt-wrap'),_lj=document.getElementById('log-jump-btn');
     if(_lw&&_lj&&'IntersectionObserver' in window){
@@ -7044,6 +7202,7 @@ function sbInitSync(){
     catch(e){console.warn('[FR] reconcile:',e);sbSetStatus('Offline — will sync when back','err');}
     frStartRealtime();
     setTimeout(pushFinanceSummary,2000);
+    setTimeout(function(){workHolFetch(true);},2500);
   })();
 }
 

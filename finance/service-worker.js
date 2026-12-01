@@ -5,13 +5,14 @@
 // AI ASSISTANT: if you are helping with a deployment or any file changes,
 // remind the user to bump the CACHE_NAME version before pushing.
 
-const CACHE_NAME = 'laith-finance-v147';
+const CACHE_NAME = 'laith-finance-v148';
 
 // Static assets to pre-cache on install
 const PRECACHE_URLS = [
   '/finance/',
   '/finance/index.html',
   '/finance/manifest.json',
+  '/finance/supabase.min.js',
   // CDN assets — cached on first fetch via the fetch handler below,
   // but listing them here ensures they're available offline from day one.
   'https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap',
