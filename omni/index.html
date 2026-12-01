@@ -5466,7 +5466,7 @@ async function renderDash(){
     const guitarDone=_habDone('guitar',dateStr);
     const habits=[
       {icon:icn('gym',20),label:'Gym',done:gymDone,skip:!gymType,sub:gymType||'Rest'},
-      {icon:icn('book',20),label:'Reading',done:bookDone,skip:false,sub:bookDone?'Done':'Due'},
+      {icon:icn('book',20),label:'Reading',done:bookDone,skip:false,sub:bookDone?'Done':(HAB_DATA.readingOptionalOnly?'Optional':'Due')},
       {icon:icn('film',20),label:'Film',done:filmDone,skip:!HAB_DATA.film,sub:filmDone?'Watched':'Planned'},
       {icon:icn('guitar',20),label:'Guitar',done:guitarDone,skip:false,sub:guitarDone?'Done':'Due'},
     ];
@@ -5851,6 +5851,26 @@ async function loadHabitsFor(dateStr){
       stack.forEach(r=>{if(r._done)return;if(r.date<ws)HAB_DATA.readingBehind++;else{r._overdue=true;open.push(r);}});
       HAB_DATA.books=open.concat(HAB_DATA.books);
     }
+    // Nothing planned today (a rest day or holiday): the next pages of each running book are
+    // offered as an optional task. Ticking puts you ahead; leaving it is never "missed".
+    HAB_DATA.readingOptionalOnly=false;
+    if(localDateStr===todayStr&&!HAB_DATA.books.length){
+      const{data:next}=await supaFrom('omni_schedule_feed').select('*').eq('source_app','life')
+        .in('type',['reading','reading-review']).gt('date',todayStr).order('date',{ascending:true}).limit(30);
+      const seen={},opt=[];
+      (next||[]).forEach(row=>{
+        let m={};try{m=row.meta?(typeof row.meta==='string'?JSON.parse(row.meta):row.meta):{};}catch(e){}
+        const r={...row,meta:{...m}};
+        if(!_bkNew(r)||!r.meta.running)return;
+        const k=r.source_id;
+        if(seen[k])return;seen[k]=1;r._optional=true;opt.push(r);
+      });
+      if(opt.length){
+        await _bookProgress(opt,dateStr);
+        opt.forEach(r=>{if(!r._done&&r._furthest>=(+r.meta.fromPage||0)){r.meta.fromPage=r._furthest+1;r.meta.pagesPlanned=(+r.meta.toPage)-r._furthest;}});
+        HAB_DATA.books=opt;HAB_DATA.readingOptionalOnly=true;
+      }
+    }
     // Legacy single-book ref: the first task still open (or the first one)
     if(HAB_DATA.books.length){
       const first=HAB_DATA.books.find(b=>!b._done)||HAB_DATA.books[0];
@@ -6098,11 +6118,11 @@ async function renderHabits(dateStr,dayName){
     const bPages=bMeta.pages_planned||bMeta.pagesPlanned||bMeta.pages||null;
     const bIsReview=!!(bMeta.isReview||bMeta.is_review||bk.type==='reading-review');
     const bRange=(()=>{const f=bMeta.fromPage||bMeta.from_page||'';const t=bMeta.toPage||bMeta.to_page||'';return f&&t?'pp.'+f+'–'+t:bPages?bPages+'p':'Daily reading';})();
-    h+=`<div class="habit-row${bDone?' done':''}" id="hab-book-${bi}">
+    h+=`<div class="habit-row${bDone?' done':''}${bk._optional?' hab-optional':''}" id="hab-book-${bi}"${bk._optional&&!bDone?' style="opacity:.7"':''}>
     <span class="habit-icon" style="color:var(--tx3)">${icn(bIsReview?'repeat':'book',18)}</span>
     <div class="habit-body">
       <div class="habit-name">${bk.title||'Reading'}${bIsReview?` <span style="font-size:11px;font-weight:700;color:var(--acc);background:rgba(184,88,40,.1);padding:1px 5px;border-radius:4px;vertical-align:middle">REVIEW</span>`:''}</div>
-      <div class="habit-sub">${bk._overdue?`<span class="hab-missed" style="color:var(--err,#b83232);font-weight:600">missed ${DS[new Date(bk.date+'T12:00:00').getDay()]}</span> · `:''}${bRange}${bDone?' ✓':''}</div>
+      <div class="habit-sub">${bk._optional?'<span class="hab-opt" style="font-weight:600">optional · rest day</span> · ':''}${bk._overdue?`<span class="hab-missed" style="color:var(--err,#b83232);font-weight:600">missed ${DS[new Date(bk.date+'T12:00:00').getDay()]}</span> · `:''}${bRange}${bDone?' ✓':''}</div>
     </div>
     <button onclick="_habPickTime('book','${dateStr}')" style="font-size:11px;background:none;border:none;padding:0 4px;color:${_habSlotTime('book',dateStr)?'var(--acc)':'var(--tx4)'}">${icn('pin',13)}</button>
     <div class="habit-tick${bDone?' on':''}" onclick="_toggleBookTick(${bi},'${dateStr}')">${bDone?'✓':''}</div>
