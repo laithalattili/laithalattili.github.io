@@ -29,7 +29,7 @@ PAGES.today = async (container, app) => {
       <div class="card" style="text-align: center; padding: 3rem 1rem; margin-bottom: 1rem;">
         <div style="font-size: 2rem; margin-bottom: 1rem; opacity: 0.3;">◈</div>
         <div style="font-family: var(--serif); font-size: 1.1rem; font-style: italic; color: var(--text2);">No reading scheduled today</div>
-        ${next ? `<div style="font-family: var(--mono); font-size: 0.68rem; color: var(--text3); margin-top: 0.75rem;">Next: <span style="color: var(--accent);">${next.title}</span> · ${SCHEDULER.formatDateDisplay(next.readStart)}</div>` : ''}
+        ${next ? `<div style="font-family: var(--mono); font-size: 0.74rem; color: var(--text3); margin-top: 0.75rem;">Next: <span style="color: var(--accent);">${esc(next.title)}</span> · ${SCHEDULER.formatDateDisplay(next.readStart)}</div>` : ''}
       </div>
       ${renderYearStats(pagesThisYear, readingDays, streak)}
     `;
@@ -67,24 +67,24 @@ PAGES.today = async (container, app) => {
       return `
         <div class="today-card" style="margin-bottom: 1rem; ${done ? 'border-color: var(--green);' : ''}">
           <div class="today-label">${plan.type === 'review' ? 'Review' : 'Reading'}${activePlans.length > 1 ? ` · ${idx + 1} of ${activePlans.length}` : ''}</div>
-          <div class="today-book-title">${plan.book.title}</div>
-          <div class="today-book-author">${plan.book.author}</div>
+          <div class="today-book-title">${esc(plan.book.title)}</div>
+          <div class="today-book-author">${esc(plan.book.author)}</div>
 
           <!-- Page range display -->
           <div style="display: flex; gap: 1rem; margin: 1rem 0; align-items: center;">
             <div style="text-align: center;">
               <div style="font-family: var(--mono); font-size: 1.8rem; color: var(--accent); line-height: 1;">${plan.fromPage}</div>
-              <div style="font-family: var(--mono); font-size: 0.6rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em;">from</div>
+              <div style="font-family: var(--mono); font-size: 0.74rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em;">from</div>
             </div>
             <div style="color: var(--text3); font-family: var(--mono); font-size: 1.2rem;">→</div>
             <div style="text-align: center;">
               <div style="font-family: var(--mono); font-size: 1.8rem; color: var(--accent); line-height: 1;">${plan.toPage}</div>
-              <div style="font-family: var(--mono); font-size: 0.6rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em;">to</div>
+              <div style="font-family: var(--mono); font-size: 0.74rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em;">to</div>
             </div>
             <div style="color: var(--text3); font-family: var(--mono); padding: 0 0.5rem;">·</div>
             <div style="text-align: center;">
               <div style="font-family: var(--mono); font-size: 1.8rem; line-height: 1;">${plan.pagesPlanned}</div>
-              <div style="font-family: var(--mono); font-size: 0.6rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em;">pages</div>
+              <div style="font-family: var(--mono); font-size: 0.74rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em;">pages</div>
             </div>
           </div>
 
@@ -96,7 +96,7 @@ PAGES.today = async (container, app) => {
             <span>${pct}%</span>
           </div>
 
-          ${done ? `<div style="color: var(--green-light); font-family: var(--mono); font-size: 0.7rem; margin: 0.5rem 0;">✓ Done for today</div>` : ''}
+          ${done ? `<div style="color: var(--green-light); font-family: var(--mono); font-size: 0.74rem; margin: 0.5rem 0;">✓ Done for today</div>` : ''}
 
           <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.75rem;">
             <button class="btn btn-primary btn-sm log-btn" data-idx="${idx}">${done ? 'Update' : 'Log Pages'}</button>
@@ -148,12 +148,12 @@ function renderUpcoming(app, today) {
       ${upcoming.map(s => `
         <div class="book-item">
           <div class="book-info">
-            <div class="book-title">${s.title}</div>
-            <div class="book-author" style="font-size: 0.72rem;">${s.author}</div>
+            <div class="book-title">${esc(s.title)}</div>
+            <div class="book-author" style="font-size: 0.74rem;">${esc(s.author)}</div>
           </div>
           <div class="book-right">
             <div class="book-pages">${s.pages}p</div>
-            <div style="font-family: var(--mono); font-size: 0.62rem; color: var(--text3);">${SCHEDULER.formatDateDisplay(s.readStart)}</div>
+            <div style="font-family: var(--mono); font-size: 0.74rem; color: var(--text3);">${SCHEDULER.formatDateDisplay(s.readStart)}</div>
           </div>
         </div>
       `).join('')}
@@ -211,8 +211,8 @@ PAGES.showBookProgress = (bookId, app) => {
   const pct = s.pages ? Math.min(100, Math.round(((s.currentPage - s.startPage) / Math.max(1, s.pages - s.startPage)) * 100)) : 0;
 
   app.showModal(`
-    <div class="modal-title" style="font-family: var(--serif); font-size: 1.1rem;">${s.title}</div>
-    <div style="color: var(--text2); font-size: 0.82rem; margin-bottom: 1.5rem;">${s.author}</div>
+    <div class="modal-title" style="font-family: var(--serif); font-size: 1.1rem;">${esc(s.title)}</div>
+    <div style="color: var(--text2); font-size: 0.82rem; margin-bottom: 1.5rem;">${esc(s.author)}</div>
     <div class="stats-grid" style="margin-bottom: 1rem;">
       <div class="stat-card"><div class="stat-number" style="font-size: 1.3rem;">${s.currentPage}</div><div class="stat-label">Current Page</div></div>
       <div class="stat-card"><div class="stat-number" style="font-size: 1.3rem;">${s.pages}</div><div class="stat-label">Total Pages</div></div>
@@ -221,7 +221,7 @@ PAGES.showBookProgress = (bookId, app) => {
     <div class="progress-bar" style="height: 6px; margin-bottom: 1rem;">
       <div class="progress-fill" style="width: ${pct}%;"></div>
     </div>
-    <div style="font-family: var(--mono); font-size: 0.68rem; color: var(--text3); line-height: 1.8;">
+    <div style="font-family: var(--mono); font-size: 0.74rem; color: var(--text3); line-height: 1.8;">
       Finish reading: ${SCHEDULER.formatDateDisplay(s.readEnd)}<br>
       Finish review: ${SCHEDULER.formatDateDisplay(s.reviewEnd)}<br>
       Pages logged: ${totalRead} total

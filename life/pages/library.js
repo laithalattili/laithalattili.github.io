@@ -63,9 +63,9 @@ PAGES.library = async (container, app, initialStatus = 'all', initialCategory = 
     const afc = activeFilterCount();
     container.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;">
-        <span id="book-count" style="font-family:var(--mono);font-size:0.68rem;color:var(--text3);">${books.length} books</span>
+        <span id="book-count" style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">${books.length} books</span>
         <div style="display:flex;gap:0.4rem;align-items:center;">
-          <button class="btn btn-secondary btn-sm" id="btn-lib-filter">Filter${afc>0?` <span style="background:var(--accent);color:white;border-radius:99px;padding:0 4px;font-size:0.55rem;margin-left:2px;">${afc}</span>`:''}</button>
+          <button class="btn btn-secondary btn-sm" id="btn-lib-filter">Filter${afc>0?` <span style="background:var(--accent);color:white;border-radius:99px;padding:0 4px;font-size:0.74rem;margin-left:2px;">${afc}</span>`:''}</button>
           <button class="btn btn-secondary btn-sm" id="btn-lib-add">+ Add</button>
         </div>
       </div>
@@ -76,7 +76,7 @@ PAGES.library = async (container, app, initialStatus = 'all', initialCategory = 
       </div>
 
       <div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.75rem;flex-wrap:wrap;">
-        <span style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;">Sort</span>
+        <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;">Sort</span>
         ${Object.entries(sortLabelMap).map(([k,v]) => `
           <button class="pill sort-pill ${sortBy===k?'active':''}" data-sort="${k}">${v}${sortBy===k?(sortDir==='asc'?' ↑':' ↓'):''}</button>
         `).join('')}
@@ -87,7 +87,7 @@ PAGES.library = async (container, app, initialStatus = 'all', initialCategory = 
         <div style="display:flex;flex-wrap:wrap;gap:1rem;">
 
           <div>
-            <div style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Status</div>
+            <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Status</div>
             ${['all','to-read','reading','completed','review'].map(s => `
               <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.8rem;cursor:pointer;margin-bottom:0.2rem;">
                 <input type="radio" name="lib-status" value="${s}" ${filters.status===s?'checked':''} style="width:auto;">
@@ -96,7 +96,7 @@ PAGES.library = async (container, app, initialStatus = 'all', initialCategory = 
           </div>
 
           <div>
-            <div style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Category</div>
+            <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Category</div>
             <select id="lib-cat" style="font-size:0.78rem;padding:0.25rem;max-width:140px;">
               <option value="all">All categories</option>
               ${categories.map(c => `<option value="${c}" ${filters.category===c?'selected':''}>${c}</option>`).join('')}
@@ -104,7 +104,7 @@ PAGES.library = async (container, app, initialStatus = 'all', initialCategory = 
           </div>
 
           <div>
-            <div style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Format</div>
+            <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Format</div>
             ${[['all','All'],['physical','Physical'],['digital','Digital']].map(([v,l]) => `
               <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.8rem;cursor:pointer;margin-bottom:0.2rem;">
                 <input type="radio" name="lib-owned" value="${v}" ${filters.owned===v?'checked':''} style="width:auto;">${l}
@@ -112,7 +112,7 @@ PAGES.library = async (container, app, initialStatus = 'all', initialCategory = 
           </div>
 
           <div>
-            <div style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Year Published</div>
+            <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Year Published</div>
             <div style="display:flex;align-items:center;gap:0.3rem;">
               <input type="number" id="lib-year-from" placeholder="from" value="${filters.yearFrom}" style="width:60px;font-size:0.78rem;padding:0.25rem;text-align:center;">
               <span style="color:var(--text3);">–</span>
@@ -121,7 +121,7 @@ PAGES.library = async (container, app, initialStatus = 'all', initialCategory = 
           </div>
 
           <div>
-            <div style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Other</div>
+            <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Other</div>
             <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.8rem;cursor:pointer;">
               <input type="checkbox" id="lib-fav" ${filters.favorite?'checked':''} style="width:auto;">Favourites only
             </label>
@@ -155,6 +155,8 @@ PAGES.library = async (container, app, initialStatus = 'all', initialCategory = 
     document.querySelectorAll('.btn-edit-book').forEach(btn =>
       btn.addEventListener('click', e => { e.stopPropagation(); PAGES.editBook(btn.dataset.id, app, filters.status, filters.category); })
     );
+    document.querySelectorAll('.btn-already-read').forEach(btn =>
+      btn.addEventListener('click', () => PAGES.alreadyRead(btn.dataset.id, app)));
     document.querySelectorAll('.btn-add-to-plan').forEach(btn =>
       btn.addEventListener('click', e => { e.stopPropagation(); PAGES.addBookToPlanFromLibrary(btn.dataset.id, app); })
     );
@@ -202,23 +204,23 @@ PAGES.library = async (container, app, initialStatus = 'all', initialCategory = 
 function renderBookItem(b) {
   const statusColors = { 'to-read': 'gray', reading: '', completed: 'green', review: '' };
   const cats = b.categories?.length ? b.categories : (b.category ? [b.category] : []);
-  const physicalBadge = b.owned_physical ? '<span style="font-family:var(--mono);font-size:0.52rem;color:var(--text3);border:1px solid var(--border);border-radius:3px;padding:0 3px;">📖</span>' : '';
-  const digitalBadge  = b.owned_digital  ? '<span style="font-family:var(--mono);font-size:0.52rem;color:var(--text3);border:1px solid var(--border);border-radius:3px;padding:0 3px;">💻</span>' : '';
+  const physicalBadge = b.owned_physical ? '<span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);border:1px solid var(--border);border-radius:3px;padding:0 3px;">📖</span>' : '';
+  const digitalBadge  = b.owned_digital  ? '<span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);border:1px solid var(--border);border-radius:3px;padding:0 3px;">💻</span>' : '';
   const langBadge = b.original_language && b.original_language !== 'English'
-    ? `<span style="font-family:var(--mono);font-size:0.52rem;color:var(--text3);">${b.original_language}</span>` : '';
+    ? `<span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">${b.original_language}</span>` : '';
   return `
     <div class="book-item">
       <div class="book-cover" style="position:relative;cursor:pointer;" onclick="PAGES._openBookNotes('${b.id}')">
         ${b.cover_url ? `<img src="${b.cover_url}" alt="" loading="lazy">` : ''}
-        ${b.is_favorite ? '<div style="position:absolute;top:1px;right:1px;font-size:0.65rem;color:var(--accent);">★</div>' : ''}
+        ${b.is_favorite ? '<div style="position:absolute;top:1px;right:1px;font-size:0.74rem;color:var(--accent);">★</div>' : ''}
       </div>
       <div class="book-info">
         <div class="book-title book-title-link" data-id="${b.id}" style="cursor:pointer;">
-          ${b.is_favorite ? '<span style="color:var(--accent);margin-right:0.25rem;">★</span>' : ''}${b.title}
+          ${b.is_favorite ? '<span style="color:var(--accent);margin-right:0.25rem;">★</span>' : ''}${esc(b.title)}
         </div>
-        <div class="book-author">${b.author||''}${b.publication_year?' · '+b.publication_year:''}</div>
+        <div class="book-author">${esc(b.author)}${b.publication_year?' · '+b.publication_year:''}</div>
         <div style="display:flex;gap:0.25rem;flex-wrap:wrap;margin-top:0.3rem;align-items:center;">
-          ${cats.slice(0,2).map(c => `<span class="tag gray" style="font-size:0.55rem;">${c}</span>`).join('')}
+          ${cats.slice(0,2).map(c => `<span class="tag gray" style="font-size:0.74rem;">${c}</span>`).join('')}
           ${langBadge}${physicalBadge}${digitalBadge}
         </div>
       </div>
@@ -227,6 +229,7 @@ function renderBookItem(b) {
         <div class="book-pages">${b.pages?b.pages+'p':''}</div>
         <button class="btn btn-secondary btn-sm btn-edit-book" data-id="${b.id}">Edit</button>
         <button class="btn btn-secondary btn-sm btn-add-to-plan" data-id="${b.id}" data-status="${b.status}">+ Plan</button>
+        ${b.status !== 'completed' ? `<button class="btn btn-secondary btn-sm btn-already-read" data-id="${b.id}">Already read</button>` : ''}
       </div>
     </div>
   `;
@@ -241,14 +244,14 @@ PAGES.editBook = async (bookId, app, currentStatus = 'all', currentCategory = 'a
 
   const renderCatTags = () => bookCats.map(c => `
     <span style="display:inline-flex;align-items:center;gap:0.3rem;background:var(--accent-dim);border:1px solid rgba(196,98,45,0.3);
-      border-radius:3px;padding:0.2rem 0.5rem;font-family:var(--mono);font-size:0.65rem;color:var(--accent);margin:0.2rem;">
+      border-radius:3px;padding:0.2rem 0.5rem;font-family:var(--mono);font-size:0.74rem;color:var(--accent);margin:0.2rem;">
       ${c}
       <button type="button" onclick="PAGES._removeCat('${c}')" style="background:none;border:none;cursor:pointer;color:var(--accent);font-size:0.8rem;padding:0;line-height:1;">×</button>
     </span>
   `).join('');
 
   const renderSuggestions = () => allCats.filter(c => !bookCats.includes(c)).map(c =>
-    `<button type="button" class="pill" onclick="PAGES._addCat('${c}')" style="font-size:0.58rem;padding:0.18rem 0.5rem;">${c}</button>`
+    `<button type="button" class="pill" onclick="PAGES._addCat('${c}')" style="font-size:0.74rem;padding:0.18rem 0.5rem;">${c}</button>`
   ).join('');
 
   app.showModal(`
@@ -271,7 +274,7 @@ PAGES.editBook = async (bookId, app, currentStatus = 'all', currentCategory = 'a
         ${(book.status==='reading'||book.status==='review') ? `
           <div style="padding:0.5rem;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);font-size:0.82rem;color:var(--text2);">
             <span class="tag" style="margin-right:0.4rem;">${book.status}</span>
-            <span style="font-size:0.65rem;color:var(--text3);">Auto-assigned by reading schedule</span>
+            <span style="font-size:0.74rem;color:var(--text3);">Auto-assigned by reading schedule</span>
           </div>
           <input type="hidden" id="edit-status" value="${book.status}">
         ` : `
@@ -429,7 +432,7 @@ PAGES._handleStatusChange = async (bookId, oldStatus, newStatus, app) => {
           // Update queue item with completion
           const item = queue.find(q => q.book_id === bookId);
           if (item) {
-            await DB.update('yearly_queue', item.id, { completed_date: new Date().toISOString().split('T')[0] });
+            await DB.update('yearly_queue', item.id, { completed_date: SCHEDULER.formatDate(new Date()) });
           }
           app.closeModal();
           resolve();
@@ -519,4 +522,60 @@ PAGES._openBookNotes = (bookId) => {
     const item = document.querySelector(`.note-book-item[data-book-id="${bookId}"]`);
     if (item) item.click();
   }, 500);
+};
+
+
+// "Already read": a book read at some earlier time, never on the plan. One entry for the whole
+// book, filed under a month. It counts in page totals, not in streaks or reading days.
+PAGES.alreadyRead = async (bookId, app) => {
+  const live = app.schedule.find(x => x.bookId === bookId && !x.closed);
+  if (live) { PAGES.markBookComplete(bookId, live.queueId, parseInt(live.pages) || 0, app); return; }
+  let book;
+  try { book = (await DB.query('books', { filter: { id: bookId } }))[0]; }
+  catch (e) { app.notify('Could not open the book: ' + e.message, 'error'); return; }
+  if (!book) return;
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const now = new Date();
+  const years = [];
+  for (let y = now.getFullYear(); y >= now.getFullYear() - 15; y--) years.push(y);
+  app.showModal(`
+    <div class="modal-title">Already read</div>
+    <div style="font-size:0.85rem;color:var(--text2);margin-bottom:1rem;">${esc(book.title)}${book.pages ? ' · ' + book.pages + ' pages' : ''}. Logged as one entry in the month you pick.</div>
+    <div class="form-group">
+      <label>Read in</label>
+      <div style="display:flex;gap:0.5rem;">
+        <select id="ar-month">${MONTHS.map((m, i) => `<option value="${i}" ${i === now.getMonth() ? 'selected' : ''}>${m}</option>`).join('')}</select>
+        <select id="ar-year">${years.map(y => `<option value="${y}">${y}</option>`).join('')}</select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="APP.closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="btn-ar-confirm">Log as read</button>
+    </div>
+  `);
+  let busy = false;
+  document.getElementById('btn-ar-confirm').addEventListener('click', async () => {
+    if (busy) return; busy = true;
+    try {
+      const year = parseInt(document.getElementById('ar-year').value);
+      const date = PAGES._monthDate(year, parseInt(document.getElementById('ar-month').value));
+      const pages = parseInt(book.pages) || 0;
+      await DB.insert('reading_log', {
+        book_id: bookId, date, pages_planned: 0, pages_read: pages, is_review: false,
+        current_page_after: pages || null, notes: SCHEDULER.SUMMARY + ' Read earlier, logged in one go'
+      });
+      const queue = await DB.getYearlyQueue(year);
+      const item = queue.find(q => q.book_id === bookId);
+      if (item) await DB.update('yearly_queue', item.id, { completed_date: date, started_date: item.started_date || date, current_page: pages || 1 });
+      else {
+        const maxPos = queue.reduce((m, q) => Math.max(m, q.position || 0), 0);
+        await DB.insert('yearly_queue', { book_id: bookId, year, position: maxPos + 1, started_date: date, completed_date: date, current_page: pages || 1 });
+      }
+      await DB.update('books', bookId, { status: 'completed' });
+      app.closeModal();
+      app.notify('Logged as read ✓', 'success');
+      await app.refreshData();
+      app.navigate(app.currentPage);
+    } catch (e) { busy = false; app.notify('Failed: ' + e.message, 'error'); }
+  });
 };

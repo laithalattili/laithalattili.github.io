@@ -77,15 +77,15 @@ PAGES.coursesLibrary = async (container, app) => {
         <div style="background:var(--bg3);border-radius:2px;height:3px;overflow:hidden;">
           <div style="background:var(--accent);height:100%;width:${pct}%;"></div>
         </div>
-        <div style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);margin-top:0.15rem;">${done}/${c.total_episodes} · ${pct}%</div>
+        <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);margin-top:0.15rem;">${done}/${c.total_episodes} · ${pct}%</div>
       </div>
-    ` : done > 0 ? `<div style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);margin-top:0.25rem;">${done} ep logged</div>` : '';
+    ` : done > 0 ? `<div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);margin-top:0.25rem;">${done} ep logged</div>` : '';
 
     return `
       <div class="book-item">
         <div class="book-cover" style="background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:1.3rem;min-width:48px;width:48px;">🎓</div>
         <div class="book-info">
-          <div class="book-title">${c.title}</div>
+          <div class="book-title">${esc(c.title)}</div>
           <div class="book-author">${c.source||''}${c.category?' · '+c.category:''}</div>
           ${progress}
         </div>
@@ -100,7 +100,7 @@ PAGES.coursesLibrary = async (container, app) => {
 
   container.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;">
-      <span id="course-count" style="font-family:var(--mono);font-size:0.68rem;color:var(--text3);">${courses.length} courses</span>
+      <span id="course-count" style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">${courses.length} courses</span>
       <button class="btn btn-secondary btn-sm" id="btn-add-course">+ Add</button>
     </div>
     <div class="search-bar">
@@ -163,7 +163,7 @@ PAGES.coursesPlan = async (container, app) => {
   const lastDone = {};
   logs.forEach(l => { lastDone[l.course_id] = Math.max(lastDone[l.course_id]||0, l.episode); });
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = SCHEDULER.formatDate(new Date());
   const upcoming = plan.filter(p => p.planned_date >= today && !p.done);
   const overdue  = plan.filter(p => p.planned_date < today && !p.done);
   const done     = plan.filter(p => p.done);
@@ -174,11 +174,11 @@ PAGES.coursesPlan = async (container, app) => {
   };
 
   const getWeekKey = (dateStr) => {
-    const d = new Date(dateStr);
+    const d = new Date(String(dateStr).length === 10 ? dateStr + 'T12:00:00' : dateStr);
     const day = d.getDay() || 7;
     const mon = new Date(d);
     mon.setDate(d.getDate() - day + 1);
-    return mon.toISOString().split('T')[0];
+    return SCHEDULER.formatDate(mon);
   };
 
   const formatWeek = (weekStart) => {
@@ -199,7 +199,7 @@ PAGES.coursesPlan = async (container, app) => {
     const isOverdue = !p.done && p.planned_date < today;
     const epLabel = p.episode ? `Ep ${p.episode}` : 'Episode';
     const progress = c.total_episodes && p.episode
-      ? `<span style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);">${p.episode}/${c.total_episodes}</span>`
+      ? `<span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">${p.episode}/${c.total_episodes}</span>`
       : '';
     return `
       <div class="book-item" style="${p.done?'opacity:0.5':''}">
@@ -209,8 +209,8 @@ PAGES.coursesPlan = async (container, app) => {
           <div class="book-author">${formatDate(p.planned_date)} · ${epLabel}${c.source?' · '+c.source:''}</div>
           <div style="display:flex;gap:0.4rem;align-items:center;margin-top:0.2rem;">
             ${progress}
-            ${isOverdue?'<span style="font-family:var(--mono);font-size:0.58rem;color:var(--error);">overdue</span>':''}
-            ${p.notes?`<span style="font-size:0.72rem;color:var(--text3);">${p.notes}</span>`:''}
+            ${isOverdue?'<span style="font-family:var(--mono);font-size:0.74rem;color:var(--error);">overdue</span>':''}
+            ${p.notes?`<span style="font-size:0.74rem;color:var(--text3);">${p.notes}</span>`:''}
           </div>
         </div>
         <div class="book-right" style="gap:0.3rem;">
@@ -223,12 +223,12 @@ PAGES.coursesPlan = async (container, app) => {
 
   container.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
-      <span style="font-family:var(--mono);font-size:0.65rem;color:var(--text3);">${upcoming.length} upcoming · ${done.length} done</span>
+      <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">${upcoming.length} upcoming · ${done.length} done</span>
       <button class="btn btn-secondary btn-sm" id="btn-schedule-ep">+ Schedule</button>
     </div>
 
     ${overdue.length ? `
-      <div style="font-family:var(--mono);font-size:0.62rem;color:var(--error);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.4rem;">Overdue (${overdue.length})</div>
+      <div style="font-family:var(--mono);font-size:0.74rem;color:var(--error);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.4rem;">Overdue (${overdue.length})</div>
       ${overdue.map(p => renderPlanItem(p)).join('')}
       <div style="height:0.75rem;"></div>
     ` : ''}
@@ -242,14 +242,14 @@ PAGES.coursesPlan = async (container, app) => {
     ` : ''}
 
     ${Object.keys(byWeek).sort().map(wk => `
-      <div style="font-family:var(--mono);font-size:0.62rem;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin:0.75rem 0 0.4rem;">
+      <div style="font-family:var(--mono);font-size:0.74rem;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin:0.75rem 0 0.4rem;">
         ${formatWeek(wk)}
       </div>
       ${byWeek[wk].map(p => renderPlanItem(p)).join('')}
     `).join('')}
 
     ${done.length ? `
-      <div style="font-family:var(--mono);font-size:0.62rem;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase;margin:1.5rem 0 0.4rem;cursor:pointer;" id="toggle-done-courses">
+      <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase;margin:1.5rem 0 0.4rem;cursor:pointer;" id="toggle-done-courses">
         ▶ Done (${done.length})
       </div>
       <div id="done-courses-list" style="display:none;">
@@ -302,7 +302,7 @@ PAGES.coursesPlan = async (container, app) => {
     const nextSession = (() => {
       const d = new Date();
       d.setDate(d.getDate() + 1);
-      return d.toISOString().split('T')[0];
+      return SCHEDULER.formatDate(d);
     })();
 
     app.showModal(`
@@ -310,7 +310,7 @@ PAGES.coursesPlan = async (container, app) => {
       <div class="form-group">
         <label>Course *</label>
         <select id="sc-course" style="font-size:0.82rem;">
-          ${active.map(c => `<option value="${c.id}">${c.title}</option>`).join('')}
+          ${active.map(c => `<option value="${c.id}">${esc(c.title)}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
@@ -361,7 +361,7 @@ PAGES.coursesPlan = async (container, app) => {
           await DB.insert('omni_schedule_feed', {
             date:       date,
             type:       'course',
-            title:      c ? `${c.title}${episode?' — Ep '+episode:''}` : 'Course episode',
+            title:      c ? `${esc(c.title)}${episode?' — Ep '+episode:''}` : 'Course episode',
             source_app: 'life',
             source_id:  courseId,
             meta:       JSON.stringify({ episode }),
@@ -400,11 +400,11 @@ PAGES.coursesLog = async (container, app) => {
 
   container.innerHTML = `
     <div style="display:flex;justify-content:flex-end;margin-bottom:0.75rem;">
-      <span style="font-family:var(--mono);font-size:0.65rem;color:var(--text3);">${logs.length} episodes</span>
+      <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">${logs.length} episodes</span>
     </div>
     ${years.length === 0 ? '<div class="empty"><div class="empty-text">No episodes logged yet</div></div>' : ''}
     ${years.map(yr => `
-      <div style="font-family:var(--mono);font-size:0.62rem;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin:1rem 0 0.4rem;">
+      <div style="font-family:var(--mono);font-size:0.74rem;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin:1rem 0 0.4rem;">
         ${yr} · ${byYear[yr].length} episode${byYear[yr].length!==1?'s':''}
       </div>
       ${byYear[yr].map(l => {
@@ -417,7 +417,7 @@ PAGES.coursesLog = async (container, app) => {
               <div class="book-author">Ep ${l.episode}${c.source?' · '+c.source:''}</div>
             </div>
             <div class="book-right">
-              <span style="font-family:var(--mono);font-size:0.65rem;color:var(--text3);">${l.date}</span>
+              <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">${l.date}</span>
             </div>
           </div>
         `;
@@ -430,10 +430,10 @@ PAGES.coursesLog = async (container, app) => {
 PAGES.logEpisodeModal = (courseId, app, courses, onDone) => {
   const c = courses.find(x => x.id === courseId);
   if (!c) return;
-  const today = new Date().toISOString().split('T')[0];
+  const today = SCHEDULER.formatDate(new Date());
   app.showModal(`
     <div class="modal-title">Log Episode</div>
-    <div style="font-size:0.88rem;color:var(--text2);margin-bottom:1rem;">${c.title}</div>
+    <div style="font-size:0.88rem;color:var(--text2);margin-bottom:1rem;">${esc(c.title)}</div>
     <div class="form-group">
       <label>Episode Number</label>
       <input type="number" id="ep-num" min="1" value="1">

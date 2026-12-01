@@ -63,11 +63,11 @@ PAGES.listsPage = async (container, app, defaultType = 'films') => {
         <div style="font-size:1.1rem;font-weight:600;">${list.icon||''} ${list.name}</div>
         <div style="margin-left:auto;display:flex;gap:0.4rem;">
           <button class="btn btn-secondary btn-sm" id="btn-add-to-list">+ Add</button>
-          <button class="btn btn-secondary btn-sm btn-rename-list" data-id="${list.id}" style="font-size:0.7rem;">Rename</button>
-          <button class="btn btn-secondary btn-sm btn-delete-list" data-id="${list.id}" style="font-size:0.7rem;color:var(--error);">Delete</button>
+          <button class="btn btn-secondary btn-sm btn-rename-list" data-id="${list.id}" style="font-size:0.74rem;">Rename</button>
+          <button class="btn btn-secondary btn-sm btn-delete-list" data-id="${list.id}" style="font-size:0.74rem;color:var(--error);">Delete</button>
         </div>
       </div>
-      <div style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);margin-bottom:0.5rem;">${listItems.length} item${listItems.length!==1?'s':''}</div>
+      <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);margin-bottom:0.5rem;">${listItems.length} item${listItems.length!==1?'s':''}</div>
       <div id="list-items-view">
         ${listItems.length
           ? listItems.map(li => renderItemRow(li)).join('')
@@ -104,7 +104,7 @@ PAGES.listsPage = async (container, app, defaultType = 'films') => {
                   <div class="book-author">${l.type} · ${count} item${count!==1?'s':''}</div>
                 </div>
                 <div class="book-right">
-                  <span style="font-family:var(--mono);font-size:0.7rem;color:var(--text3);">→</span>
+                  <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">→</span>
                 </div>
               </div>
             `;

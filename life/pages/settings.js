@@ -28,7 +28,7 @@ PAGES.settings = async (container, app) => {
       <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem; margin-bottom: 1rem;">
         ${days.map((d, i) => `
           <div style="text-align: center;">
-            <div style="font-family: var(--mono); font-size: 0.65rem; color: var(--text3); margin-bottom: 0.4rem;">${dayLabels[i]}</div>
+            <div style="font-family: var(--mono); font-size: 0.74rem; color: var(--text3); margin-bottom: 0.4rem;">${dayLabels[i]}</div>
             <input type="number" id="r-${d}" value="${routine[d] || 0}" min="0" max="200"
               style="text-align: center; padding: 0.4rem 0.2rem;">
           </div>
@@ -63,6 +63,18 @@ PAGES.settings = async (container, app) => {
       </div>
     </div>
 
+    <div class="card">
+      <div class="card-meta" style="margin-bottom:1rem;">Reading Week</div>
+      <div class="form-group" style="margin-bottom:0.5rem;">
+        <label for="pref-week-start">My week starts on</label>
+        <select id="pref-week-start">
+          ${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((d, i) =>
+            `<option value="${i}" ${i === SCHEDULER.weekStart ? 'selected' : ''}>${d}</option>`).join('')}
+        </select>
+      </div>
+      <div style="font-size:0.78rem;color:var(--text3);line-height:1.5;">Days you miss stay as separate goals until the week ends. On the first day of a new week, anything still unread moves the plan forward once.</div>
+    </div>
+
     </div><!-- end reading part 1 -->
 
     <!-- ══ APPEARANCE SECTION ══ -->
@@ -80,8 +92,8 @@ PAGES.settings = async (container, app) => {
         <label for="pref-show-bar" style="margin-bottom:0;">Show info bar (clocks, date, age)</label>
       </div>
 
-      <div style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.5rem;margin-top:0.75rem;">Time Zones</div>
-      <div style="font-family:var(--mono);font-size:0.62rem;color:var(--text3);margin-bottom:0.5rem;">The primary zone shows larger. Drag to reorder.</div>
+      <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.5rem;margin-top:0.75rem;">Time Zones</div>
+      <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);margin-bottom:0.5rem;">The primary zone shows larger. Drag to reorder.</div>
 
       <div id="timezone-list" style="display:flex;flex-direction:column;gap:0.4rem;margin-bottom:0.5rem;"></div>
 
@@ -123,7 +135,11 @@ PAGES.settings = async (container, app) => {
     <!-- PIN moved here -->
     <div class="card">
       <div class="card-meta" style="margin-bottom: 1rem;">Security</div>
-      <button class="btn btn-secondary btn-sm" id="btn-change-pin">Change PIN</button>
+      <div style="font-size:0.8rem;color:var(--text3);line-height:1.5;margin-bottom:0.75rem;">Your PIN is the same 6 digits in every app. Changing it here changes it everywhere.</div>
+      <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" id="btn-change-pin" style="min-height:40px;">Change my PIN</button>
+        <button class="btn btn-secondary btn-sm" id="btn-sign-out" style="min-height:40px;">Sign out</button>
+      </div>
     </div>
 
     </div><!-- end personal -->
@@ -155,7 +171,7 @@ PAGES.settings = async (container, app) => {
       <div class="form-group">
         <label>OMDb API Key</label>
         <input type="text" id="pref-omdb" placeholder="Get free key at omdbapi.com">
-        <div style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);margin-top:0.2rem;">Used to search and auto-fill film metadata</div>
+        <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);margin-top:0.2rem;">Used to search and auto-fill film metadata</div>
       </div>
     </div>
 
@@ -222,14 +238,21 @@ PAGES.settings = async (container, app) => {
   });
 
   // Change PIN
-  document.getElementById('btn-change-pin').addEventListener('click', async () => {
-    await DB.setSetting('pin_hash', null);
-    localStorage.removeItem('llm_last_unlock');
-    app.lock();
-  });
+  document.getElementById('btn-change-pin').addEventListener('click', () => app.changePin());
+  document.getElementById('btn-sign-out').addEventListener('click', () => app.signOut());
 
   // Bind delete rule buttons
   bindRuleButtons(app);
+
+  document.getElementById('pref-week-start')?.addEventListener('change', async (e) => {
+    const v = parseInt(e.target.value);
+    try {
+      await DB.setSetting('week_start', String(v));
+      SCHEDULER.weekStart = v;
+      app.notify('Week start saved ✓', 'success');
+      await app.refreshData();
+    } catch (err) { app.notify('Not saved: ' + err.message, 'error'); }
+  });
 
   // Load personal settings
   const savedBirthday = await DB.getSetting('birthday');
@@ -257,8 +280,8 @@ PAGES.settings = async (container, app) => {
           <div style="width:20px;height:20px;border-radius:50%;background:${t.accent};"></div>
           <div style="width:20px;height:20px;border-radius:50%;background:${t.bg3};border:1px solid rgba(0,0,0,0.08);"></div>
         </div>
-        <div style="font-size:0.68rem;font-weight:600;color:#1c1916;">${t.name}</div>
-        ${t.id===active?'<div style="font-family:var(--mono);font-size:0.55rem;color:'+t.accent+';margin-top:0.15rem;">✓ Active</div>':''}
+        <div style="font-size:0.74rem;font-weight:600;color:#1c1916;">${t.name}</div>
+        ${t.id===active?'<div style="font-family:var(--mono);font-size:0.74rem;color:'+t.accent+';margin-top:0.15rem;">✓ Active</div>':''}
       </div>
     `).join('');
 
@@ -285,12 +308,12 @@ PAGES.settings = async (container, app) => {
   const renderTzList = () => {
     document.getElementById('timezone-list').innerHTML = zones.map((z, i) => `
       <div style="display:flex;align-items:center;gap:0.5rem;background:var(--bg3);border-radius:6px;padding:0.4rem 0.6rem;">
-        <span style="font-family:var(--mono);font-size:0.65rem;color:var(--text3);min-width:28px;">${z.label}</span>
+        <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);min-width:28px;">${z.label}</span>
         <span style="font-size:0.8rem;color:var(--text2);flex:1;">${z.tz.replace('Asia/','').replace('Europe/','').replace('America/','')}</span>
-        <button class="btn btn-secondary btn-sm tz-primary" data-idx="${i}" style="font-size:0.6rem;${z.primary?'color:var(--accent);border-color:var(--accent);':''}">
+        <button class="btn btn-secondary btn-sm tz-primary" data-idx="${i}" style="font-size:0.74rem;${z.primary?'color:var(--accent);border-color:var(--accent);':''}">
           ${z.primary ? '★ Primary' : 'Set primary'}
         </button>
-        <button class="btn btn-secondary btn-sm tz-remove" data-idx="${i}" style="color:var(--error);font-size:0.65rem;">×</button>
+        <button class="btn btn-secondary btn-sm tz-remove" data-idx="${i}" style="color:var(--error);font-size:0.74rem;">×</button>
       </div>
     `).join('') || '<div style="font-size:0.8rem;color:var(--text3);">No timezones added</div>';
 

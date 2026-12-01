@@ -15,7 +15,7 @@ PAGES.notes = async (container, app) => {
     const res = await fetch(url, { headers: DB.headers() });
     const rows = await res.json();
     rows.forEach(n => { allNotes[n.book_id] = n; });
-  } catch(e) {}
+  } catch(e) { app.notify('Could not load this page fully: ' + e.message, 'error'); }
 
   let selectedBookId = null;
   let quill = null;
@@ -47,11 +47,11 @@ PAGES.notes = async (container, app) => {
             <div style="font-size:0.88rem;font-weight:${b.id === selectedBookId ? '500' : '400'};color:${b.id === selectedBookId ? 'var(--accent)' : 'var(--text)'};">
               ${b.is_favorite ? '<span style="color:var(--accent);margin-right:0.2rem;">★</span>' : ''}${b.title.length > 40 ? b.title.slice(0,40)+'…' : b.title}
             </div>
-            <div style="font-size:0.7rem;color:var(--text3);margin-top:0.1rem;">${b.author||''}</div>
+            <div style="font-size:0.74rem;color:var(--text3);margin-top:0.1rem;">${esc(b.author)}</div>
             ${hasNote ? `
-              <div style="font-size:0.7rem;color:var(--text2);margin-top:0.25rem;font-style:italic;opacity:0.8;">${preview}${preview.length === 80 ? '…' : ''}</div>
+              <div style="font-size:0.74rem;color:var(--text2);margin-top:0.25rem;font-style:italic;opacity:0.8;">${preview}${preview.length === 80 ? '…' : ''}</div>
             ` : `
-              <div style="font-size:0.65rem;color:var(--text3);margin-top:0.2rem;font-family:var(--mono);">no notes yet</div>
+              <div style="font-size:0.74rem;color:var(--text3);margin-top:0.2rem;font-family:var(--mono);">no notes yet</div>
             `}
           </div>
         `;
@@ -132,8 +132,8 @@ PAGES.notes = async (container, app) => {
         <div style="display:flex;align-items:center;gap:0.75rem;">
           ${isMobile ? '<button id="btn-notes-back" style="background:none;border:none;cursor:pointer;font-size:1.1rem;color:var(--text2);padding:0;">←</button>' : ''}
           <div>
-            <div style="font-size:0.95rem;font-weight:500;">${book.title}</div>
-            <div style="font-size:0.72rem;color:var(--text2);">${book.author||''}</div>
+            <div style="font-size:0.95rem;font-weight:500;">${esc(book.title)}</div>
+            <div style="font-size:0.74rem;color:var(--text2);">${esc(book.author)}</div>
           </div>
         </div>
         <div style="display:flex;gap:0.5rem;align-items:center;">

@@ -18,6 +18,7 @@ PAGES.year = async (container, app) => {
     });
   } catch(e) {
     allQueues[currentYear] = app.yearQueue;
+    app.notify('Other years could not be loaded: ' + e.message, 'error');
   }
 
   // Also find years from completed books notes (historical data)
@@ -59,67 +60,12 @@ PAGES.year = async (container, app) => {
       app.routine,
       app.reviewRoutine,
       app.calendarRules,
-      year
+      year,
+      year === currentYear ? app.planCtx() : null
     );
   });
 
-  // ── Sync current year reading plan to omni_schedule_feed ──────
-  // Runs automatically on every Year Plan page load — no manual save needed
-  try {
-    const sbUrl = CONFIG.supabase.url;
-    const sbKey = CONFIG.supabase.key;
-    const sbHeaders = {
-      'apikey': sbKey,
-      'Authorization': `Bearer ${sbKey}`,
-      'Content-Type': 'application/json',
-      'Prefer': 'resolution=merge-duplicates,return=minimal'
-    };
-
-    const curSchedule = schedulesByYear[currentYear] || [];
-
-    for (const sched of curSchedule) {
-      if (!sched.plan || !sched.plan.length) continue;
-      if (!sched.bookId || !sched.title) continue;
-
-      // Delete stale entries for this book then rewrite
-      await fetch(
-        `${sbUrl}/rest/v1/omni_schedule_feed?source_id=eq.${sched.bookId}&type=eq.reading`,
-        { method: 'DELETE', headers: sbHeaders }
-      );
-
-      // Write all reading days (not rest days)
-      // Write reading days AND review days to feed
-      const activeDays = sched.plan.filter(d =>
-        (d.type === 'reading' || d.type === 'review') && d.pages > 0
-      );
-      for (const day of activeDays) {
-        await fetch(`${sbUrl}/rest/v1/omni_schedule_feed`, {
-          method: 'POST',
-          headers: sbHeaders,
-          body: JSON.stringify({
-            date: day.date,
-            type: day.type === 'review' ? 'reading-review' : 'reading',
-            title: sched.title,
-            source_app: 'life',
-            source_id: sched.bookId,
-            meta: JSON.stringify({
-              fromPage: day.fromPage,
-              toPage: day.toPage,
-              pagesPlanned: day.pages,
-              totalPages: sched.pages || null,
-              currentPage: sched.currentPage || 1,
-              reviewStart: sched.reviewStart || null,
-              isReview: day.type === 'review'
-            }),
-            created_at: new Date().toISOString()
-          })
-        });
-      }
-    }
-    console.log('[Omni] Reading schedule synced:', curSchedule.length, 'books');
-  } catch(omniErr) {
-    console.warn('[Omni] Schedule sync failed:', omniErr.message);
-  }
+  // The plan is handed to Omni by APP.syncOmniFeed(), which runs after every load.
 
   // Current year stats
   const curSched = schedulesByYear[currentYear] || [];
@@ -132,7 +78,7 @@ PAGES.year = async (container, app) => {
   const expectedPct = Math.round((daysElapsed / 365) * 100);
   const actualPct = totalPages > 0 ? Math.round((pagesReadThisYear / totalPages) * 100) : 0;
   const onTrack = actualPct >= expectedPct - 5;
-  const completed = curSched.filter(s => s.reviewEnd < today).length;
+  const completed = curSched.filter(s => s.closed || s.reviewEnd < today).length;
 
   // Collapse state
   const collapseKey = 'llm_year_collapse';
@@ -158,11 +104,11 @@ PAGES.year = async (container, app) => {
           opacity: ${isPast ? '0.65' : '1'};
         ">
           <div style="display:flex;align-items:center;gap:0.75rem;">
-            <span style="font-family:var(--mono);font-size:0.72rem;letter-spacing:0.08em;
+            <span style="font-family:var(--mono);font-size:0.74rem;letter-spacing:0.08em;
               color:${isPast ? 'var(--text3)' : isFuture ? 'var(--text2)' : 'var(--accent)'};">
               ${isPast ? '✓ ' : isFuture ? '→ ' : '▶ '}${year}
             </span>
-            <span style="font-family:var(--mono);font-size:0.62rem;color:var(--text3);">
+            <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">
               ${schedule.length} book${schedule.length !== 1 ? 's' : ''} · ${yearTotal.toLocaleString()}p
               ${isPast ? ` · ${yearCompleted} completed` : ''}
             </span>
@@ -194,22 +140,23 @@ PAGES.year = async (container, app) => {
       background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);border-left:3px solid var(--accent);">
       <div style="font-family:var(--mono);font-size:2.5rem;font-weight:500;color:var(--accent);letter-spacing:-0.04em;line-height:1;flex-shrink:0;">${pagesRead.toLocaleString()}</div>
       <div style="flex:1;min-width:0;">
-        <div style="font-family:var(--mono);font-size:0.68rem;color:var(--text2);letter-spacing:0.04em;">pages read this year</div>
-        <div style="font-family:var(--mono);font-size:0.6rem;color:${onTrack ? 'var(--green)' : 'var(--red)'};margin-top:0.15rem;white-space:normal;word-break:break-word;">
+        <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text2);letter-spacing:0.04em;">pages read this year</div>
+        <div style="font-family:var(--mono);font-size:0.74rem;color:${onTrack ? 'var(--green)' : 'var(--red)'};margin-top:0.15rem;white-space:normal;word-break:break-word;">
           ${onTrack ? '▲ on track' : '▼ behind'} · ${actual}% of plan · ${expected}% of year elapsed
         </div>
       </div>
       <div style="flex-shrink:0;text-align:right;">
-        <div style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);">${completed}/${planned} complete</div>
+        <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">${completed}/${planned} complete</div>
       </div>
     </div>
   `;
 
   const renderBookRow = (s, i, schedule, today, isPast, year, isFuture = false) => {
     // For past years, treat all books as done regardless of book.status
-    const isReading = !isPast && s.readStart <= today && s.readEnd >= today;
-    const isReview = !isPast && s.reviewStart <= today && s.reviewEnd >= today;
-    const isDone = isPast || s.reviewEnd < today;
+    const closedNoReview = !!s.closed && !(s.plan || []).length;
+    const isReading = !isPast && !s.closed && s.readStart <= today && s.readEnd >= today;
+    const isReview = !isPast && !closedNoReview && s.reviewStart <= today && s.reviewEnd >= today;
+    const isDone = isPast || closedNoReview || s.reviewEnd < today;
     const isMain = !!s.isMain;
     const isActive = isReading || isReview;
     const bookLogs = app.readingLog.filter(l => l.book_id === s.bookId && !l.is_review);
@@ -242,21 +189,21 @@ PAGES.year = async (container, app) => {
           ` : ''}
         </div>
         <div class="year-book-bar" style="flex:1;">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.5rem;">
-            <div style="min-width:0;" data-action="mark-complete" data-queue-id="${s.queueId}" data-book-id="${s.bookId}" data-pages="${s.pages||0}">
-              ${isActive && isMain ? `<div style="font-size:0.58rem;font-family:var(--mono);letter-spacing:0.07em;text-transform:uppercase;color:var(--accent);margin-bottom:0.2rem;">★ Main Book</div>` : ''}
-              ${isActive && !isMain ? `<div style="font-size:0.58rem;font-family:var(--mono);letter-spacing:0.07em;text-transform:uppercase;color:var(--text3);margin-bottom:0.15rem;cursor:pointer;" data-action="set-main" data-queue-id="${s.queueId}">○ Set as Main</div>` : ''}
-              <div class="card-title" style="font-size:0.9rem;${isDone ? 'text-decoration:line-through;color:var(--text3);' : ''}">${s.title}</div>
-              <div class="card-meta">${s.author} · ${s.pages||'?'}p</div>
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+            <div style="min-width:0;flex:1 1 9rem;" data-action="${isDone ? '' : 'mark-complete'}" data-queue-id="${s.queueId}" data-book-id="${s.bookId}" data-pages="${s.pages||0}">
+              ${isActive && isMain ? `<div style="font-size:0.74rem;font-family:var(--mono);letter-spacing:0.07em;text-transform:uppercase;color:var(--accent);margin-bottom:0.2rem;">★ Main Book</div>` : ''}
+              ${isActive && !isMain ? `<div style="font-size:0.74rem;font-family:var(--mono);letter-spacing:0.07em;text-transform:uppercase;color:var(--text3);margin-bottom:0.15rem;cursor:pointer;" data-action="set-main" data-queue-id="${s.queueId}">○ Set as Main</div>` : ''}
+              <div class="card-title" style="font-size:0.9rem;${isDone ? 'text-decoration:line-through;color:var(--text3);' : ''}">${esc(s.title)}</div>
+              <div class="card-meta">${esc(s.author)} · ${s.pages||'?'}p</div>
             </div>
             <div style="display:flex;gap:0.3rem;flex-shrink:0;align-items:center;">
               ${isReading ? '<div class="tag">Reading</div>' : ''}
               ${isReview ? '<div class="tag gray">Review</div>' : ''}
               ${isDone ? '<div class="tag green">Done</div>' : ''}
-              ${!isDone ? `<button class="icon-btn" style="font-size:0.65rem;color:var(--green);" data-action="mark-complete" data-queue-id="${s.queueId}" data-book-id="${s.bookId}" data-pages="${s.pages||0}" title="Mark as complete">✓</button>` : ''}
-              ${!isDone ? `<button class="icon-btn" style="font-size:0.65rem;color:var(--text3);" data-action="reset-book" data-queue-id="${s.queueId}" title="Reset start date to follow queue">↺</button>` : ''}
-              <button class="icon-btn" style="font-size:0.65rem;color:var(--text3);" data-action="schedule" data-queue-id="${s.queueId}">📅</button>
-              <button class="icon-btn" style="font-size:0.65rem;color:var(--text3);" data-action="remove" data-queue-id="${s.queueId}">✕</button>
+              ${!isDone ? `<button class="icon-btn" style="font-size:0.74rem;color:var(--green);" data-action="mark-complete" data-queue-id="${s.queueId}" data-book-id="${s.bookId}" data-pages="${s.pages||0}" title="Mark as complete">✓</button>` : ''}
+              ${!isDone ? `<button class="icon-btn" style="font-size:0.74rem;color:var(--text3);" data-action="reset-book" data-queue-id="${s.queueId}" title="Reset start date to follow queue">↺</button>` : ''}
+              <button class="icon-btn" style="font-size:0.74rem;color:var(--text3);" data-action="schedule" data-queue-id="${s.queueId}">📅</button>
+              <button class="icon-btn" style="font-size:0.74rem;color:var(--text3);" data-action="remove" data-queue-id="${s.queueId}">✕</button>
             </div>
           </div>
 
@@ -265,7 +212,7 @@ PAGES.year = async (container, app) => {
             <div class="progress-bar" style="height:2px;margin-bottom:0.3rem;">
               <div class="progress-fill" style="width:${pct}%;${isDone?'background:var(--green);':''}"></div>
             </div>
-            <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.6rem;color:var(--text3);">
+            <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.74rem;color:var(--text3);">
               <span>${pct}% · ${pagesRead}p read</span>
               <span>${isDone ? 'Complete' : isReading ? `Finish ${SCHEDULER.formatDateShort(s.readEnd)}` : isFuture || !isReview ? `Start ${SCHEDULER.formatDateShort(s.readStart)}` : ''}</span>
             </div>
@@ -274,12 +221,12 @@ PAGES.year = async (container, app) => {
           <!-- Date rows -->
           <div style="margin-top:0.5rem;display:flex;gap:1rem;flex-wrap:wrap;">
             <div style="display:flex;flex-direction:column;gap:0.05rem;">
-              <span style="font-family:var(--mono);font-size:0.52rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);">Reading</span>
-              <span style="font-family:var(--mono);font-size:0.68rem;color:var(--text2);">${SCHEDULER.formatDateShort(s.readStart)} → ${SCHEDULER.formatDateShort(s.readEnd)}</span>
+              <span style="font-family:var(--mono);font-size:0.74rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);">Reading</span>
+              <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text2);">${SCHEDULER.formatDateShort(s.readStart)} → ${SCHEDULER.formatDateShort(s.readEnd)}</span>
             </div>
             <div style="display:flex;flex-direction:column;gap:0.05rem;">
-              <span style="font-family:var(--mono);font-size:0.52rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);">Review</span>
-              <span style="font-family:var(--mono);font-size:0.68rem;color:var(--text3);">${SCHEDULER.formatDateShort(s.reviewStart)} → ${SCHEDULER.formatDateShort(s.reviewEnd)}</span>
+              <span style="font-family:var(--mono);font-size:0.74rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);">Review</span>
+              <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">${SCHEDULER.formatDateShort(s.reviewStart)} → ${SCHEDULER.formatDateShort(s.reviewEnd)}</span>
             </div>
           </div>
         </div>
@@ -309,14 +256,14 @@ PAGES.year = async (container, app) => {
           border-radius:var(--radius2);cursor:pointer;opacity:0.7;margin-bottom:0.5rem;"
           onclick="PAGES._togglePastYears()">
           <div style="display:flex;align-items:center;gap:0.75rem;">
-            <span style="font-family:var(--mono);font-size:0.68rem;color:var(--text3);letter-spacing:0.08em;">
+            <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);letter-spacing:0.08em;">
               ◂ Past · ${pastYears.length} year${pastYears.length!==1?'s':''}
             </span>
-            <span style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);">
+            <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">
               ${pastYears.reduce((s,y) => s+(schedulesByYear[y]||[]).length, 0)} books
             </span>
           </div>
-          <span id="past-chevron" style="font-family:var(--mono);font-size:0.7rem;color:var(--text3);">▼</span>
+          <span id="past-chevron" style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">▼</span>
         </div>
         <div id="past-years-content" style="display:none;">
           ${pastYears.map(y => renderYearSection(y, schedulesByYear[y]||[], true, false)).join('')}
@@ -326,7 +273,7 @@ PAGES.year = async (container, app) => {
     ` : ''}
 
     <!-- Current year — always visible -->
-    <div style="font-family:var(--mono);font-size:0.6rem;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.5rem;">
+    <div style="font-family:var(--mono);font-size:0.74rem;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.5rem;">
       ▶ ${currentYear} · Current
     </div>
     ${renderYearSection(currentYear, schedulesByYear[currentYear]||[], false, false)}
@@ -340,14 +287,14 @@ PAGES.year = async (container, app) => {
           border-radius:var(--radius2);cursor:pointer;margin-bottom:0.5rem;"
           onclick="PAGES._toggleFutureYears()">
           <div style="display:flex;align-items:center;gap:0.75rem;">
-            <span style="font-family:var(--mono);font-size:0.68rem;color:var(--text2);letter-spacing:0.08em;">
+            <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text2);letter-spacing:0.08em;">
               ▸ Future · ${futureYears.length} year${futureYears.length!==1?'s':''}
             </span>
-            <span style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);">
+            <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">
               ${futureYears.reduce((s,y) => s+(schedulesByYear[y]||[]).length, 0)} books planned
             </span>
           </div>
-          <span id="future-chevron" style="font-family:var(--mono);font-size:0.7rem;color:var(--text3);">▼</span>
+          <span id="future-chevron" style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">▼</span>
         </div>
         <div id="future-years-content" style="display:none;">
           ${futureYears.map(y => renderYearSection(y, schedulesByYear[y]||[], false, true)).join('')}
@@ -524,7 +471,7 @@ function renderPickList(books) {
     <div class="book-item">
       <div class="book-cover">${b.cover_url ? `<img src="${b.cover_url}" alt="">` : ''}</div>
       <div class="book-info">
-        <div class="book-title" style="font-size:0.88rem;">${b.title}</div>
+        <div class="book-title" style="font-size:0.88rem;">${esc(b.title)}</div>
         <div class="book-author">${b.author || ''}${b.pages ? ` · ${b.pages}p` : ''}</div>
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.35rem;flex-shrink:0;">
@@ -556,7 +503,7 @@ function bindPick(books, year, app) {
             await DB.update('books', btn.dataset.bookId, {
               read_count: (bookToAdd.read_count || 1) + 1
             });
-          } catch(e) {}
+          } catch(e) { app.notify('Re-read count not saved: ' + e.message, 'error'); }
         }
         app.closeModal();
         app.notify('Book added ✓', 'success');
@@ -590,6 +537,20 @@ PAGES.moveBook = async (queueId, direction, year) => {
     const swapPos = sorted[swapIdx].position;
     await DB.update('yearly_queue', sorted[idx].id, { position: swapPos });
     await DB.update('yearly_queue', sorted[swapIdx].id, { position: idxPos });
+
+    // A started book that now sits behind a book not yet started is paused: its fixed plan is
+    // dropped (its page is kept), and it is planned again when its turn comes.
+    if ((year || new Date().getFullYear()) === new Date().getFullYear() && app.plan) {
+      [sorted[idx], sorted[swapIdx]] = [sorted[swapIdx], sorted[idx]];
+      let waiting = false, changed = false;
+      for (const q of sorted) {
+        if (q.completed_date) continue;
+        const a = app.plan.anchors[q.id];
+        if (a) { if (waiting && !q.pinned_start_date && !(a.page > (parseInt(q.book?.pages) || 200))) { delete app.plan.anchors[q.id]; changed = true; } }
+        else if (!q.pinned_start_date) waiting = true;
+      }
+      if (changed) { app.plan.undo = null; await app._savePlan(); }
+    }
 
     await app.refreshData();
     PAGES.year(document.getElementById('main-content'), app);
@@ -631,7 +592,7 @@ function renderYearProgressBar(year, schedule, app) {
   const pct = schedule.length > 0 ? Math.round((done/schedule.length)*100) : 0;
   return `
     <div style="margin-top:0.5rem;padding:0.875rem 1rem;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);">
-      <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.62rem;color:var(--text3);margin-bottom:0.4rem;">
+      <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.74rem;color:var(--text3);margin-bottom:0.4rem;">
         <span>${done} of ${schedule.length} books complete</span>
         <span>${totalPages.toLocaleString()}p total · ${pct}%</span>
       </div>
@@ -643,47 +604,123 @@ function renderYearProgressBar(year, schedule, app) {
 }
 
 // Mark book as fully complete
+// "I finished this book": closes a book that was read without being logged, on a day or in a
+// month, and lets the next book start (tomorrow unless another day is chosen).
 PAGES.markBookComplete = async (bookId, queueId, totalPages, app) => {
+  const today = SCHEDULER.formatDate(new Date());
+  const s = app.schedule.find(x => x.queueId === queueId);
+  const inPlan = !!s;                       // current year: part of the live plan
+  const total = parseInt(totalPages) || (s && parseInt(s.pages)) || 0;
+  const furthest = s ? (s.furthest || 0) : 0;
+  const remaining = Math.max(0, total - furthest);
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const now = new Date();
+  const next = inPlan ? app.schedule.find(x => x.queueId !== queueId && !x.closed && !x.anchored && !x.pinnedStartDate) : null;
+
   app.showModal(`
-    <div class="modal-title">Mark as Complete</div>
-    <div style="font-size:0.85rem;color:var(--text2);margin-bottom:1.5rem;">
-      This will mark the book as completed and log all pages as read today. You can set a specific completion date below.
+    <div class="modal-title">I finished this book</div>
+    <div style="font-size:0.85rem;color:var(--text2);margin-bottom:1rem;">
+      ${s ? esc(s.title) + ': ' : ''}${remaining > 0 ? `the ${remaining} pages not yet logged are added as one entry.` : 'every page is already logged.'}
     </div>
     <div class="form-group">
-      <label>Completion date</label>
-      <input type="date" id="complete-date" value="${SCHEDULER.formatDate(new Date())}">
+      <label>When did you finish?</label>
+      <select id="fin-mode">
+        <option value="day">On a day</option>
+        <option value="month">Some time in a month</option>
+      </select>
     </div>
+    <div class="form-group" id="fin-day-wrap">
+      <label>Day</label>
+      <input type="date" id="complete-date" value="${today}" max="${today}">
+    </div>
+    <div class="form-group" id="fin-month-wrap" style="display:none;">
+      <label>Month and year</label>
+      <div style="display:flex;gap:0.5rem;">
+        <select id="fin-month">${MONTHS.map((m, i) => `<option value="${i}" ${i === now.getMonth() ? 'selected' : ''}>${m}</option>`).join('')}</select>
+        <select id="fin-year">${[0,1,2,3,4,5].map(d => `<option value="${now.getFullYear() - d}">${now.getFullYear() - d}</option>`).join('')}</select>
+      </div>
+    </div>
+    ${inPlan ? `
+    <label style="display:flex;align-items:center;gap:0.6rem;font-size:0.85rem;margin-bottom:1rem;min-height:40px;">
+      <input type="checkbox" id="fin-review-done" style="width:20px;height:20px;"> Review is done too (do not plan one)
+    </label>` : ''}
+    ${next ? `
+    <div class="form-group">
+      <label>Next book (${esc(next.title)}) starts on</label>
+      <input type="date" id="fin-next-start" value="${SCHEDULER.addDays(today, 1)}" min="${today}">
+    </div>` : ''}
     <div class="modal-actions">
       <button class="btn btn-secondary" onclick="APP.closeModal()">Cancel</button>
-      <button class="btn btn-primary" id="btn-confirm-complete">Mark Complete</button>
+      <button class="btn btn-primary" id="btn-confirm-complete">Finish book</button>
     </div>
   `);
-  setTimeout(() => {
-    document.getElementById('btn-confirm-complete')?.addEventListener('click', async () => {
-      const date = document.getElementById('complete-date').value;
-      try {
-        // Update book status
-        await DB.update('books', bookId, { status: 'completed' });
-        // Log pages if we have a total
-        if (totalPages > 0) {
-          await DB.insert('reading_log', {
-            book_id: bookId, date,
-            pages_planned: totalPages, pages_read: totalPages,
-            is_review: false, notes: 'Marked as complete'
-          });
-        }
-        // Update queue item
-        await DB.update('yearly_queue', queueId, {
-          started_date: date,
-          completed_date: date
+  const modeEl = document.getElementById('fin-mode');
+  modeEl.addEventListener('change', () => {
+    document.getElementById('fin-day-wrap').style.display = modeEl.value === 'day' ? '' : 'none';
+    document.getElementById('fin-month-wrap').style.display = modeEl.value === 'month' ? '' : 'none';
+  });
+  let busy = false;
+  document.getElementById('btn-confirm-complete').addEventListener('click', async () => {
+    if (busy) return; busy = true;
+    try {
+      let date, summary = false;
+      if (modeEl.value === 'month') {
+        date = PAGES._monthDate(parseInt(document.getElementById('fin-year').value), parseInt(document.getElementById('fin-month').value));
+        summary = true;
+      } else {
+        date = document.getElementById('complete-date').value || today;
+        if (date > today) date = today;
+      }
+      const reviewDone = !inPlan || !!document.getElementById('fin-review-done')?.checked;
+      const nextStart = document.getElementById('fin-next-start')?.value || null;
+
+      if (remaining > 0) {
+        await DB.insert('reading_log', {
+          book_id: bookId, date,
+          pages_planned: remaining, pages_read: remaining,
+          is_review: false, current_page_after: total,
+          notes: (summary ? SCHEDULER.SUMMARY + ' ' : '') + 'Finished the book'
         });
-        app.closeModal();
-        app.notify('Marked as complete ✓', 'success');
-        await app.refreshData();
-        PAGES.year(document.getElementById('main-content'), app);
-      } catch(e) { app.notify('Failed: ' + e.message, 'error'); }
-    });
-  }, 50);
+      }
+      const q = app.yearQueue.find(x => x.id === queueId);
+      await DB.update('yearly_queue', queueId, {
+        started_date: (q && q.started_date) || date,
+        completed_date: date,
+        current_page: total || 1
+      });
+      await DB.update('books', bookId, { status: 'completed' });
+
+      if (inPlan && app.plan) {
+        const a = app.plan.anchors[queueId] || { date: today, since: today.slice(0, 4) + '-01-01', page: total + 1 };
+        if (reviewDone) delete app.plan.anchors[queueId];
+        else {
+          const d = SCHEDULER.addDays(date, 1);
+          app.plan.anchors[queueId] = { ...a, rdate: d < today ? today : d, rpage: Math.min(total || 1, (s.reviewFurthest || 0) + 1) };
+        }
+        if (next && nextStart) {
+          const nq = app.yearQueue.find(x => x.id === next.queueId);
+          app.plan.anchors[next.queueId] = {
+            date: nextStart < today ? today : nextStart, since: today.slice(0, 4) + '-01-01',
+            page: Math.max(parseInt(nq && nq.start_page) || 1, parseInt(nq && nq.current_page) || 1)
+          };
+        }
+        app.plan.undo = null;
+        await app._savePlan();
+      }
+      app.closeModal();
+      app.notify('Book finished ✓', 'success');
+      await app.refreshData();
+      PAGES.year(document.getElementById('main-content'), app);
+    } catch(e) { busy = false; app.notify('Failed: ' + e.message, 'error'); }
+  });
+};
+
+// The date a "some time in that month" entry is filed under: the month's last day,
+// or today when the month is the current one. Local time, never UTC.
+PAGES._monthDate = (year, month) => {
+  const today = SCHEDULER.formatDate(new Date());
+  const last = SCHEDULER.formatDate(new Date(year, month + 1, 0, 12));
+  return last > today ? today : last;
 };
 
 PAGES.resetBookToSequential = async (queueId, app) => {
@@ -697,7 +734,7 @@ PAGES.resetBookToSequential = async (queueId, app) => {
       Clear any pinned date and move this book to the <strong>end of the queue</strong>.
       It will start automatically after all other books finish, following your reading routine.
     </div>
-    ${currentStart !== '?' ? `<div style="font-family:var(--mono);font-size:0.7rem;color:var(--text3);margin-bottom:1.25rem;">Current scheduled start: ${currentStart}</div>` : ''}
+    ${currentStart !== '?' ? `<div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);margin-bottom:1.25rem;">Current scheduled start: ${currentStart}</div>` : ''}
     <div class="modal-actions">
       <button class="btn btn-secondary" onclick="APP.closeModal()">Cancel</button>
       <button class="btn btn-primary" id="btn-confirm-reset">Reset to Queue End</button>
@@ -719,10 +756,12 @@ PAGES.resetBookToSequential = async (queueId, app) => {
         await DB.update('yearly_queue', queueId, {
           pinned_start_date: null,
           started_date: null,
+          completed_date: null,
           current_page: 1,
           start_page: 1,
           position: maxPos + 1
         });
+        if (app.plan && app.plan.anchors[queueId]) { delete app.plan.anchors[queueId]; await app._savePlan(); }
         app.closeModal();
         app.notify('Start date reset — book moved to end of queue ✓', 'success');
         await app.refreshData();
@@ -760,7 +799,7 @@ PAGES._promoteMainBookIfNeeded = async (removedQueueId, app) => {
   if (!removedItem?.is_main) return; // not main — nothing to do
 
   // Find next reading book (has schedule, readStart <= today <= readEnd)
-  const today = new Date().toISOString().split('T')[0];
+  const today = SCHEDULER.formatDate(new Date());
   const schedule = app.schedule || [];
   const nextReading = schedule.find(s =>
     s.queueId !== removedQueueId &&

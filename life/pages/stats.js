@@ -14,7 +14,7 @@ PAGES.stats = async (container, app) => {
       if (!allQueues[item.year]) allQueues[item.year] = [];
       allQueues[item.year].push(item);
     });
-  } catch(e) {}
+  } catch(e) { app.notify('Could not load this page fully: ' + e.message, 'error'); }
 
   // Also pull completed books from notes for older data
   const allBooks = await DB.getBooks();
@@ -72,12 +72,12 @@ PAGES.stats = async (container, app) => {
             padding:0.75rem 1rem;background:var(--bg2);border:1px solid var(--border);
             border-radius:var(--radius2);cursor:pointer;opacity:0.72;">
           <div style="display:flex;align-items:center;gap:0.75rem;">
-            <span style="font-family:var(--mono);font-size:0.72rem;color:var(--text3);letter-spacing:0.08em;">✓ ${year}</span>
-            <span style="font-family:var(--mono);font-size:0.62rem;color:var(--text3);">
+            <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);letter-spacing:0.08em;">✓ ${year}</span>
+            <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">
               ${items.length} book${items.length!==1?'s':''} · ${pagesRead.toLocaleString()}p
             </span>
           </div>
-          <span class="stats-chevron" data-year="${year}" style="font-family:var(--mono);font-size:0.7rem;color:var(--text3);">${isCollapsed ? '▼' : '▲'}</span>
+          <span class="stats-chevron" data-year="${year}" style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">${isCollapsed ? '▼' : '▲'}</span>
         </div>
 
         <div class="stats-year-content" data-year="${year}" style="display:${isCollapsed ? 'none' : 'block'};">
@@ -91,7 +91,7 @@ PAGES.stats = async (container, app) => {
                     <div style="width:60px;height:2px;background:var(--bg4);border-radius:1px;">
                       <div style="width:${Math.round((n/items.length)*100)}%;height:100%;background:var(--accent);border-radius:1px;"></div>
                     </div>
-                    <span style="font-family:var(--mono);font-size:0.65rem;color:var(--text3);">${n}</span>
+                    <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">${n}</span>
                   </div>
                 </div>
               `).join('')}
@@ -112,11 +112,11 @@ PAGES.stats = async (container, app) => {
                   <div class="book-cover">${book.cover_url ? `<img src="${book.cover_url}" alt="">` : ''}</div>
                   <div class="book-info">
                     <div class="book-title" style="text-decoration:line-through;color:var(--text2);font-size:0.88rem;">
-                      ${book.is_favorite ? '<span style="color:var(--accent);">★ </span>' : ''}${book.title}
+                      ${book.is_favorite ? '<span style="color:var(--accent);">★ </span>' : ''}${esc(book.title)}
                     </div>
-                    <div class="book-author">${book.author||''}</div>
+                    <div class="book-author">${esc(book.author)}</div>
                     ${firstLog && lastLog ? `
-                      <div style="font-family:var(--mono);font-size:0.62rem;color:var(--text3);margin-top:0.2rem;">
+                      <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);margin-top:0.2rem;">
                         ${SCHEDULER.formatDateShort(firstLog.date)} → ${SCHEDULER.formatDateShort(lastLog.date)}
                       </div>
                     ` : ''}

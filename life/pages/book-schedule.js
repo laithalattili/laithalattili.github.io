@@ -16,12 +16,12 @@ PAGES.openBookSchedule = async (queueId, app) => {
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
         <div style="display: flex; align-items: center; gap: 0.5rem;">
           ${total > 1 ? `
-            <button class="icon-btn phase-up" data-idx="${idx}" style="font-size: 0.65rem; width: 22px; height: 22px; ${idx === 0 ? 'opacity:0.2;pointer-events:none' : ''}">▲</button>
-            <button class="icon-btn phase-down" data-idx="${idx}" style="font-size: 0.65rem; width: 22px; height: 22px; ${idx === total-1 ? 'opacity:0.2;pointer-events:none' : ''}">▼</button>
+            <button class="icon-btn phase-up" data-idx="${idx}" style="font-size: 0.74rem; width: 22px; height: 22px; ${idx === 0 ? 'opacity:0.2;pointer-events:none' : ''}">▲</button>
+            <button class="icon-btn phase-down" data-idx="${idx}" style="font-size: 0.74rem; width: 22px; height: 22px; ${idx === total-1 ? 'opacity:0.2;pointer-events:none' : ''}">▼</button>
           ` : ''}
-          <span style="font-family: var(--mono); font-size: 0.68rem; color: var(--text3); letter-spacing: 0.06em; text-transform: uppercase;">Phase ${idx + 1}</span>
+          <span style="font-family: var(--mono); font-size: 0.74rem; color: var(--text3); letter-spacing: 0.06em; text-transform: uppercase;">Phase ${idx + 1}</span>
         </div>
-        ${total > 1 ? `<button class="icon-btn phase-delete" data-idx="${idx}" style="font-size: 0.7rem; color: var(--text3);">✕</button>` : ''}
+        ${total > 1 ? `<button class="icon-btn phase-delete" data-idx="${idx}" style="font-size: 0.74rem; color: var(--text3);">✕</button>` : ''}
       </div>
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 0.6rem;">
@@ -89,7 +89,7 @@ PAGES.openBookSchedule = async (queueId, app) => {
       <div class="modal-title" style="font-family: var(--serif);">${book?.title || 'Book'}</div>
       <div style="font-size: 0.8rem; color: var(--text2); margin-bottom: 1.5rem;">${book?.author || ''} · ${book?.pages || '?'} pages</div>
 
-      <div style="font-family: var(--mono); font-size: 0.68rem; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.75rem;">Start Date</div>
+      <div style="font-family: var(--mono); font-size: 0.74rem; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.75rem;">Start Date</div>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 1.5rem;">
         <div class="form-group" style="margin-bottom: 0;">
           <label>Pin start date (optional)</label>
@@ -102,7 +102,7 @@ PAGES.openBookSchedule = async (queueId, app) => {
       </div>
 
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-        <div style="font-family: var(--mono); font-size: 0.68rem; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase;">Reading Phases</div>
+        <div style="font-family: var(--mono); font-size: 0.74rem; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase;">Reading Phases</div>
         <button class="btn btn-secondary btn-sm" id="btn-add-phase">+ Add Phase</button>
       </div>
 
@@ -110,7 +110,7 @@ PAGES.openBookSchedule = async (queueId, app) => {
         ${phases.map((ph, idx) => renderPhaseRow(ph, idx, phases.length)).join('')}
       </div>
 
-      <div style="background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem; margin-bottom: 1.5rem; font-family: var(--mono); font-size: 0.68rem; color: var(--text3); line-height: 1.7;" id="sched-preview">
+      <div style="background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem; margin-bottom: 1.5rem; font-family: var(--mono); font-size: 0.74rem; color: var(--text3); line-height: 1.7;" id="sched-preview">
         Calculating...
       </div>
 
@@ -294,105 +294,15 @@ PAGES.openBookSchedule = async (queueId, app) => {
         }
       }
 
+      // A changed schedule is planned afresh (from its start date, or from today).
+      if (app.plan && app.plan.anchors[queueId]) {
+        delete app.plan.anchors[queueId];
+        app.plan.undo = null;
+        await app._savePlan();
+      }
       app.closeModal();
       app.notify('Schedule saved ✓', 'success');
       await app.refreshData();
-
-      // Write reading plan to omni_schedule_feed
-      // Do this after refreshData so we have the latest queue/phases
-      try {
-        const sbUrl = CONFIG.supabase.url;
-        const sbKey = CONFIG.supabase.key;
-        const sbHeaders = {
-          'apikey': sbKey,
-          'Authorization': `Bearer ${sbKey}`,
-          'Content-Type': 'application/json',
-          'Prefer': 'resolution=merge-duplicates,return=minimal'
-        };
-
-        const freshQueue = app.yearQueue.find(q => q.id === queueId);
-        const freshBook = freshQueue?.book || book;
-
-        console.log('[Omni] freshQueue:', freshQueue?.id, 'freshBook:', freshBook?.title, 'pages:', freshBook?.pages);
-
-        if (!freshQueue || !freshBook) {
-          console.warn('[Omni] Missing freshQueue or freshBook — skipping feed write');
-        } else if (!freshBook.pages) {
-          console.warn('[Omni] Book has no page count — cannot build plan for feed');
-        } else {
-          const freshPhases = app.phases
-            .filter(p => p.queue_id === queueId)
-            .sort((a,b) => a.position - b.position);
-          const effectivePhases = freshPhases.length ? freshPhases : phases;
-
-          // Read startDate from DOM — outer scope var may be const-shadowed
-          const savedStartDate = document.getElementById('sched-start-date')?.value
-            || freshQueue.pinned_start_date
-            || SCHEDULER.formatDate(new Date());
-
-          console.log('[Omni] Building plan: start=', savedStartDate, 'phases=', effectivePhases.length);
-
-          // buildBookPlan(book, queueItem, phases, routine, rev, calRules, startDate)
-          const planResult = SCHEDULER.buildBookPlan(
-            freshBook,
-            freshQueue,
-            effectivePhases,
-            app.routine || {},
-            app.reviewRoutine || {},
-            app.calRules || [],
-            savedStartDate
-          );
-
-          console.log('[Omni] Plan result:', planResult ? `${planResult.plan?.length} days` : 'null');
-
-          if (planResult && planResult.plan) {
-            const { plan, reviewStart } = planResult;
-
-            // Delete old feed entries for this book
-            const delRes = await fetch(
-              `${sbUrl}/rest/v1/omni_schedule_feed?source_id=eq.${freshBook.id}&type=eq.reading`,
-              { method: 'DELETE', headers: sbHeaders }
-            );
-            console.log('[Omni] Delete old entries:', delRes.status);
-
-            // Write each reading day
-          // Scheduler uses 'pages' field, not 'pagesPlanned'
-          const activeDays = plan.filter(d =>
-            (d.type === 'reading' || d.type === 'review') && d.pages > 0
-          );
-          console.log('[Omni] Plan day types:', plan.map(d => d.type + ':' + d.pages).join(', '));
-          console.log('[Omni] Writing', activeDays.length, 'active days');
-
-          for (const day of activeDays) {
-            const postRes = await fetch(`${sbUrl}/rest/v1/omni_schedule_feed`, {
-              method: 'POST',
-              headers: { ...sbHeaders, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-              body: JSON.stringify({
-                date: day.date,
-                type: day.type === 'review' ? 'reading-review' : 'reading',
-                title: freshBook.title,
-                source_app: 'life',
-                source_id: freshBook.id,
-                meta: JSON.stringify({
-                  fromPage: day.fromPage,
-                  toPage: day.toPage,
-                  pagesPlanned: day.pages,
-                  totalPages: freshBook.pages || null,
-                  currentPage: freshQueue.current_page || freshQueue.start_page || 1,
-                  reviewStart: reviewStart || null,
-                  isReview: day.type === 'review'
-                }),
-                created_at: new Date().toISOString()
-              })
-            });
-            if (!postRes.ok) console.warn('[Omni] POST failed:', postRes.status, await postRes.text());
-          }
-            console.log(`[Omni] Done — wrote ${readingDays.length} reading days for "${freshBook.title}"`);
-          }
-        }
-      } catch (omniErr) {
-        console.error('[Omni] omni_schedule_feed write failed:', omniErr.message, omniErr.stack);
-      }
 
       PAGES.year(document.getElementById('main-content'), app);
     } catch (e) { app.notify('Failed: ' + e.message, 'error'); }

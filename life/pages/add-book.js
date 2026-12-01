@@ -169,9 +169,9 @@ async function searchOpenLibrary(app) {
             ${coverUrl ? `<img src="${coverUrl}" alt="">` : ''}
           </div>
           <div class="book-info">
-            <div class="book-title" style="font-size: 0.9rem;">${book.title}</div>
+            <div class="book-title" style="font-size: 0.9rem;">${esc(book.title)}</div>
             <div class="book-author">${(book.author_name || []).join(', ')}${book.first_publish_year ? ` · ${book.first_publish_year}` : ''}</div>
-            ${book.number_of_pages_median ? `<div class="book-pages" style="font-size: 0.72rem; color: var(--text3); margin-top: 0.2rem;">${book.number_of_pages_median} pages</div>` : ''}
+            ${book.number_of_pages_median ? `<div class="book-pages" style="font-size: 0.74rem; color: var(--text3); margin-top: 0.2rem;">${book.number_of_pages_median} pages</div>` : ''}
           </div>
           <button class="btn btn-primary btn-sm" data-idx="${i}">Use This</button>
         </div>
@@ -222,7 +222,7 @@ function fillFormFromOL(book) {
 
   document.getElementById('book-form-card').style.display = 'block';
   document.getElementById('book-form-card').scrollIntoView({ behavior: 'smooth' });
-  document.getElementById('ol-results').innerHTML = '<div style="color: var(--green-light); font-family: var(--mono); font-size: 0.72rem;">✓ Details filled from Open Library. Review and save.</div>';
+  document.getElementById('ol-results').innerHTML = '<div style="color: var(--green-light); font-family: var(--mono); font-size: 0.74rem;">✓ Details filled from Open Library. Review and save.</div>';
 }
 
 function clearForm() {

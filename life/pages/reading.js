@@ -31,7 +31,7 @@ PAGES.reading = async (container, app, weekOffset = 0) => {
       <div class="page-title">Reading</div>
       <div style="display:flex;align-items:center;gap:0.4rem;">
         <button class="icon-btn" id="btn-prev-week" title="Previous week">◀</button>
-        <span style="font-family:var(--mono);font-size:0.65rem;color:var(--text3);">
+        <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">
           ${isCurrentWeek ? 'This Week' : weekOffset < 0 ? `${Math.abs(weekOffset)}w ago` : `In ${weekOffset}w`}
         </span>
         <button class="icon-btn" id="btn-next-week" title="Next week">▶</button>
@@ -40,15 +40,16 @@ PAGES.reading = async (container, app, weekOffset = 0) => {
     <div class="page-subtitle">${SCHEDULER.formatDateShort(start)} — ${SCHEDULER.formatDateShort(end)}</div>
 
     ${isCurrentWeek ? `
+    ${PAGES._planNotices(app, today)}
     <!-- Today section -->
-    <div style="font-family:var(--mono);font-size:0.62rem;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.5rem;">
+    <div style="font-family:var(--mono);font-size:0.74rem;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.5rem;">
       Today · ${todayDisplay}
     </div>
 
     ${todayPlans.length === 0 ? `
       <div class="card" style="text-align:center;padding:1.5rem;margin-bottom:1rem;">
         <div style="color:var(--text3);font-size:0.9rem;">
-          ${(() => { const next = app.schedule.find(s => s.readStart > today); return next ? `Next: <span style="color:var(--accent);">${next.title}</span> · ${SCHEDULER.formatDateDisplay(next.readStart)}` : 'No reading scheduled — rest day'; })()}
+          ${(() => { const next = app.schedule.find(s => s.readStart > today); return next ? `Next: <span style="color:var(--accent);">${esc(next.title)}</span> · ${SCHEDULER.formatDateDisplay(next.readStart)}` : 'No reading scheduled — rest day'; })()}
         </div>
       </div>
     ` : `
@@ -70,32 +71,35 @@ PAGES.reading = async (container, app, weekOffset = 0) => {
         const isReview = plan.type === 'review';
         return `
           <div class="today-card" style="margin-bottom:0.75rem;${done ? 'border-color:var(--green);' : isReview ? 'border-left:3px solid var(--blue);' : ''}">
-            <div class="today-label" style="${isReview ? 'color:var(--blue);' : ''}">${isReview ? 'Review Session' : 'Reading'}${todayPlans.length > 1 ? ` · ${idx+1}/${todayPlans.length}` : ''}</div>
-            <div class="today-book-title">${plan.book.title}</div>
-            <div class="today-book-author">${plan.book.author}</div>
+            <div class="today-label" style="${isReview ? 'color:var(--blue);' : ''}">${isReview ? 'Review Session' : 'Reading'}${plan.overdue ? ' · missed ' + SCHEDULER.dayShort(plan.date) + ' ' + SCHEDULER.formatDateShort(plan.date) : ''}${todayPlans.length > 1 ? ` · ${idx+1}/${todayPlans.length}` : ''}</div>
+            <div class="today-book-title">${esc(plan.book.title)}</div>
+            <div class="today-book-author">${esc(plan.book.author)}</div>
             <div style="display:flex;align-items:baseline;gap:1rem;margin:0.875rem 0;">
               <div style="text-align:center;">
                 <div style="font-family:var(--mono);font-size:1.6rem;color:var(--accent);line-height:1;">${plan.fromPage}</div>
-                <div style="font-family:var(--mono);font-size:0.55rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;">from</div>
+                <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;">from</div>
               </div>
               <div style="color:var(--text3);font-family:var(--mono);">→</div>
               <div style="text-align:center;">
                 <div style="font-family:var(--mono);font-size:1.6rem;color:var(--accent);line-height:1;">${plan.toPage}</div>
-                <div style="font-family:var(--mono);font-size:0.55rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;">to</div>
+                <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;">to</div>
               </div>
               <div style="color:var(--text3);font-family:var(--mono);">·</div>
               <div style="text-align:center;">
                 <div style="font-family:var(--mono);font-size:1.6rem;line-height:1;">${plan.pagesPlanned}</div>
-                <div style="font-family:var(--mono);font-size:0.55rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;">pages</div>
+                <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;">pages</div>
               </div>
             </div>
             <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;${done ? 'background:var(--green);' : ''}"></div></div>
             <div class="progress-labels">
-              <span style="color:var(--text3);font-size:0.62rem;">${plan.book.pct}% of book · Finish ${SCHEDULER.formatDateShort(plan.book.readEnd)} · Review ends ${SCHEDULER.formatDateShort(plan.book.reviewEnd)}</span>
+              <span style="color:var(--text3);font-size:0.74rem;">${plan.book.pct}% of book · Finish ${SCHEDULER.formatDateShort(plan.book.readEnd)} · Review ends ${SCHEDULER.formatDateShort(plan.book.reviewEnd)}</span>
               <span>${pct}%</span>
             </div>
-            ${done ? `<div style="color:var(--green-light);font-family:var(--mono);font-size:0.68rem;margin-bottom:0.5rem;">✓ Done for today</div>` : ''}
-            <button class="btn btn-primary btn-sm log-today-btn" data-idx="${idx}" style="margin-top:0.5rem;">${done ? 'Update' : 'Log Pages'}</button>
+            ${done ? `<div style="color:var(--green-light);font-family:var(--mono);font-size:0.74rem;margin-bottom:0.5rem;">✓ Done</div>` : ''}
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.5rem;">
+              ${done ? '' : `<button class="btn btn-primary btn-sm tick-btn" data-idx="${idx}" style="min-height:40px;">✓ Done pp.${plan.fromPage}–${plan.toPage}</button>`}
+              <button class="btn btn-secondary btn-sm log-today-btn" data-idx="${idx}" style="min-height:40px;">${done ? 'Details' : 'Other pages…'}</button>
+            </div>
           </div>
         `;
       }).join('')}
@@ -115,7 +119,7 @@ PAGES.reading = async (container, app, weekOffset = 0) => {
     ` : ''}
 
     <!-- Week grid -->
-    <div style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.5rem;">Week Overview</div>
+    <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.5rem;">Week Overview</div>
     <div class="week-grid" style="margin-bottom:1.25rem;">
       ${weekDays.map((day, i) => {
         const isToday = day.dateStr === today;
@@ -136,13 +140,13 @@ PAGES.reading = async (container, app, weekOffset = 0) => {
           <div class="week-day ${isToday ? 'today ' : ''}${stateClass}"
                style="cursor:pointer;${borderColor ? 'border-color:'+borderColor+';' : ''}"
                data-date="${day.dateStr}">
-            <div class="week-day-name">${DAYS[i]}</div>
-            <div style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);margin-bottom:0.15rem;">${new Date(day.dateStr+'T12:00:00').getDate()}</div>
+            <div class="week-day-name">${SCHEDULER.dayShort(day.dateStr)}</div>
+            <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);margin-bottom:0.15rem;">${new Date(day.dateStr+'T12:00:00').getDate()}</div>
             <div class="week-day-pages" style="${isMissed ? 'color:var(--red);' : isComplete ? 'color:var(--green-light);' : hasReview && !hasReading ? 'color:var(--blue);' : ''}">
               ${hasPlan ? dayTotal : '—'}
             </div>
             ${hasPlan ? `
-              <div style="font-size:0.58rem;margin-top:0.15rem;font-family:var(--mono);color:${isComplete ? 'var(--green-light)' : isPartial ? 'var(--accent)' : isMissed ? 'var(--red)' : 'transparent'};">
+              <div style="font-size:0.74rem;margin-top:0.15rem;font-family:var(--mono);color:${isComplete ? 'var(--green-light)' : isPartial ? 'var(--accent)' : isMissed ? 'var(--red)' : 'transparent'};">
                 ${isComplete ? '✓' : isPartial ? dayPct+'%' : isMissed ? '!' : '·'}
               </div>
               <div style="height:3px;background:var(--bg4);border-radius:2px;margin-top:0.2rem;overflow:hidden;">
@@ -195,21 +199,21 @@ PAGES.reading = async (container, app, weekOffset = 0) => {
               border-radius:0 var(--radius) var(--radius) 0;margin-left:-0.25rem;">
             <div class="book-info">
               <div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.15rem;">
-                <span style="font-size:0.85rem;font-weight:${isToday?'600':'400'};">${DAYS[i]}, ${SCHEDULER.formatDateShort(day.dateStr)}</span>
-                ${isToday ? '<span class="tag" style="font-size:0.55rem;">Today</span>' : ''}
-                ${isComplete ? '<span style="font-family:var(--mono);font-size:0.62rem;color:var(--green);">✓</span>' : ''}
-                ${isMissed ? '<span style="font-family:var(--mono);font-size:0.62rem;color:var(--red);">missed</span>' : ''}
-                ${isPartial ? `<span style="font-family:var(--mono);font-size:0.62rem;color:var(--accent);">${pct}%</span>` : ''}
+                <span style="font-size:0.85rem;font-weight:${isToday?'600':'400'};">${SCHEDULER.dayShort(day.dateStr)}, ${SCHEDULER.formatDateShort(day.dateStr)}</span>
+                ${isToday ? '<span class="tag" style="font-size:0.74rem;">Today</span>' : ''}
+                ${isComplete ? '<span style="font-family:var(--mono);font-size:0.74rem;color:var(--green);">✓</span>' : ''}
+                ${isMissed ? '<span style="font-family:var(--mono);font-size:0.74rem;color:var(--red);">missed</span>' : ''}
+                ${isPartial ? `<span style="font-family:var(--mono);font-size:0.74rem;color:var(--accent);">${pct}%</span>` : ''}
               </div>
               ${hasPlan ? day.dayPlans.map(p => `
-                <div style="font-size:0.72rem;color:${p.type === 'review' ? 'var(--blue)' : 'var(--text2)'};margin-top:0.1rem;">
-                  ${p.book.title.length > 32 ? p.book.title.slice(0,32)+'…' : p.book.title}
-                  <span style="color:var(--text3);font-family:var(--mono);font-size:0.63rem;">
+                <div style="font-size:0.74rem;color:${p.type === 'review' ? 'var(--blue)' : 'var(--text2)'};margin-top:0.1rem;">
+                  ${esc(p.book.title.length > 32 ? p.book.title.slice(0,32)+'…' : p.book.title)}
+                  <span style="color:var(--text3);font-family:var(--mono);font-size:0.74rem;">
                     · pp.${p.fromPage}–${p.toPage} ${p.type === 'review' ? '(review)' : ''}
                     ${p.pagesRead > 0 && p.pagesRead < p.pagesPlanned ? `(${p.pagesRead}p read)` : ''}
                   </span>
                 </div>
-              `).join('') : '<div style="font-size:0.72rem;color:var(--text3);">Rest</div>'}
+              `).join('') : '<div style="font-size:0.74rem;color:var(--text3);">Rest</div>'}
               ${isPartial ? `<div class="progress-bar" style="height:2px;margin-top:0.4rem;"><div class="progress-fill" style="width:${pct}%;"></div></div>` : ''}
             </div>
             <div class="book-right" style="align-self:center;">
@@ -224,6 +228,28 @@ PAGES.reading = async (container, app, weekOffset = 0) => {
   // Navigation
   document.getElementById('btn-prev-week')?.addEventListener('click', () => PAGES.reading(document.getElementById('main-content'), app, weekOffset - 1));
   document.getElementById('btn-next-week')?.addEventListener('click', () => PAGES.reading(document.getElementById('main-content'), app, weekOffset + 1));
+
+  // One tap: tick one goal (a missed day of this week, or today)
+  document.querySelectorAll('.tick-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      const plan = todayPlans[parseInt(btn.dataset.idx)];
+      const ok = await app.logReading({
+        queueId: plan.book.queueId, toPage: plan.toPage, isReview: plan.type === 'review',
+        date: today, planned: plan.pagesPlanned
+      });
+      if (ok) { app.notify('Logged ✓', 'success'); PAGES.reading(document.getElementById('main-content'), app, weekOffset); }
+      else btn.disabled = false;
+    });
+  });
+  document.getElementById('btn-undo-replan')?.addEventListener('click', () => app.undoReplan());
+  document.querySelectorAll('.replan-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!confirm(btn.dataset.msg)) return;
+      app.replanBook(btn.dataset.q);
+    });
+  });
 
   // Today log buttons
   document.querySelectorAll('.log-today-btn').forEach(btn => {
@@ -246,4 +272,36 @@ PAGES.reading = async (container, app, weekOffset = 0) => {
     PAGES.showDayDetail(dayEl.dataset.date, app, weekOffset);
   };
   mc.addEventListener('click', mc._readingHandler);
+};
+
+
+// Notices above Today: a weekly re-plan that just happened (with Undo), days left open from
+// earlier weeks, and reading ahead (which never moves the plan by itself).
+PAGES._planNotices = (app, today) => {
+  const box = (id, html) => `<div class="card plan-note" ${id ? `id="${id}"` : ''} style="margin-bottom:0.75rem;border-left:3px solid var(--accent);font-size:0.82rem;line-height:1.5;color:var(--text2);">${html}</div>`;
+  const out = [];
+  const waiting = app._queue().length;
+  if (waiting) out.push(box('queue-note', `<div><strong>${waiting} reading entr${waiting === 1 ? 'y is' : 'ies are'} waiting</strong> on this device and will be sent when the database can be reached.</div>`));
+  const u = app.plan && app.plan.undo;
+  if (u && u.day === today) {
+    const clash = app.schedule.filter(s => s.pinnedStartDate && !s.anchored && !s.closed &&
+      app.schedule.some(o => o !== s && o.anchored && !o.closed && o.reviewEnd >= s.readStart));
+    out.push(box('replan-banner', `
+      <div><strong>New week: the plan moved.</strong> Pages left unread before this week now start from today
+        (${u.moved.map(esc).join(', ')}). Books that follow moved with it.</div>
+      ${clash.length ? `<div style="color:var(--red);margin-top:0.3rem;">${clash.map(s => esc(s.title)).join(', ')} keeps its fixed start date and now overlaps.</div>` : ''}
+      <button class="btn btn-secondary btn-sm" id="btn-undo-replan" style="margin-top:0.5rem;min-height:40px;">Undo</button>`));
+  }
+  for (const s of app.schedule) {
+    if (!s.anchored) continue;
+    const older = SCHEDULER.olderOpen(s).length;
+    if (older) {
+      out.push(box('', `<div><strong>${esc(s.title)}</strong>: ${older} planned day${older === 1 ? '' : 's'} from before this week still unread.</div>
+        <button class="btn btn-secondary btn-sm replan-btn" data-q="${s.queueId}" data-msg="Start the plan for this book again from today? Books that follow move with it." style="margin-top:0.5rem;min-height:40px;">Re-plan from today</button>`));
+    } else if (SCHEDULER.aheadOf(s)) {
+      out.push(box('', `<div><strong>${esc(s.title)}</strong>: you are ahead of the plan. Nothing has moved.</div>
+        <button class="btn btn-secondary btn-sm replan-btn ahead-btn" data-q="${s.queueId}" data-msg="Pull the plan forward so the next unread pages come next? Books that follow move earlier too." style="margin-top:0.5rem;min-height:40px;">Pull the plan forward</button>`));
+    }
+  }
+  return out.join('');
 };

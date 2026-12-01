@@ -110,10 +110,10 @@ PAGES.filmsLibrary = async (container, app) => {
     const afc = activeFilterCount();
     container.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;">
-        <span id="film-count" style="font-family:var(--mono);font-size:0.68rem;color:var(--text3);">— films</span>
+        <span id="film-count" style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">— films</span>
         <div style="display:flex;gap:0.4rem;align-items:center;">
           <button class="btn btn-secondary btn-sm" id="btn-dur-toggle">${durationUnit}</button>
-          <button class="btn btn-secondary btn-sm" id="btn-filter-toggle">Filter${afc>0?` <span style="background:var(--accent);color:white;border-radius:99px;padding:0 4px;font-size:0.55rem;margin-left:2px;">${afc}</span>`:''}</button>
+          <button class="btn btn-secondary btn-sm" id="btn-filter-toggle">Filter${afc>0?` <span style="background:var(--accent);color:white;border-radius:99px;padding:0 4px;font-size:0.74rem;margin-left:2px;">${afc}</span>`:''}</button>
           <button class="btn btn-secondary btn-sm" id="btn-add-film">+ Add</button>
 
         </div>
@@ -125,7 +125,7 @@ PAGES.filmsLibrary = async (container, app) => {
       </div>
 
       <div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.75rem;flex-wrap:wrap;">
-        <span style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;">Sort</span>
+        <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;">Sort</span>
         ${Object.entries(sortLabelMap).map(([k,v]) => `
           <button class="pill sort-pill ${sortBy===k?'active':''}" data-sort="${k}">${v}${sortBy===k?(sortDir==='asc'?' ↑':' ↓'):''}</button>
         `).join('')}
@@ -134,7 +134,7 @@ PAGES.filmsLibrary = async (container, app) => {
       <div id="filter-panel" style="display:none;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:0.75rem;margin-bottom:0.75rem;">
         <div style="display:flex;flex-wrap:wrap;gap:1rem;">
           <div>
-            <div style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Status</div>
+            <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Status</div>
             ${['all','watched','to-watch'].map(s => `
               <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.8rem;cursor:pointer;margin-bottom:0.2rem;">
                 <input type="radio" name="f-status" value="${s}" ${filters.status===s?'checked':''} style="width:auto;">
@@ -142,35 +142,35 @@ PAGES.filmsLibrary = async (container, app) => {
               </label>`).join('')}
           </div>
           <div>
-            <div style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Ownership</div>
+            <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Ownership</div>
             ${[['all','All'],['owned','DVD owned'],['not-owned','Not owned']].map(([v,l]) => `
               <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.8rem;cursor:pointer;margin-bottom:0.2rem;">
                 <input type="radio" name="f-owned" value="${v}" ${filters.owned===v?'checked':''} style="width:auto;">${l}
               </label>`).join('')}
           </div>
           <div>
-            <div style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Decade</div>
+            <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Decade</div>
             <select id="f-decade" style="font-size:0.78rem;padding:0.25rem;">
               <option value="all">All</option>
               ${decades.map(d => `<option value="${d}" ${filters.decade==d?'selected':''}>${d}s</option>`).join('')}
             </select>
           </div>
           <div>
-            <div style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Country</div>
+            <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Country</div>
             <select id="f-country" style="font-size:0.78rem;padding:0.25rem;">
               <option value="all">All</option>
               ${countries.map(c => `<option value="${c}" ${filters.country===c?'selected':''}>${c}</option>`).join('')}
             </select>
           </div>
           <div>
-            <div style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">PG Rating</div>
+            <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">PG Rating</div>
             <select id="f-pg" style="font-size:0.78rem;padding:0.25rem;">
               <option value="all">All</option>
               ${pgRatings.map(p => `<option value="${p}" ${filters.pg===p?'selected':''}>${p}</option>`).join('')}
             </select>
           </div>
           <div>
-            <div style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Duration (min)</div>
+            <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Duration (min)</div>
             <div style="display:flex;align-items:center;gap:0.3rem;">
               <input type="number" id="f-dur-min" placeholder="min" value="${filters.durMin}" style="width:52px;font-size:0.78rem;padding:0.25rem;text-align:center;">
               <span style="color:var(--text3);font-size:0.75rem;">–</span>
@@ -178,11 +178,11 @@ PAGES.filmsLibrary = async (container, app) => {
             </div>
           </div>
           <div>
-            <div style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Shelf</div>
+            <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Shelf</div>
             <input type="text" id="f-shelf" placeholder="e.g. A, B2" value="${filters.shelf}" style="width:70px;font-size:0.78rem;padding:0.25rem;">
           </div>
           <div>
-            <div style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Other</div>
+            <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.3rem;">Other</div>
             <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.8rem;cursor:pointer;">
               <input type="checkbox" id="f-fav" ${filters.favorite?'checked':''} style="width:auto;">Favourites only
             </label>
@@ -194,10 +194,10 @@ PAGES.filmsLibrary = async (container, app) => {
       </div>
 
       <div style="margin-bottom:0.5rem;">
-        <button class="btn btn-secondary btn-sm" id="btn-by-director" style="font-family:var(--mono);font-size:0.62rem;">
+        <button class="btn btn-secondary btn-sm" id="btn-by-director" style="font-family:var(--mono);font-size:0.74rem;">
           By Director${filters.director!=='all'?' · '+filters.director:''}
         </button>
-        ${filters.director!=='all'?`<button class="btn btn-secondary btn-sm" id="btn-clear-dir" style="font-size:0.6rem;margin-left:0.3rem;color:var(--error);">×</button>`:''}
+        ${filters.director!=='all'?`<button class="btn btn-secondary btn-sm" id="btn-clear-dir" style="font-size:0.74rem;margin-left:0.3rem;color:var(--error);">×</button>`:''}
       </div>
 
       <div id="film-list"></div>
@@ -221,19 +221,19 @@ PAGES.filmsLibrary = async (container, app) => {
 
   const renderFilmCard = (f) => {
     const count = watchCounts[f.id] || 0;
-    const dur = f.runtime_mins ? `<span style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);">${formatDur(f.runtime_mins)}</span>` : '';
-    const rewatched = count > 1 ? `<span style="font-family:var(--mono);font-size:0.6rem;color:var(--accent);">${count}×</span>` : '';
-    const ownedBadge = f.is_owned ? '<span style="font-family:var(--mono);font-size:0.52rem;color:var(--text3);border:1px solid var(--border);border-radius:3px;padding:0 3px;">DVD</span>' : '';
-    const shelfBadge = f.shelf ? `<span style="font-family:var(--mono);font-size:0.52rem;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:0 3px;">📦 ${f.shelf}</span>` : '';
-    const pg = f.pg_rating ? `<span style="font-family:var(--mono);font-size:0.55rem;color:var(--text3);">${f.pg_rating}</span>` : '';
+    const dur = f.runtime_mins ? `<span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">${formatDur(f.runtime_mins)}</span>` : '';
+    const rewatched = count > 1 ? `<span style="font-family:var(--mono);font-size:0.74rem;color:var(--accent);">${count}×</span>` : '';
+    const ownedBadge = f.is_owned ? '<span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);border:1px solid var(--border);border-radius:3px;padding:0 3px;">DVD</span>' : '';
+    const shelfBadge = f.shelf ? `<span style="font-family:var(--mono);font-size:0.74rem;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:0 3px;">📦 ${f.shelf}</span>` : '';
+    const pg = f.pg_rating ? `<span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">${f.pg_rating}</span>` : '';
     const statusColor = f.status==='watched'?'green':f.status==='to-watch'?'gray':'';
     return `
       <div class="book-item film-card" data-id="${f.id}" style="cursor:pointer;">
         <div class="book-cover" style="background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:1.3rem;min-width:48px;width:48px;position:relative;">
-          🎬${f.is_favorite?'<div style="position:absolute;top:1px;right:2px;font-size:0.6rem;color:var(--accent);">★</div>':''}
+          🎬${f.is_favorite?'<div style="position:absolute;top:1px;right:2px;font-size:0.74rem;color:var(--accent);">★</div>':''}
         </div>
         <div class="book-info">
-          <div class="book-title">${f.is_favorite?'<span style="color:var(--accent);margin-right:0.2rem;">★</span>':''}${f.title}</div>
+          <div class="book-title">${f.is_favorite?'<span style="color:var(--accent);margin-right:0.2rem;">★</span>':''}${esc(f.title)}</div>
           <div class="book-author">${f.director||''}${f.year?' · '+f.year:''}${f.country?' · '+f.country:''}</div>
           <div style="display:flex;gap:0.3rem;align-items:center;flex-wrap:wrap;margin-top:0.2rem;">${dur}${pg}${ownedBadge}${shelfBadge}${rewatched}</div>
         </div>
@@ -320,15 +320,15 @@ PAGES.filmsPlan = async (container, app) => {
   films.forEach(f => filmMap[f.id] = f);
   const watchedIds = new Set(watchLog.map(l => l.film_id));
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = SCHEDULER.formatDate(new Date());
 
   // Group plan by week
   const getWeekKey = (dateStr) => {
-    const d = new Date(dateStr);
+    const d = new Date(String(dateStr).length === 10 ? dateStr + 'T12:00:00' : dateStr);
     const day = d.getDay() || 7;
     const mon = new Date(d);
     mon.setDate(d.getDate() - day + 1);
-    return mon.toISOString().split('T')[0];
+    return SCHEDULER.formatDate(mon);
   };
 
   const byWeek = {};
@@ -358,7 +358,7 @@ PAGES.filmsPlan = async (container, app) => {
 
   const renderPlanItem = (p, showMark = true) => {
     const f = filmMap[p.film_id] || {};
-    const dur = f.runtime_mins ? `<span style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);">${f.runtime_mins}min</span>` : '';
+    const dur = f.runtime_mins ? `<span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">${f.runtime_mins}min</span>` : '';
     const overdue = !p.done && p.planned_date < today;
     return `
       <div class="book-item plan-item ${p.done?'opacity:0.5':''}" data-id="${p.id}" style="${p.done?'opacity:0.5':''}">
@@ -370,8 +370,8 @@ PAGES.filmsPlan = async (container, app) => {
           <div class="book-author">${formatDate(p.planned_date)}${f.director?' · '+f.director:''}</div>
           <div style="display:flex;gap:0.4rem;align-items:center;margin-top:0.2rem;">
             ${dur}
-            ${overdue?'<span style="font-family:var(--mono);font-size:0.58rem;color:var(--error);">overdue</span>':''}
-            ${p.notes?`<span style="font-size:0.72rem;color:var(--text3);">${p.notes}</span>`:''}
+            ${overdue?'<span style="font-family:var(--mono);font-size:0.74rem;color:var(--error);">overdue</span>':''}
+            ${p.notes?`<span style="font-size:0.74rem;color:var(--text3);">${p.notes}</span>`:''}
           </div>
         </div>
         <div class="book-right" style="gap:0.3rem;">
@@ -385,13 +385,13 @@ PAGES.filmsPlan = async (container, app) => {
   container.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
       <div>
-        <span style="font-family:var(--mono);font-size:0.65rem;color:var(--text3);">${upcoming.length} upcoming · ${done.length} watched</span>
+        <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">${upcoming.length} upcoming · ${done.length} watched</span>
       </div>
       <button class="btn btn-secondary btn-sm" id="btn-schedule-film">+ Schedule</button>
     </div>
 
     ${overdue.length ? `
-      <div style="font-family:var(--mono);font-size:0.62rem;color:var(--error);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.4rem;">
+      <div style="font-family:var(--mono);font-size:0.74rem;color:var(--error);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.4rem;">
         Overdue (${overdue.length})
       </div>
       ${overdue.map(p => renderPlanItem(p)).join('')}
@@ -407,14 +407,14 @@ PAGES.filmsPlan = async (container, app) => {
     ` : ''}
 
     ${Object.keys(byWeek).filter(wk => byWeek[wk].some(p => p.planned_date >= today && !p.done)).sort().map(wk => `
-      <div style="font-family:var(--mono);font-size:0.62rem;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin:0.75rem 0 0.4rem;">
+      <div style="font-family:var(--mono);font-size:0.74rem;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin:0.75rem 0 0.4rem;">
         ${formatWeek(wk)}
       </div>
       ${byWeek[wk].filter(p => p.planned_date >= today && !p.done).map(p => renderPlanItem(p)).join('')}
     `).join('')}
 
     ${done.length ? `
-      <div style="font-family:var(--mono);font-size:0.62rem;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase;margin:1.5rem 0 0.4rem;cursor:pointer;" id="toggle-done-films">
+      <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase;margin:1.5rem 0 0.4rem;cursor:pointer;" id="toggle-done-films">
         ▶ Done (${done.length})
       </div>
       <div id="done-films-list" style="display:none;">
@@ -508,7 +508,7 @@ PAGES.filmsPlan = async (container, app) => {
       const day = d.getDay();
       const diff = (5 - day + 7) % 7 || 7;
       d.setDate(d.getDate() + diff);
-      return d.toISOString().split('T')[0];
+      return SCHEDULER.formatDate(d);
     })();
 
     app.showModal(`
@@ -520,7 +520,7 @@ PAGES.filmsPlan = async (container, app) => {
           <input type="text" id="sf-search" placeholder="Search to-watch films...">
         </div>
         <select id="sf-film" size="5" style="height:auto;font-size:0.82rem;">
-          ${toWatch.map(f => `<option value="${f.id}">${f.title}${f.year?' ('+f.year+')':''}</option>`).join('')}
+          ${toWatch.map(f => `<option value="${f.id}">${esc(f.title)}${f.year?' ('+f.year+')':''}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
@@ -551,7 +551,7 @@ PAGES.filmsPlan = async (container, app) => {
       const q = e.target.value.toLowerCase();
       const filtered = toWatch.filter(f => (f.title||'').toLowerCase().includes(q) || (f.director||'').toLowerCase().includes(q));
       document.getElementById('sf-film').innerHTML = filtered
-        .map(f => `<option value="${f.id}">${f.title}${f.year?' ('+f.year+')':''}</option>`)
+        .map(f => `<option value="${f.id}">${esc(f.title)}${f.year?' ('+f.year+')':''}</option>`)
         .join('');
     });
 
@@ -608,12 +608,12 @@ PAGES.filmDetail = (filmId, app, films, watchLog) => {
 
   const row = (label, val) => val ? `
     <div style="padding:0.4rem 0;border-bottom:1px solid var(--border);display:flex;gap:1rem;">
-      <span style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);text-transform:uppercase;min-width:70px;padding-top:0.1rem;">${label}</span>
+      <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;min-width:70px;padding-top:0.1rem;">${label}</span>
       <span style="font-size:0.85rem;color:var(--text2);flex:1;">${val}</span>
     </div>` : '';
 
   app.showModal(`
-    <div class="modal-title">${f.title}</div>
+    <div class="modal-title">${esc(f.title)}</div>
     <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.75rem;">
       ${f.status==='watched'?'<span class="tag green">watched</span>':'<span class="tag gray">to-watch</span>'}
       ${f.is_owned?'<span class="tag">DVD owned</span>':''}
@@ -630,13 +630,13 @@ PAGES.filmDetail = (filmId, app, films, watchLog) => {
       ${row('Shelf', f.shelf)}
     </div>
     ${logs.length ? `
-      <div style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.4rem;">
+      <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.4rem;">
         Watch History (${logs.length}×)
       </div>
       ${logs.map(l => `
         <div style="display:flex;justify-content:space-between;font-size:0.82rem;padding:0.3rem 0;border-bottom:1px solid var(--border);">
           <span>${l.date}</span>
-          ${l.session===2?'<span style="color:var(--text3);font-size:0.7rem;">Part 2</span>':''}
+          ${l.session===2?'<span style="color:var(--text3);font-size:0.74rem;">Part 2</span>':''}
           ${l.notes?`<span style="color:var(--text3);font-size:0.75rem;">${l.notes}</span>`:''}
         </div>
       `).join('')}
@@ -684,8 +684,8 @@ PAGES.filmsLog = async (container, app) => {
     const allExp = allExpanded();
     container.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;">
-        <span style="font-family:var(--mono);font-size:0.65rem;color:var(--text3);">${logs.length} viewings · ${years.length} years</span>
-        <button class="btn btn-secondary btn-sm" id="btn-toggle-all" style="font-family:var(--mono);font-size:0.6rem;">
+        <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">${logs.length} viewings · ${years.length} years</span>
+        <button class="btn btn-secondary btn-sm" id="btn-toggle-all" style="font-family:var(--mono);font-size:0.74rem;">
           ${allExp ? 'Collapse all' : 'Expand all'}
         </button>
       </div>
@@ -695,10 +695,10 @@ PAGES.filmsLog = async (container, app) => {
         return `
           <div style="margin-bottom:0.25rem;">
             <div class="year-header-log" data-year="${yr}" style="display:flex;align-items:center;justify-content:space-between;padding:0.5rem 0;cursor:pointer;border-bottom:1px solid var(--border);">
-              <span style="font-family:var(--mono);font-size:0.62rem;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;">
+              <span style="font-family:var(--mono);font-size:0.74rem;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;">
                 ${yr} · ${byYear[yr].length} viewing${byYear[yr].length!==1?'s':''}
               </span>
-              <span style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);">${collapsed?'▶':'▼'}</span>
+              <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">${collapsed?'▶':'▼'}</span>
             </div>
             <div class="year-log-entries" data-year="${yr}" style="display:${collapsed?'none':'block'};">
               ${byYear[yr].map(l => {
@@ -712,10 +712,10 @@ PAGES.filmsLog = async (container, app) => {
                       <div class="book-author">${f.director||''}${f.year?' · '+f.year:''}</div>
                     </div>
                     <div class="book-right" style="gap:0.3rem;">
-                      <span style="font-family:var(--mono);font-size:0.65rem;color:var(--text3);">${l.date}</span>
-                      ${l.session===2?'<span class="tag gray" style="font-size:0.55rem;">Pt.2</span>':''}
-                      ${count>1?`<span style="font-family:var(--mono);font-size:0.6rem;color:var(--accent);">${count}×</span>`:''}
-                      <button class="btn btn-secondary btn-sm btn-del-log" data-id="${l.id}" data-film-id="${l.film_id}" style="color:var(--error);font-size:0.65rem;">×</button>
+                      <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">${l.date}</span>
+                      ${l.session===2?'<span class="tag gray" style="font-size:0.74rem;">Pt.2</span>':''}
+                      ${count>1?`<span style="font-family:var(--mono);font-size:0.74rem;color:var(--accent);">${count}×</span>`:''}
+                      <button class="btn btn-secondary btn-sm btn-del-log" data-id="${l.id}" data-film-id="${l.film_id}" style="color:var(--error);font-size:0.74rem;">×</button>
                     </div>
                   </div>
                 `;
@@ -811,12 +811,12 @@ PAGES.filmDetail = (filmId, app, films, watchLog) => {
 
   const row = (label, val) => val ? `
     <div style="padding:0.4rem 0;border-bottom:1px solid var(--border);display:flex;gap:1rem;">
-      <span style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);text-transform:uppercase;min-width:70px;padding-top:0.1rem;">${label}</span>
+      <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;min-width:70px;padding-top:0.1rem;">${label}</span>
       <span style="font-size:0.85rem;color:var(--text2);flex:1;">${val}</span>
     </div>` : '';
 
   app.showModal(`
-    <div class="modal-title">${f.title}</div>
+    <div class="modal-title">${esc(f.title)}</div>
     <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.75rem;">
       ${f.status==='watched'?'<span class="tag green">watched</span>':'<span class="tag gray">to-watch</span>'}
       ${f.is_owned?'<span class="tag">DVD owned</span>':''}
@@ -833,13 +833,13 @@ PAGES.filmDetail = (filmId, app, films, watchLog) => {
       ${row('Shelf', f.shelf)}
     </div>
     ${logs.length ? `
-      <div style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.4rem;">
+      <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.4rem;">
         Watch History (${logs.length}×)
       </div>
       ${logs.map(l => `
         <div style="display:flex;justify-content:space-between;font-size:0.82rem;padding:0.3rem 0;border-bottom:1px solid var(--border);">
           <span>${l.date}</span>
-          ${l.session===2?'<span style="color:var(--text3);font-size:0.7rem;">Part 2</span>':''}
+          ${l.session===2?'<span style="color:var(--text3);font-size:0.74rem;">Part 2</span>':''}
           ${l.notes?`<span style="color:var(--text3);font-size:0.75rem;">${l.notes}</span>`:''}
         </div>
       `).join('')}
@@ -854,10 +854,10 @@ PAGES.filmDetail = (filmId, app, films, watchLog) => {
 PAGES.logWatchModal = (filmId, app, films, onDone) => {
   const f = films.find(x => x.id === filmId);
   if (!f) return;
-  const today = new Date().toISOString().split('T')[0];
+  const today = SCHEDULER.formatDate(new Date());
   app.showModal(`
     <div class="modal-title">Log Watch</div>
-    <div style="font-size:0.88rem;color:var(--text2);margin-bottom:1rem;">${f.title}</div>
+    <div style="font-size:0.88rem;color:var(--text2);margin-bottom:1rem;">${esc(f.title)}</div>
     <div class="form-group">
       <label>Date</label>
       <input type="date" id="wd-date" value="${today}">
@@ -905,7 +905,7 @@ PAGES.addFilmModal = (app, onDone) => {
 
       <!-- TMDB Search -->
       <div style="background:var(--bg3);border-radius:var(--radius);padding:0.6rem;margin-bottom:0.75rem;">
-        <div style="font-family:var(--mono);font-size:0.58rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.4rem;">Search online to auto-fill metadata (OMDb)</div>
+        <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);text-transform:uppercase;margin-bottom:0.4rem;">Search online to auto-fill metadata (OMDb)</div>
         <div style="display:flex;gap:0.4rem;">
           <input id="tmdb-search" placeholder="Search TMDB..." style="flex:1;" value="${prefill.title||''}">
           <button class="btn btn-secondary btn-sm" id="btn-tmdb-search">Search</button>
@@ -987,7 +987,7 @@ PAGES.addFilmModal = (app, onDone) => {
         document.getElementById('tmdb-results').innerHTML = results.map(r => `
           <div class="omdb-result" data-id="${r.imdbID}" style="padding:0.35rem 0.5rem;cursor:pointer;font-size:0.82rem;border-radius:4px;display:flex;justify-content:space-between;align-items:center;">
             <span>${r.Title} (${r.Year})</span>
-            <span style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);">Select →</span>
+            <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">Select →</span>
           </div>
         `).join('');
         document.querySelectorAll('.omdb-result').forEach(el => {
@@ -1163,7 +1163,6 @@ PAGES.unwatchFilm = async (filmId, filmTitle, app, onDone) => {
     );
     if (!res.ok) throw new Error(await res.text());
     logs = await res.json();
-    console.log('watch logs for', filmId, ':', logs.length);
   } catch(e) { app.notify('Error: '+e.message,'error'); return; }
 
   if (logs.length === 0) {
@@ -1174,7 +1173,7 @@ PAGES.unwatchFilm = async (filmId, filmTitle, app, onDone) => {
   app.showModal(`
     <div class="modal-title">Watch History</div>
     <div style="font-size:0.88rem;color:var(--text2);margin-bottom:1rem;">${filmTitle}</div>
-    <div style="font-family:var(--mono);font-size:0.62rem;color:var(--text3);margin-bottom:0.5rem;">Tap × to remove an entry</div>
+    <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);margin-bottom:0.5rem;">Tap × to remove an entry</div>
     <div id="unwatch-list">
       ${logs.map(l => `
         <div style="display:flex;align-items:center;justify-content:space-between;padding:0.5rem 0;border-bottom:1px solid var(--border);">
@@ -1224,7 +1223,7 @@ PAGES.directorBrowser = (container, app, directors, onSelect) => {
     return list.map(d => `
       <div class="book-item dir-item" data-dir="${d}" style="cursor:pointer;padding:0.5rem 0;">
         <div class="book-info"><div style="font-size:0.88rem;">${d}</div></div>
-        <span style="font-family:var(--mono);font-size:0.6rem;color:var(--text3);">→</span>
+        <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">→</span>
       </div>
     `).join('') || '<div style="padding:1rem;text-align:center;color:var(--text3);">No directors found</div>';
   }
