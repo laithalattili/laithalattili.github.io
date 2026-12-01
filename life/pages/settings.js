@@ -361,7 +361,7 @@ PAGES.settings = async (container, app) => {
 };
 
 function renderRule(r) {
-  const typeLabels = { 'no-reading': 'No Reading', 'max-pages': `Max ${r.max_pages_per_day}p/day` };
+  const typeLabels = { 'no-reading': 'No Reading', 'max-pages': `Max ${r.max_pages_per_day}p/day`, 'set-pages': `${r.max_pages_per_day}p/day, every day` };
   return `
     <div class="book-item" data-rule-id="${r.id}">
       <div class="book-info">
@@ -414,10 +414,11 @@ function showRuleModal(rule, app) {
       <select id="rule-type">
         <option value="no-reading" ${rule?.rule_type === 'no-reading' ? 'selected' : ''}>No Reading (holiday)</option>
         <option value="max-pages" ${rule?.rule_type === 'max-pages' ? 'selected' : ''}>Maximum Pages Per Day</option>
+        <option value="set-pages" ${rule?.rule_type === 'set-pages' ? 'selected' : ''}>Set Pages Per Day (rest days included)</option>
       </select>
     </div>
     <div class="form-group" id="max-pages-group" style="${rule?.rule_type === 'no-reading' ? 'display:none' : ''}">
-      <label>Max Pages Per Day</label>
+      <label>Pages Per Day</label>
       <input type="number" id="rule-max-pages" value="${rule?.max_pages_per_day || 10}" min="1">
     </div>
     <div class="modal-actions">
@@ -427,7 +428,7 @@ function showRuleModal(rule, app) {
   `);
 
   document.getElementById('rule-type').addEventListener('change', e => {
-    document.getElementById('max-pages-group').style.display = e.target.value === 'max-pages' ? 'block' : 'none';
+    document.getElementById('max-pages-group').style.display = e.target.value === 'no-reading' ? 'none' : 'block';
   });
 
   document.getElementById('btn-save-rule').addEventListener('click', async () => {
@@ -440,7 +441,7 @@ function showRuleModal(rule, app) {
     if (!name || !start || !end) { app.notify('Fill all required fields', 'error'); return; }
 
     try {
-      const data = { name, start_date: start, end_date: end, rule_type: type, max_pages_per_day: type === 'max-pages' ? maxPages : null };
+      const data = { name, start_date: start, end_date: end, rule_type: type, max_pages_per_day: type === 'no-reading' ? null : maxPages };
       if (rule) await DB.update('calendar_rules', rule.id, data);
       else await DB.insert('calendar_rules', data);
       app.closeModal();

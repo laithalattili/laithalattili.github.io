@@ -55,9 +55,20 @@ const SCHEDULER = {
   // It counts towards page totals, never towards streaks or reading days.
   isSummary(l) { return !!(l && typeof l.notes === 'string' && l.notes.indexOf(this.SUMMARY) === 0); },
 
+  // A "set pages" rule fixes the reading pages for its dates, rest days included.
+  // Returns the number, or null when no such rule covers the date.
+  _setPages(dateStr, calRules) {
+    for (const r of (calRules || [])) {
+      if (r.rule_type === 'set-pages' && dateStr >= r.start_date && dateStr <= r.end_date) return Math.max(0, parseInt(r.max_pages_per_day) || 0);
+    }
+    return null;
+  },
+
   getPagesForDate(dateStr, routine, calRules) {
     const d = new Date(dateStr + 'T12:00:00');
     const dayName = this.DAYS[d.getDay()];
+    const sp = this._setPages(dateStr, calRules);
+    if (sp !== null) return sp;
     for (const r of (calRules || [])) {
       if (dateStr >= r.start_date && dateStr <= r.end_date) {
         if (r.rule_type === 'no-reading') return 0;
@@ -95,10 +106,11 @@ const SCHEDULER = {
     let count = 0, d = startDate;
     while (d <= endDate) {
       const dayName = this.DAYS[new Date(d + 'T12:00:00').getDay()];
-      const base = everyDay ? 1 : (parseInt(routine[dayName]) || 0);
+      const sp = this._setPages(d, calRules);
+      const base = sp !== null ? sp : (everyDay ? 1 : (parseInt(routine[dayName]) || 0));
       let blocked = false;
       for (const r of (calRules || [])) {
-        if (d >= r.start_date && d <= r.end_date && r.rule_type === 'no-reading') { blocked = true; break; }
+        if (sp === null && d >= r.start_date && d <= r.end_date && r.rule_type === 'no-reading') { blocked = true; break; }
       }
       if (base > 0 && !blocked) count++;
       d = this.addDays(d, 1);
@@ -146,7 +158,11 @@ const SCHEDULER = {
 
       while (page <= totalPages && phDaysUsed < phaseDays && daysUsed < MAX) {
         let pp = 0;
-        if (ph.phase_type === 'routine') {
+        const setP = this._setPages(date, calRules);
+        if (setP !== null) {
+          pp = setP;
+          if (ph.phase_type === 'finish_by' && ph.finish_by_date && date > ph.finish_by_date) break;
+        } else if (ph.phase_type === 'routine') {
           pp = this.getPagesForDate(date, routine, calRules);
         } else if (ph.phase_type === 'custom') {
           // Custom respects routine rest days unless every_day is set
@@ -250,7 +266,13 @@ const SCHEDULER = {
       return m;
     };
 
-    for (const item of sortedQueue) {
+    // Books already started (anchored) are placed first; the others queue after them in list
+    // order. So a book that gets its page count later never starts next to a running book.
+    const ordered = A
+      ? sortedQueue.filter(q => A[q.id] || q.completed_date).concat(sortedQueue.filter(q => !(A[q.id] || q.completed_date)))
+      : sortedQueue;
+
+    for (const item of ordered) {
       const book = item.book;
       if (!book || !book.pages) continue;
 
@@ -318,17 +340,18 @@ const SCHEDULER = {
         pinnedStartDate: item.pinned_start_date,
         isMain: !!item.is_main,
         furthest, reviewFurthest,
-        anchored: !!a, closed, completedDate: item.completed_date || null
+        anchored: !!a, closed, completedDate: item.completed_date || null,
+        position: item.position || 0
       });
 
       // Advance cursor: next book starts the day after this book's review ends.
       // A finished book never holds up the next one.
       if (!item.pinned_start_date && !closed) {
         const nextStart = this.addDays(reviewEnd, 1);
-        cursor = nextStart;
+        if (nextStart > cursor) cursor = nextStart;
       }
     }
-    return schedule;
+    return schedule.sort((x, y) => x.position - y.position);
   },
 
   getPlanForDate(schedItem, dateStr) {
@@ -397,6 +420,20 @@ const SCHEDULER = {
     for (const s of schedule) {
       const e = this.getPlanForDate(s, today);
       if (this._active(e)) plans.push(this._item(s, e, today));
+    }
+    // Nothing planned today (a rest day or holiday): offer the next pages of each running book,
+    // marked optional. Ticking puts you ahead; leaving it does nothing.
+    if (!plans.length) {
+      for (const s of schedule) {
+        if (!s.anchored) continue;
+        const e = (s.plan || []).find(x => x.date > today && this._active(x));
+        if (!e) continue;
+        const it = this._item(s, e, today);
+        const f = e.type === 'review' ? s.reviewFurthest : s.furthest;
+        if (!it.done && f >= e.fromPage) { it.fromPage = f + 1; it.pagesPlanned = e.toPage - f; it.pagesRead = 0; }
+        it.optional = true; it.overdue = false; it.date = today;
+        plans.push(it);
+      }
     }
     return plans;
   },

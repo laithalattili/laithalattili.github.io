@@ -295,6 +295,17 @@ const APP = {
     document.getElementById('btn-lock').addEventListener('click', () => this.lock());
     document.getElementById('btn-settings').addEventListener('click', () => this.navigate('settings'));
     document.getElementById('btn-star').addEventListener('click', () => this.setDefaultPage());
+    // Coming back to the app (another device may have changed things): reload if older than 60 s.
+    if (!this._visBound) {
+      this._visBound = true;
+      document.addEventListener('visibilitychange', async () => {
+        if (document.visibilityState !== 'visible' || !this._loaded) return;
+        if (Date.now() - (this._loadedAt || 0) < 60000) return;
+        if (document.querySelector('.modal-overlay.visible, .modal.visible')) return;
+        await this.loadData();
+        this.rerender();
+      });
+    }
 
     document.getElementById('main-nav').addEventListener('click', (e) => {
       const page = e.target.closest('[data-page]')?.dataset.page;
@@ -439,6 +450,7 @@ const APP = {
         Object.keys(this.plan.anchors).forEach(id => { if (!live.has(id)) delete this.plan.anchors[id]; });
       }
       this._buildSchedule();
+      if (!firstRun && this._healOverlaps()) this._buildSchedule();
       this._ensureAnchors(firstRun);
       const today = SCHEDULER.formatDate(new Date());
       if (firstRun) this.plan.week = SCHEDULER.weekStartOf(today);
@@ -446,6 +458,7 @@ const APP = {
       if (this.plan.undo && this.plan.undo.day !== today) this.plan.undo = null;
       this._buildSchedule();
       this._loaded = true;
+      this._loadedAt = Date.now();
 
       if (JSON.stringify(this.plan) !== before) await this._savePlan();
       if (!this._flushing && this._queue().length && await this._flushQueue()) { await this.loadData(); return; }
@@ -464,6 +477,32 @@ const APP = {
 
   async refreshData() {
     await this.loadData();
+  },
+
+  // Reload only when the data is older than maxAge (default 60 s). Pages call this instead of
+  // reloading every table each time they are shown.
+  async ensureFresh(maxAge = 60000) {
+    if (!this._loaded || !this._loadedAt || Date.now() - this._loadedAt > maxAge) await this.loadData();
+  },
+
+  // Two books in the queue that were both started on the same days by mistake: the one lower in
+  // the list goes back to waiting its turn, if nothing has been read in it yet.
+  _healOverlaps() {
+    let prevEnd = null, changed = false;
+    const queued = this.schedule.filter(s => s.anchored && !s.closed && !s.pinnedStartDate)
+      .sort((x, y) => x.position - y.position);
+    for (const s of queued) {
+      const a = this.plan.anchors[s.queueId];
+      const untouched = a && s.furthest <= a.page - 1 &&
+        !this.readingLog.some(l => l.book_id === s.bookId && l.date >= a.date && !SCHEDULER.isSummary(l));
+      if (prevEnd && s.readStart <= prevEnd && untouched) {
+        delete this.plan.anchors[s.queueId];
+        changed = true;
+        continue;
+      }
+      if (!prevEnd || s.reviewEnd > prevEnd) prevEnd = s.reviewEnd;
+    }
+    return changed;
   },
 
   planCtx() { return { anchors: (this.plan && this.plan.anchors) || {}, log: this.readingLog }; },
@@ -618,8 +657,18 @@ const APP = {
       if (fromQueue) throw e;
       this.notify('Not saved: ' + e.message, 'error'); return false;
     }
-    if (!fromQueue) await this.refreshData();
+    if (!fromQueue) await this._afterLogChange();
     return true;
+  },
+
+  // After a reading entry is saved or deleted: re-read only the log (one request), rebuild the
+  // plan here, and hand it on. Much faster than reloading every table.
+  async _afterLogChange() {
+    try { this.readingLog = await DB.getReadingLog(); }
+    catch (e) { await this.refreshData(); return; }
+    this._buildSchedule();
+    this._reconcilePointers();
+    this.syncOmniFeed();
   },
 
   _queue(set) {
@@ -661,7 +710,7 @@ const APP = {
   async deleteLog(logId) {
     try { await DB.delete('reading_log', logId); }
     catch (e) { this.notify('Not deleted: ' + e.message, 'error'); return false; }
-    await this.refreshData();
+    await this._afterLogChange();
     return true;
   },
 
@@ -700,6 +749,7 @@ const APP = {
             fromPage: e.fromPage, toPage: e.toPage, pagesPlanned: e.pages,
             totalPages: s.pages || null, isReview, queueId: s.queueId,
             base: a ? (isReview ? ((a.rpage || 1) - 1) : (a.page - 1)) : 0,
+            running: !!s.anchored,
             since
           })
         });
@@ -804,6 +854,26 @@ const APP = {
   },
 
   // ── Navigation ─────────────────────────────────────────
+  // Sub-tab to open: the remembered default when this page is the default page and the app has
+  // just opened, otherwise the one last used on this page during this visit.
+  _subFor(page, fallback) {
+    if (this.subTab && this.subTab.page === page) return this.subTab.tab;
+    if (page === this.defaultPage) {
+      try { const t = localStorage.getItem('llm_default_sub'); if (t) return t; } catch (e) {}
+    }
+    return fallback;
+  },
+  setSubTab(page, tab) {
+    this.subTab = { page, tab };
+    const starBtn = document.getElementById('btn-star');
+    if (starBtn && page === this.currentPage) {
+      let def = null; try { def = localStorage.getItem('llm_default_sub'); } catch (e) {}
+      const on = page === this.defaultPage && (!def || def === tab);
+      starBtn.textContent = on ? '★' : '☆';
+      starBtn.classList.toggle('active', on);
+    }
+  },
+
   navigate(page) {
     this.currentPage = page;
 
@@ -826,9 +896,9 @@ const APP = {
 
     switch (page) {
       case 'reading':  PAGES.reading(main, this); break;
-      case 'books':    PAGES.books(main, this); break;
-      case 'films':    PAGES.films(main, this); break;
-      case 'courses':  PAGES.courses(main, this); break;
+      case 'books':    PAGES.books(main, this, this._subFor('books', 'library')); break;
+      case 'films':    PAGES.films(main, this, this._subFor('films', 'library')); break;
+      case 'courses':  PAGES.courses(main, this, this._subFor('courses', 'library')); break;
       case 'lists':    PAGES.listsPage(main, this); break;
       case 'settings': PAGES.settings(main, this); break;
       case 'year':     PAGES.year(main, this); break;
@@ -842,6 +912,9 @@ const APP = {
   setDefaultPage() {
     this.defaultPage = this.currentPage;
     localStorage.setItem('llm_default_page', this.currentPage);
+    // Pages with sub-tabs (Books, Films, Courses) also remember which one was open.
+    this.defaultSub = this.subTab && this.subTab.page === this.currentPage ? this.subTab.tab : null;
+    try { if (this.defaultSub) localStorage.setItem('llm_default_sub', this.defaultSub); else localStorage.removeItem('llm_default_sub'); } catch (e) {}
     const starBtn = document.getElementById('btn-star');
     if (starBtn) { starBtn.textContent = '★'; starBtn.classList.add('active'); }
     this.notify('Default page set', 'success');

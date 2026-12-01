@@ -1,6 +1,7 @@
 // Books Module — Library · Plan · Log
 PAGES.books = async (container, app, initialTab = 'library') => {
   let activeTab = initialTab;
+  app.setSubTab('books', activeTab);
 
   const renderShell = () => {
     container.innerHTML = `
@@ -16,6 +17,7 @@ PAGES.books = async (container, app, initialTab = 'library') => {
       const tab = e.target.dataset.tab;
       if (!tab || tab === activeTab) return;
       activeTab = tab;
+      app.setSubTab('books', tab);
       container.querySelectorAll('.module-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
       loadTab(tab);
     });

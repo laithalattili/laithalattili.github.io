@@ -1,6 +1,6 @@
 // Today Page v2 - uses new scheduler with page ranges
 PAGES.today = async (container, app) => {
-  await app.refreshData();
+  await app.ensureFresh();
   const today = SCHEDULER.formatDate(new Date());
   const todayDisplay = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 

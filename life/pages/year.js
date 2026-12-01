@@ -1,7 +1,7 @@
 // Year Plan Page — multi-year, collapsible, past/present/future
 PAGES.year = async (container, app) => {
   container.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
-  await app.refreshData();
+  await app.ensureFresh();
 
   const currentYear = new Date().getFullYear();
   const today = SCHEDULER.formatDate(new Date());
