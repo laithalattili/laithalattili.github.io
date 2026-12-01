@@ -286,7 +286,28 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .cal-dn{font-size:11px;color:var(--text);margin-bottom:1px;font-weight:500;text-align:center}
 .cal-dots{display:flex;flex-wrap:wrap;gap:2px;margin-top:1px}
 .dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
-.dot-aor{background:#1971c2}.dot-tutor{background:#f59f00}.dot-duty{background:#7048e8}.dot-deadline{background:#e03131}.dot-holiday{background:#e64980}
+.dot-aor{background:#1971c2}.dot-tutor{background:#f59f00}.dot-duty{background:#7048e8}.dot-deadline{background:#e03131}.dot-holiday{background:#e64980}.dot-special{background:#7048e8}
+.cal-day.special-day{background:#f3f0ff}
+.tt-cell.spd-past{opacity:.5}
+.tt-cell.spd-cur{box-shadow:inset 0 0 0 2px #f59f00}
+.spd-banner{border-radius:12px;padding:12px 12px 10px;margin:4px 0 8px;border:1.5px solid}
+.spd-title{font-size:17px;font-weight:800;line-height:1.2}
+.spd-sub{font-size:11px;opacity:.75;margin-top:2px}
+.spd-acts{display:flex;gap:6px;margin-top:10px}
+.spd-acts button{flex:1;font-size:12px;font-weight:700;padding:8px 4px;border-radius:8px;border:1px solid rgba(0,0,0,.12);background:#fff;cursor:pointer}
+.spd-blk{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:9px;margin-bottom:5px;cursor:pointer;border:1px solid transparent}
+.spd-blk-t{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:92px}
+.spd-blk-n{font-size:14px;font-weight:600;flex:1;min-width:0}
+.spd-blk.now{box-shadow:0 0 0 2px #f59f00 inset}
+.spd-blk.past{opacity:.5}
+.spd-add{width:100%;padding:.55rem;border:1.5px dashed;border-radius:9px;background:transparent;font-size:13px;font-weight:600;cursor:pointer;margin-top:2px}
+.spd-paused{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;margin:4px 0 8px;font-size:12px;border:1px dashed}
+.spd-paused b{flex:1}
+.spd-paused button{font-size:11px;font-weight:700;padding:5px 10px;border-radius:7px;border:1px solid rgba(0,0,0,.12);background:#fff;cursor:pointer}
+.spd-sw{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #dee2e6;cursor:pointer}
+.spd-sw.on{box-shadow:0 0 0 2.5px #212529}
+.spd-in{width:100%;box-sizing:border-box;font-size:14px;padding:9px 10px;border:1.5px solid var(--border);border-radius:9px;background:#fff}
+.spd-lbl{font-size:11px;font-weight:600;color:#495057;display:block;margin:10px 0 4px}
 .cal-evt-label{font-size:7px;color:#a61e4d;line-height:1.2;margin-top:1px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:none}
 .cal-evt-label.show{display:block}
 .cal-legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--border3)}
@@ -853,6 +874,15 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .am-roster-title{font-size:10px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.08em}
 .am-roster-body{background:#0d0d0d;border:1px solid #1e1e1e;border-top:none;border-radius:0 0 10px 10px;display:none}
 .am-roster-body.open{display:block}
+.cc-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:6px 0;padding:9px 0;background:#111;border:1px solid #2a2a2a;border-radius:10px;color:#9ca3af;font-size:12px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cc-btn:active{background:#1a1a1a}
+#cc-overlay{position:fixed;inset:0;z-index:700;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;touch-action:none}
+.cc-card{width:86%;max-width:420px;background:#141414;border:1px solid #2e2e2e;border-radius:18px;padding:28px 18px 16px;text-align:center;transition:transform .18s ease-out,opacity .18s}
+.cc-first{font-size:44px;font-weight:800;color:#fff;line-height:1.1;word-break:break-word}
+.cc-last{font-size:20px;font-weight:600;color:#9ca3af;margin-top:4px}
+.cc-meta{font-size:11px;color:#6b7280;margin-top:14px;letter-spacing:.06em;text-transform:uppercase}
+.cc-hint{font-size:10px;color:#4b5563;margin-top:10px}
+.cc-absent{margin-top:14px;background:none;border:1px solid #3a3a3a;border-radius:8px;color:#9ca3af;font-size:11px;font-weight:700;padding:7px 14px;cursor:pointer}
 .am-stu-row{display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:.5px solid #111}
 .am-stu-row:last-child{border-bottom:none}
 .am-stu-name{flex:1;font-size:13px;color:#bbb}
@@ -2671,7 +2701,7 @@ try{supa.auth.onAuthStateChange(function(ev,sess){
 const SUPA_TABLE='work_app_data';
 
 // Keys that should sync to Supabase (everything important)
-const SYNC_KEYS=['settings','tutors','students','archived','ttCustom','ttDefaults',
+const SYNC_KEYS=['specialDays','ccState','settings','tutors','students','archived','ttCustom','ttDefaults',
   'slotNotes','calCustomEvents','hawkingStatus','classData','classLeave','pointsLog',
   'boarderRooms','hwkCollapseState','nightDuties','fridayDuties','fridayTermRange',
   'linksData','holidaysData','schoolYear','tutorMeetings','globalDefault',
@@ -24171,6 +24201,149 @@ function _dateForDay(dayName,weekOffset){
   const d=new Date(mon);d.setDate(mon.getDate()+DAYS.indexOf(dayName));
   return d.toLocaleDateString('en-CA');
 }
+// ── Special days ─────────────────────────────────────────────────────────────
+// A date whose normal timetable is paused and replaced by free-time blocks
+// (parents' day, sports day...). Stored in its own synced key, NOT in holidays:
+// it is a working day, so Boarding/Finance must not treat it as time off.
+// {'YYYY-MM-DD':{title,color,on,blocks:[{id,st,et,t}]}}
+const SPD_COLORS=['#7048e8','#0c8599','#e8590c','#d6336c','#2f9e44'];
+function _spdAll(){try{return JSON.parse(localStorage.getItem('specialDays')||'{}')||{};}catch(e){return{};}}
+function _spdSaveAll(o){try{localStorage.setItem('specialDays',JSON.stringify(o));}catch(e){}}
+function _spdGet(ds){return _spdAll()[ds]||null;}
+function _spdActive(ds){const s=_spdGet(ds);return s&&s.on!==false?s:null;}
+function _spdTint(c,a){return (c||SPD_COLORS[0])+(a||'1a');}
+function _spdBlocks(s){return (s.blocks||[]).slice().sort((a,b)=>t2m(a.st)-t2m(b.st));}
+function _spdRefresh(){
+  try{_spdApplyCal();}catch(e){}
+  try{renderTimetable();}catch(e){}
+  try{if(typeof renderCalendar==='function'&&document.getElementById('tab-calendar')?.classList.contains('active'))renderCalendar();}catch(e){}
+  try{_amLastCtxKey='';amRender();}catch(e){}
+}
+function _spdApplyCal(){
+  Object.keys(CAL_EVENTS).forEach(ds=>{
+    CAL_EVENTS[ds]=CAL_EVENTS[ds].filter(e=>!e.special_managed);
+    if(!CAL_EVENTS[ds].length)delete CAL_EVENTS[ds];
+  });
+  const all=_spdAll();
+  Object.keys(all).forEach(ds=>{const s=all[ds];if(!s||s.on===false)return;
+    (CAL_EVENTS[ds]=CAL_EVENTS[ds]||[]).push({text:s.title||'Special day',type:'special',special_managed:true});});
+}
+function _spdClose(){document.getElementById('spd-sheet')?.remove();}
+function _spdSheet(html){
+  _spdClose();document.getElementById('day-menu-overlay')?.remove();
+  const ov=document.createElement('div');ov.id='spd-sheet';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10002;display:flex;align-items:flex-end;justify-content:center';
+  ov.onclick=e=>{if(e.target===ov)_spdClose();};
+  ov.innerHTML=`<div style="background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:520px;padding:16px 16px 22px;box-sizing:border-box;max-height:90vh;overflow:auto">${html}</div>`;
+  document.body.appendChild(ov);
+  setTimeout(()=>{const f=ov.querySelector('input[type=text]');if(f&&!f.value)f.focus();},50);
+}
+let _spdPickCol=SPD_COLORS[0];
+function spdPickColor(c){_spdPickCol=c;document.querySelectorAll('#spd-sheet .spd-sw').forEach(b=>b.classList.toggle('on',b.dataset.c===c));}
+// Create / edit the day itself
+function spdEdit(ds){
+  const s=_spdGet(ds);_spdPickCol=(s&&s.color)||SPD_COLORS[0];
+  const nice=new Date(ds+'T00:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  _spdSheet(`<div style="font-size:15px;font-weight:800">${s?'Edit special day':'Special day'}</div>
+    <div style="font-size:11px;color:#868e96;margin-top:2px">${nice} · the normal timetable is paused for this day only</div>
+    <label class="spd-lbl">TITLE</label>
+    <input type="text" id="spd-title" class="spd-in" value="${_esc(s?s.title:'')}" placeholder="e.g. Parents' Day" onkeydown="if(event.key==='Enter')spdSave('${ds}')">
+    <label class="spd-lbl">COLOUR</label>
+    <div style="display:flex;gap:10px">${SPD_COLORS.map(c=>`<button class="spd-sw${c===_spdPickCol?' on':''}" data-c="${c}" style="background:${c}" onclick="spdPickColor('${c}')"></button>`).join('')}</div>
+    ${s?`<label class="spd-lbl">COPY TO ANOTHER DAY</label>
+    <div style="display:flex;gap:6px"><input type="date" id="spd-copy" class="spd-in" style="flex:1"><button class="btn-sec" onclick="spdCopy('${ds}')">Copy</button></div>`:''}
+    <div style="display:flex;gap:8px;margin-top:16px">
+      ${s?`<button onclick="spdRemove('${ds}')" style="padding:11px 14px;background:#fff0f0;border:1px solid #ffc9c9;border-radius:9px;color:#c92a2a;font-size:13px;font-weight:700;cursor:pointer">Remove</button>`:''}
+      <button onclick="spdSave('${ds}')" style="flex:1;padding:12px;background:#212529;color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer">${s?'Save':'Start special day'}</button>
+    </div>`);
+}
+function spdSave(ds){
+  const title=((document.getElementById('spd-title')||{}).value||'').trim();
+  if(!title){const i=document.getElementById('spd-title');if(i){i.style.borderColor='#c92a2a';i.focus();}return;}
+  const all=_spdAll();const s=all[ds]||{blocks:[]};
+  s.title=title;s.color=_spdPickCol;if(s.on===undefined||!all[ds])s.on=true;
+  all[ds]=s;_spdSaveAll(all);_spdClose();_spdRefresh();
+}
+function spdToggle(ds){
+  const all=_spdAll();if(!all[ds])return;all[ds].on=all[ds].on===false;_spdSaveAll(all);_spdClose();
+  document.getElementById('day-menu-overlay')?.remove();_spdRefresh();
+  showToastMsg(all[ds].on?'✦ Special day on':'Normal timetable back — special plan kept','#495057');
+}
+function spdRemove(ds){
+  if(!confirm('Remove this special day and its plan? The normal timetable comes back.'))return;
+  const all=_spdAll();delete all[ds];_spdSaveAll(all);_spdClose();
+  document.getElementById('day-menu-overlay')?.remove();_spdRefresh();
+}
+function spdCopy(ds){
+  const to=(document.getElementById('spd-copy')||{}).value;if(!to||to===ds)return;
+  const all=_spdAll();if(!all[ds])return;
+  if(all[to]&&!confirm('That day already has a special plan. Replace it?'))return;
+  const src=all[ds];
+  all[to]={title:src.title,color:src.color,on:true,blocks:(src.blocks||[]).map(b=>({...b,id:'sb'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}))};
+  _spdSaveAll(all);_spdClose();_spdRefresh();
+  showToastMsg('✦ Copied to '+new Date(to+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}),'#495057');
+}
+// Blocks
+function spdBlockEdit(ds,id){
+  const s=_spdGet(ds);if(!s)return;
+  const b=id?(s.blocks||[]).find(x=>x.id===id):null;
+  // a new block starts where the last one ended
+  const last=_spdBlocks(s).slice(-1)[0];
+  const st=b?b.st:(last?last.et:'09:00');
+  const et=b?b.et:(()=>{const m=t2m(st)+60;return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');})();
+  _spdSheet(`<div style="font-size:15px;font-weight:800">${b?'Edit block':'Add block'}</div>
+    <div style="font-size:11px;color:#868e96;margin-top:2px">${_esc(s.title)}</div>
+    <label class="spd-lbl">WHAT</label>
+    <input type="text" id="spd-bt" class="spd-in" value="${_esc(b?b.t:'')}" placeholder="e.g. Parent meetings — Hall B" onkeydown="if(event.key==='Enter')spdBlockSave('${ds}','${id||''}')">
+    <div style="display:flex;gap:8px">
+      <div style="flex:1"><label class="spd-lbl">FROM</label><input type="time" id="spd-bs" class="spd-in" value="${st}"></div>
+      <div style="flex:1"><label class="spd-lbl">TO</label><input type="time" id="spd-be" class="spd-in" value="${et}"></div>
+    </div>
+    <div id="spd-berr" style="font-size:11px;color:#c92a2a;min-height:14px;margin-top:6px"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      ${b?`<button onclick="spdBlockDel('${ds}','${id}')" style="padding:11px 14px;background:#fff0f0;border:1px solid #ffc9c9;border-radius:9px;color:#c92a2a;font-size:13px;font-weight:700;cursor:pointer">Delete</button>`:''}
+      <button onclick="spdBlockSave('${ds}','${id||''}')" style="flex:1;padding:12px;background:#212529;color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer">${b?'Save':'Add'}</button>
+    </div>`);
+}
+function spdBlockSave(ds,id){
+  const v=i=>((document.getElementById(i)||{}).value||'').trim();
+  const tt=v('spd-bt'),st=v('spd-bs'),et=v('spd-be'),err=document.getElementById('spd-berr');
+  if(!tt){const i=document.getElementById('spd-bt');if(i){i.style.borderColor='#c92a2a';i.focus();}return;}
+  if(!st||!et||t2m(et)<=t2m(st)){if(err)err.textContent='The end time must be after the start time.';return;}
+  const all=_spdAll();const s=all[ds];if(!s)return;
+  s.blocks=s.blocks||[];
+  if(id){const b=s.blocks.find(x=>x.id===id);if(b){b.t=tt;b.st=st;b.et=et;}}
+  else s.blocks.push({id:'sb'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:tt,st,et});
+  _spdSaveAll(all);_spdClose();_spdRefresh();
+}
+function spdBlockDel(ds,id){
+  const all=_spdAll();const s=all[ds];if(!s)return;
+  s.blocks=(s.blocks||[]).filter(x=>x.id!==id);_spdSaveAll(all);_spdClose();_spdRefresh();
+}
+// Day view body for an active special day
+function _spdDayHtml(ds,s,isToday,nm){
+  const c=s.color||SPD_COLORS[0];
+  const bl=_spdBlocks(s);
+  const rows=bl.map(b=>{
+    const now=isToday&&nm>=t2m(b.st)&&nm<t2m(b.et),past=isToday&&nm>=t2m(b.et);
+    return `<div class="spd-blk${now?' now':''}${past?' past':''}" data-spd-blk="${b.id}" style="background:${_spdTint(c,'14')};border-color:${_spdTint(c,'33')}" onclick="spdBlockEdit('${ds}','${b.id}')">
+      <span class="spd-blk-t" style="color:${c}">${b.st}–${b.et}</span><span class="spd-blk-n">${_esc(b.t)}</span>${now?'<span style="font-size:10px;font-weight:800;color:#f59f00">NOW</span>':''}</div>`;
+  }).join('');
+  return `<div class="spd-banner" id="spd-banner" style="background:${_spdTint(c,'14')};border-color:${_spdTint(c,'55')};color:${c}">
+      <div class="spd-title">✦ ${_esc(s.title)}</div>
+      <div class="spd-sub">Normal timetable paused for this day</div>
+      <div class="spd-acts">
+        <button onclick="spdEdit('${ds}')">✎ Edit</button>
+        <button onclick="spdToggle('${ds}')">Pause</button>
+      </div>
+    </div>
+    ${rows||`<div style="text-align:center;padding:1rem;color:#868e96;font-size:12px">Nothing planned yet.</div>`}
+    <button class="spd-add" style="border-color:${_spdTint(c,'66')};color:${c}" onclick="spdBlockEdit('${ds}')">＋ Add block</button>`;
+}
+function _spdPausedHtml(ds,s){
+  const c=s.color||SPD_COLORS[0];
+  return `<div class="spd-paused" style="border-color:${_spdTint(c,'66')};color:${c}"><span>✦</span><b>${_esc(s.title)} · paused</b><button onclick="spdToggle('${ds}')">Turn on</button></div>`;
+}
 function openDayMenu(dayName,weekOffset){
   const ds=_dateForDay(dayName,weekOffset);
   const d=new Date(ds+'T00:00:00');
@@ -24195,6 +24368,11 @@ function openDayMenu(dayName,weekOffset){
     ${isOff
       ? item('↩','Remove the off-day','Put this day back to its normal timetable',`dayMenuUnsetOff('${ds}')`)
       : item('🚫','Mark this day off','Training, camp, closure. Writes a holiday entry, so the whole app agrees',`dayMenuSetOff('${ds}')`)}
+    ${(()=>{const _s=_spdGet(ds);
+      if(!_s)return item('✦','Special day…','Parents\' day, sports day: pause the timetable and plan this day from scratch',`spdEdit('${ds}')`);
+      return item('✦','Edit special day',_esc(_s.title)+(_s.on===false?' · paused':''),`spdEdit('${ds}')`)
+        +item(_s.on===false?'▶':'⏸',_s.on===false?'Turn special day on':'Pause special day',_s.on===false?'Hide the normal timetable again':'Normal timetable back; your special plan is kept',`spdToggle('${ds}')`)
+        +item('✕','Remove special day','Delete it and its plan',`spdRemove('${ds}')`,true);})()}
     ${item('↺','Reset this day','Remove every one-off change and return to the weekly defaults',`dayMenuReset('${dayName}',${weekOffset||0})`,true)}
     ${item('📋','Copy this day to…','Copy the slots on this day onto another weekday',`dayMenuCopy('${dayName}',${weekOffset||0})`)}
     <div style="padding:12px 16px 0"><button class="btn-sec" style="width:100%;justify-content:center" onclick="document.getElementById('day-menu-overlay').remove()">Cancel</button></div>
@@ -24204,7 +24382,8 @@ function openDayMenu(dayName,weekOffset){
 function dayMenuSetOff(ds){
   const name=prompt('Why is this day off? (shown across the app)','Off — no school');
   if(name===null)return;
-  HOLIDAYS.push({name:name.trim()||'Off',start:ds,end:ds,custom:true});
+  const _hn=HOLIDAYS.reduce((m,h)=>{const n=/^h(\d+)$/.exec(h&&h.id||'');return n?Math.max(m,+n[1]):m;},0);
+  HOLIDAYS.push({id:'h'+(_hn+1),name:name.trim()||'Off',start:ds,end:ds,custom:true});
   saveHolidays();applyHolidaysToCalendar();
   document.getElementById('day-menu-overlay')?.remove();
   renderTimetable();
@@ -24475,7 +24654,7 @@ function getLive(){
   // grid slot (their merged span root would look wrong as a highlight).
   try{
     const c=amGetCtx();
-    if(c&&typeof c.slotIdx==='number'&&String(c.label||'').trim()){
+    if(c&&!c.special&&typeof c.slotIdx==='number'&&String(c.label||'').trim()){
       // v253: if the grid already puts us INSIDE the live span, keep that finer
       // row (second half of a double highlights the second row); only snap to
       // the span root when custom times displaced the event off its grid slot.
@@ -25392,7 +25571,7 @@ function renderTodayView(){
     // if it says an event is running NOW, highlight that event here too.
     try{
       const _c=amGetCtx();
-      if(_c&&String(_c.label||'').trim()&&typeof _c.slotIdx==='number'){
+      if(_c&&!_c.special&&String(_c.label||'').trim()&&typeof _c.slotIdx==='number'){
         // v253: a merged span can render as several rows here — highlight the
         // row whose own window contains NOW, not blindly the first match
         // (which pinned the marker on an already-ended half of a double).
@@ -25412,8 +25591,12 @@ function renderTodayView(){
     }
   }
 
+  // Special day: blocks replace the timetable; paused: a strip to turn it back on
+  const _spd=_spdActive(slotDateStr),_spdP=!_spd?_spdGet(slotDateStr):null;
+  if(_spd)html+=_spdDayHtml(slotDateStr,_spd,isToday,nm);
+  else if(_spdP)html+=_spdPausedHtml(slotDateStr,_spdP);
   // Inject collapsed past summary
-  if(ttCollapsePast&&curEventIdx>0){
+  if(!_spd&&ttCollapsePast&&curEventIdx>0){
     const pastEvts=dayEvents.slice(0,curEventIdx).filter(e=>{
       const isExt=(e.idx<EARLY_SLOT_COUNT||e.idx>=LATE_SLOT_START);
       return !isExt;
@@ -25429,7 +25612,7 @@ function renderTodayView(){
     }
   }
 
-  dayEvents.forEach((ev,ei)=>{
+  (_spd?[]:dayEvents).forEach((ev,ei)=>{
     const{idx,cell,tStart,tEnd,isFreeHw}=ev;
     const isCur=ei===curEventIdx;
     const isNext=ei===nextEventIdx;
@@ -25765,6 +25948,7 @@ function renderTimetable(){
     const isToday=todayDc===i;
     const isWknd=(d==='Sat'||d==='Sun');
     const holName=dayHoliday[i];
+    const _spdH=_spdActive(dayDateStrs[i]);
     const dateLabel=`<br><span style="font-size:9px;font-weight:400;color:${holName?'#a61e4d':isToday?'#7d5800':'#868e96'}">${dayDates[i]}</span>`;
     const holLabel=holName?`<br><span style="font-size:7px;font-weight:600;color:#a61e4d;font-style:normal">🏖 ${holName}</span>`:'';
     let thStyle='';
@@ -25773,8 +25957,9 @@ function renderTimetable(){
     else if(isWknd) thStyle='background:#f0f0f5;color:#868e96';
     const _selDow=(ttView==='today')?_tdSelectedDow():-1;
     const _isSel=_selDow===i;
+    if(_spdH&&!_isSel)thStyle+=';background:'+_spdTint(_spdH.color,'22')+';color:'+_spdH.color+';border-bottom:2px solid '+_spdH.color;
     if(_isSel)thStyle+=';background:#00205B;color:#fff;border-bottom:2px solid #00205B';
-    h+=`<th class="tt-dow" onclick="_dayMenuTap('${d}',${offset})" oncontextmenu="openDayMenu('${d}',${offset});event.preventDefault();" ontouchstart="_dayMenuStart('${d}',${offset})" ontouchend="_dayMenuEnd()" ontouchmove="_dayMenuEnd()" title="Tap to open this day · long-press for day actions" style="${thStyle}">${d}${isToday?' ◆':''}${dateLabel}${holLabel}</th>`;
+    h+=`<th class="tt-dow" onclick="_dayMenuTap('${d}',${offset})" oncontextmenu="openDayMenu('${d}',${offset});event.preventDefault();" ontouchstart="_dayMenuStart('${d}',${offset})" ontouchend="_dayMenuEnd()" ontouchmove="_dayMenuEnd()" title="Tap to open this day · long-press for day actions" style="${thStyle}">${d}${isToday?' ◆':''}${dateLabel}${holLabel}${_spdH?`<br><span style="font-size:7px;font-weight:700;font-style:normal">✦ ${_esc(_spdH.title)}</span>`:''}</th>`;
   });
   h+='<th style="width:34px;font-size:8px;background:#f8f9fa">Time</th></tr></thead><tbody>';
 
@@ -25848,6 +26033,16 @@ function renderTimetable(){
       else if(isDimCol)tdCls='tt-cell dim-cell'+(isHolCol?' holiday-col':'');
       else if(isWECol)tdCls='tt-cell weekend-col';
       else if(isHolCol)tdCls='tt-cell holiday-col';
+      // Special day column: tinted, empty, block titles where they start
+      const _spdW=_spdActive(dayDateStrs[activeDays.indexOf(d)]);
+      if(_spdW){
+        const _s0=t2m(getSlotTime(idx)),_s1=idx+1<SLOTS.length?t2m(getSlotTime(idx+1)):_s0+30;
+        const _bs=_spdBlocks(_spdW).filter(b=>t2m(b.st)>=_s0&&t2m(b.st)<_s1);
+        const _in=_spdBlocks(_spdW).some(b=>t2m(b.st)<_s1&&t2m(b.et)>_s0);
+        const _spdCls='tt-cell'+(isPastCell?' spd-past':'')+(isCurCell?' spd-cur':'');
+        h+=`<td class="${_spdCls}" data-spd-cell="1" style="background:${_spdTint(_spdW.color,_in?'2e':'12')}" onclick="openDayMenu('${d}',${offset})">${_bs.map(b=>`<div style="font-size:8px;font-weight:700;color:${_spdW.color};line-height:1.2;padding:1px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_esc(b.t)}</div>`).join('')}</td>`;
+        return;
+      }
 
       // Skip if this is a continuation of a span
       if(skipCells.has(idx+'_'+d)){h+='';return;}
@@ -26019,6 +26214,7 @@ function applyHolidaysToCalendar(){
         CAL_EVENTS[ds].push({text:h.name,type:'holiday',holiday_managed:true});
     });
   });
+  try{_spdApplyCal();}catch(e){}
   // Rebuild HOL_DATES
   HOL_DATES.clear();
   Object.entries(CAL_EVENTS).forEach(([ds,evts])=>{if(evts.some(e=>e.type==='holiday'))HOL_DATES.add(ds);});
@@ -26110,7 +26306,7 @@ function renderCalGrid(year,month,container){
     const ds=year+'-'+String(month+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
     const evts=CAL_EVENTS[ds]||[],isHol=HOL_DATES.has(ds);
     const dow=new Date(year,month,d).getDay(),isWE=dow===0||dow===6;
-    let cls='cal-day';if(iT)cls+=' today';else if(isHol)cls+=' holiday';else if(isWE)cls+=' weekend-day';
+    let cls='cal-day';if(iT)cls+=' today';else if(isHol)cls+=' holiday';else if(evts.some(e=>e.type==='special'))cls+=' special-day';else if(isWE)cls+=' weekend-day';
     if(calExpanded)cls+=' expanded';
     const dots=evts.filter(e=>e.type!=='holiday').map(e=>`<span class="dot dot-${e.type}"></span>`).join('');
     const allEvtNames=evts.map(e=>e.text.replace(' Holiday','').replace(' Festival','').substring(0,8)).join(', ');
@@ -32970,6 +33166,13 @@ function amGetCtx(){
   // Use the actual calendar day — no past-midnight attribution
   if(di===0&&nm<60)return null; // only block very early Sunday (genuine edge case)
   const dayName=DN[di],offset=0; // Live mode is always the current week, regardless of browsing
+  {const _s=_spdActive(_todayStr());if(_s){
+    const bl=_spdBlocks(_s);const i=bl.findIndex(b=>nm>=t2m(b.st)&&nm<t2m(b.et));if(i<0)return null;
+    const b=bl[i],sm=t2m(b.st),em=t2m(b.et),dur=em-sm,el=nm-sm;
+    return{dayName,offset,slotIdx:9000+i,endIdx:9000+i,label:b.t,tp:'special',special:true,
+      cat:{label:_s.title,color:_s.color||SPD_COLORS[0],text:'#fff',commit:true,mode:''},
+      st:b.st,et:b.et,rem:em-nm,dur,el,pct:dur>0?Math.min(100,Math.max(0,el/dur*100)):0};
+  }}
   // Pick the current slot by EFFECTIVE start (customStartTime when set, else the
   // grid time). A one-off placed at 14:30 on a 15:00 grid slot must become
   // active at 14:30, not at 15:00 — grid-only selection kept it invisible for
@@ -33035,6 +33238,10 @@ function amGetNext(){
   // It used to follow ttWeekOffset, so browsing another week in the week view
   // silently pointed the countdown at that week's cells for today's day name.
   const dn=DN[di],off=0;
+  {const _s=_spdActive(_todayStr());if(_s){
+    const b=_spdBlocks(_s).find(b=>t2m(b.st)>nm);if(!b)return null;
+    return{label:b.t,tp:'special',st:b.st,minUntil:t2m(b.st)-nm,cat:{label:_s.title,color:_s.color||SPD_COLORS[0],text:'#fff',commit:true,mode:''},_sm:t2m(b.st)};
+  }}
   // Next event = earliest EFFECTIVE start (customStartTime when set) still
   // ahead of now — scan all slots rather than returning the first grid hit,
   // because a custom start can put a later-indexed slot earlier in the day.
@@ -33448,6 +33655,96 @@ function _amLessonSummary(ctx,bullets,done,effectiveElapsed){
 }
 
 // ── Student roster in AM ──────────────────────────────────────────
+// ── Cold calling ─────────────────────────────────────────────────────────────
+// One round = every student called once, in random order; the round carries
+// across lessons and devices (key ccState syncs through work_app_data) and
+// starts over by itself when complete. A swipe marks a student absent for
+// today only: they skip the rest of today and stay owed for the round.
+function _ccCls(label){
+  const ll=String(label||'').toLowerCase();
+  return CLASSES.find(c=>c.id===label||c.name===label||c.id.toLowerCase()===ll||(c.name||'').toLowerCase()===ll)||null;
+}
+function _ccNames(cls){return (cls.students||[]).map(s=>(s.preferred||s.firstname||'')+' '+(s.surname||''));}
+function _ccState(){try{return JSON.parse(localStorage.getItem('ccState')||'{}')||{};}catch(e){return{};}}
+function _ccSave(st){try{localStorage.setItem('ccState',JSON.stringify(st));}catch(e){}}
+function _ccFor(cls){
+  const st=_ccState();let s=st[cls.id];
+  if(!s||!Array.isArray(s.called))s={called:[],lastFirst:'',absent:{}};
+  if(!s.absent||s.absent.date!==_todayStr())s.absent={date:_todayStr(),names:[]};
+  // roster changes: forget people no longer in the class
+  const names=_ccNames(cls);
+  s.called=s.called.filter(n=>names.includes(n));
+  s.absent.names=(s.absent.names||[]).filter(n=>names.includes(n));
+  return s;
+}
+function _ccPut(cls,s){const st=_ccState();st[cls.id]=s;_ccSave(st);}
+function _ccBtnHtml(label){
+  const cls=_ccCls(label);
+  if(!cls||!(cls.students||[]).length)return'';
+  const s=_ccFor(cls);
+  const left=_ccNames(cls).filter(n=>!s.called.includes(n)).length;
+  return`<button class="cc-btn" onclick="ccOpen('${cls.id}')">🎲 Cold call <span style="color:#555;font-weight:600">· ${left} of ${cls.students.length} left</span></button>`;
+}
+let _ccClsId=null,_ccShown=null,_ccSwipe=null;
+function ccOpen(clsId){_ccClsId=clsId;_ccShown=null;ccNext();}
+function ccNext(){
+  const cls=CLASSES.find(c=>c.id===_ccClsId);if(!cls)return ccClose();
+  const s=_ccFor(cls);
+  const names=_ccNames(cls);
+  let newRound=false;
+  let pool=names.filter(n=>!s.called.includes(n)&&!s.absent.names.includes(n));
+  if(!pool.length){
+    // everyone (present) has been called: the round restarts by itself
+    s.called=[];newRound=true;
+    pool=names.filter(n=>!s.absent.names.includes(n));
+    if(!pool.length){ccClose();try{showToastMsg('Everyone is marked absent today','#f59f0b');}catch(e){}return;}
+  }
+  const freshRound=newRound||!s.called.length;
+  if(freshRound&&pool.length>1&&s.lastFirst){
+    const p2=pool.filter(n=>n!==s.lastFirst);if(p2.length)pool=p2;   // never the same opener twice
+  }
+  const pick=pool[Math.floor(Math.random()*pool.length)];
+  if(freshRound)s.lastFirst=pick;
+  s.called.push(pick);
+  _ccPut(cls,s);_ccShown=pick;
+  _ccRender(cls,s,pick,newRound);
+}
+function ccAbsent(){
+  const cls=CLASSES.find(c=>c.id===_ccClsId);if(!cls||!_ccShown)return;
+  const s=_ccFor(cls);
+  s.called=s.called.filter(n=>n!==_ccShown);               // still owed this round
+  if(!s.absent.names.includes(_ccShown))s.absent.names.push(_ccShown);  // but not again today
+  if(s.lastFirst===_ccShown)s.lastFirst='';
+  _ccPut(cls,s);
+  ccNext();
+}
+function ccClose(){const o=document.getElementById('cc-overlay');if(o)o.remove();_ccClsId=null;_ccShown=null;
+  try{amRender();_amLastCtxKey='cc_'+Date.now();_amRenderCore();}catch(e){}}
+function _ccRender(cls,s,name,newRound){
+  let o=document.getElementById('cc-overlay');
+  if(!o){
+    o=document.createElement('div');o.id='cc-overlay';
+    o.addEventListener('click',e=>{if(e.target.id==='cc-overlay')ccClose();});
+    o.addEventListener('touchstart',e=>{_ccSwipe=[e.touches[0].clientX,e.touches[0].clientY];},{passive:true});
+    o.addEventListener('touchend',e=>{
+      if(!_ccSwipe)return;const dx=e.changedTouches[0].clientX-_ccSwipe[0],dy=e.changedTouches[0].clientY-_ccSwipe[1];_ccSwipe=null;
+      if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){const c=o.querySelector('.cc-card');
+        if(c){c.style.transform='translateX('+(dx<0?-1:1)*window.innerWidth+'px)';c.style.opacity='0';}
+        setTimeout(ccAbsent,160);}
+    },{passive:true});
+    document.body.appendChild(o);
+  }
+  const i=name.indexOf(' ');
+  const first=i<0?name:name.slice(0,i),last=i<0?'':name.slice(i+1);
+  const total=cls.students.length,absent=s.absent.names.length;
+  o.innerHTML=`<div class="cc-card" onclick="event.stopPropagation();ccNext()">
+    <div class="cc-first">${_esc(first)}</div>
+    ${last?`<div class="cc-last">${_esc(last)}</div>`:''}
+    <div class="cc-meta">${cls.name} · ${s.called.length}/${total-absent}${absent?' · '+absent+' absent':''}${newRound?' · new round':''}</div>
+    <div class="cc-hint">tap = next · swipe = absent · tap outside = close</div>
+    <button class="cc-absent" onclick="event.stopPropagation();ccAbsent()">Absent today</button>
+  </div>`;
+}
 function _amRosterHtml(label){
   // Find class matching label
   const cls=CLASSES.find(c=>c.id===label||c.name===label||c.id.toLowerCase()===label.toLowerCase());
@@ -33587,6 +33884,7 @@ function _amLessonHtml(ctx,nowStr){
   const done=getLessonDone(offset,slotIdx,dayName);
   const linkedClass=CLASSES.find(c=>(c.name||'').toLowerCase()===label.toLowerCase()||c.id.toLowerCase()===label.toLowerCase());
   let html=`${_amTimeRow(nowStr,rem,et)}${_amProgBar(pct,st,et)}`;
+  if(rem>=-1)html+=_ccBtnHtml(label);
   if(!plan.length){
     html+=`<div class="am-cl-section"><div class="am-cl-hdr"><span class="am-cl-title">Lesson Plan</span></div><div style="text-align:center;padding:.5rem;color:#555;font-size:12px">No plan yet for <strong style="color:#888">${_esc(label)}</strong>.<br><span style="font-size:11px">Add sections below.</span></div>${_amAddSectionHtml(label)}</div>`;
   } else {
