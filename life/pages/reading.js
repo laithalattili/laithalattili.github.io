@@ -1,7 +1,7 @@
 // Reading Page — consolidated Today + This Week
 PAGES.reading = async (container, app, weekOffset = 0) => {
-  container.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
-  await app.refreshData();
+  if (!app._loaded) container.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
+  await app.ensureFresh();
 
   const today = SCHEDULER.formatDate(new Date());
   const todayDisplay = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -11,10 +11,11 @@ PAGES.reading = async (container, app, weekOffset = 0) => {
 
   // Today's plans
   const todayPlans = isCurrentWeek ? SCHEDULER.getTodayPlans(app.schedule, app.readingLog) : [];
-  const totalPlanned = todayPlans.reduce((s,p) => s + p.pagesPlanned, 0);
-  const totalRead = todayPlans.reduce((s,p) => s + p.pagesRead, 0);
+  const required = todayPlans.filter(p => !p.optional);
+  const totalPlanned = required.reduce((s,p) => s + p.pagesPlanned, 0);
+  const totalRead = required.reduce((s,p) => s + p.pagesRead, 0);
   const totalPct = totalPlanned > 0 ? Math.min(100, Math.round((totalRead/totalPlanned)*100)) : 0;
-  const allDone = todayPlans.length > 0 && todayPlans.every(p => p.pagesRead >= p.pagesPlanned && p.pagesPlanned > 0);
+  const allDone = required.length > 0 && required.every(p => p.pagesRead >= p.pagesPlanned && p.pagesPlanned > 0);
 
   // Year stats
   const year = new Date().getFullYear();
@@ -53,7 +54,7 @@ PAGES.reading = async (container, app, weekOffset = 0) => {
         </div>
       </div>
     ` : `
-      ${todayPlans.length > 1 ? `
+      ${required.length > 1 ? `
         <div class="card" style="margin-bottom:0.75rem;border-color:${allDone ? 'var(--green)' : 'var(--border)'};">
           <div class="today-label">Combined Target</div>
           <div class="pages-target">
@@ -61,7 +62,7 @@ PAGES.reading = async (container, app, weekOffset = 0) => {
             <div class="pages-label">of ${totalPlanned}<br>pages today</div>
           </div>
           <div class="progress-bar"><div class="progress-fill" style="width:${totalPct}%;"></div></div>
-          <div class="progress-labels"><span>${todayPlans.length} books</span><span>${totalPct}%</span></div>
+          <div class="progress-labels"><span>${required.length} books</span><span>${totalPct}%</span></div>
         </div>
       ` : ''}
 
@@ -70,8 +71,8 @@ PAGES.reading = async (container, app, weekOffset = 0) => {
         const done = plan.pagesRead >= plan.pagesPlanned && plan.pagesPlanned > 0;
         const isReview = plan.type === 'review';
         return `
-          <div class="today-card" style="margin-bottom:0.75rem;${done ? 'border-color:var(--green);' : isReview ? 'border-left:3px solid var(--blue);' : ''}">
-            <div class="today-label" style="${isReview ? 'color:var(--blue);' : ''}">${isReview ? 'Review Session' : 'Reading'}${plan.overdue ? ' · missed ' + SCHEDULER.dayShort(plan.date) + ' ' + SCHEDULER.formatDateShort(plan.date) : ''}${todayPlans.length > 1 ? ` · ${idx+1}/${todayPlans.length}` : ''}</div>
+          <div class="today-card${plan.optional ? ' optional-card' : ''}" style="margin-bottom:0.75rem;${plan.optional && !done ? 'opacity:0.72;border-style:dashed;' : ''}${done ? 'border-color:var(--green);' : isReview ? 'border-left:3px solid var(--blue);' : ''}">
+            <div class="today-label" style="${isReview ? 'color:var(--blue);' : ''}">${plan.optional ? 'Optional · rest day · ' : ''}${isReview ? 'Review Session' : 'Reading'}${plan.overdue ? ' · missed ' + SCHEDULER.dayShort(plan.date) + ' ' + SCHEDULER.formatDateShort(plan.date) : ''}${required.length > 1 && !plan.optional ? ` · ${idx+1}/${todayPlans.length}` : ''}</div>
             <div class="today-book-title">${esc(plan.book.title)}</div>
             <div class="today-book-author">${esc(plan.book.author)}</div>
             <div style="display:flex;align-items:baseline;gap:1rem;margin:0.875rem 0;">

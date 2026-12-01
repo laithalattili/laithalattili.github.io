@@ -1,7 +1,7 @@
 // Week Page - with navigation, clickable days, past/future logging
 PAGES.week = async (container, app, weekOffset = 0) => {
   container.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
-  await app.refreshData();
+  await app.ensureFresh();
 
   const { start, end } = SCHEDULER.getWeekBounds(weekOffset);
   const today = SCHEDULER.formatDate(new Date());
@@ -221,7 +221,7 @@ PAGES.showDayDetail = (dateStr, app, weekOffset = 0) => {
       <div class="plan-block" data-idx="${idx}" style="margin-bottom:0.875rem;padding-bottom:0.875rem;border-bottom:1px solid var(--border);">
         <div style="font-weight:500;font-size:0.92rem;margin-bottom:0.15rem;">${esc(plan.book.title)}</div>
         <div style="font-size:0.74rem;color:${plan.overdue ? 'var(--red)' : 'var(--text2)'};margin-bottom:0.6rem;font-family:var(--mono);">
-          ${plan.type === 'review' ? 'Review' : 'Reading'}${plan.overdue && dateStr === today ? ' · missed ' + SCHEDULER.dayShort(plan.date) + ' ' + SCHEDULER.formatDateShort(plan.date) : ''} · pp.${plan.fromPage}–${plan.toPage} · ${plan.pagesPlanned}p${plan.pagesRead > 0 && !plan.done ? ` · ${plan.pagesRead}p read` : ''}
+          ${plan.optional ? 'Optional · ' : ''}${plan.type === 'review' ? 'Review' : 'Reading'}${plan.overdue && dateStr === today ? ' · missed ' + SCHEDULER.dayShort(plan.date) + ' ' + SCHEDULER.formatDateShort(plan.date) : ''} · pp.${plan.fromPage}–${plan.toPage} · ${plan.pagesPlanned}p${plan.pagesRead > 0 && !plan.done ? ` · ${plan.pagesRead}p read` : ''}
         </div>
         ${plan.done
           ? `<div class="plan-done" style="color:var(--green-light);font-family:var(--mono);font-size:0.75rem;">✓ Done</div>`

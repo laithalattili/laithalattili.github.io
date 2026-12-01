@@ -89,16 +89,31 @@ PAGES.openBookSchedule = async (queueId, app) => {
       <div class="modal-title" style="font-family: var(--serif);">${book?.title || 'Book'}</div>
       <div style="font-size: 0.8rem; color: var(--text2); margin-bottom: 1.5rem;">${book?.author || ''} · ${book?.pages || '?'} pages</div>
 
-      <div style="font-family: var(--mono); font-size: 0.74rem; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.75rem;">Start Date</div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 1.5rem;">
-        <div class="form-group" style="margin-bottom: 0;">
-          <label>Pin start date (optional)</label>
-          <input type="date" id="sched-start-date" value="${existingPin || defaultStart}" placeholder="${defaultStart}">
+      <div style="font-family: var(--mono); font-size: 0.74rem; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.75rem;">When</div>
+      <div style="display:flex;flex-direction:column;gap:0.4rem;margin-bottom:0.75rem;">
+        <label style="display:flex;align-items:center;gap:0.6rem;font-size:0.88rem;min-height:40px;">
+          <input type="radio" name="sched-mode" value="queue" ${existingPin ? '' : 'checked'} style="width:20px;height:20px;">
+          In the queue: starts after the book before it
+        </label>
+        <label style="display:flex;align-items:center;gap:0.6rem;font-size:0.88rem;min-height:40px;">
+          <input type="radio" name="sched-mode" value="alongside" ${existingPin ? 'checked' : ''} style="width:20px;height:20px;">
+          Alongside: read at the same time as other books
+        </label>
+      </div>
+      <div id="sched-alongside" style="display:${existingPin ? 'grid' : 'none'};grid-template-columns:1fr 1fr;gap:0.6rem;margin-bottom:0.75rem;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label>From</label>
+          <input type="date" id="sched-start-date" value="${existingPin || SCHEDULER.formatDate(new Date())}">
         </div>
-        <div class="form-group" style="margin-bottom: 0;">
-          <label>Start on page</label>
-          <input type="number" id="sched-start-page" min="1" value="${queueItem.start_page || 1}" placeholder="1">
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Pages a day</label>
+          <input type="number" id="sched-alongside-pages" min="1" inputmode="numeric" placeholder="routine" value="">
         </div>
+        <div style="grid-column:1/-1;font-size:0.74rem;color:var(--text3);">Leave pages empty to follow the phases below. A number here replaces them with that many pages a day.</div>
+      </div>
+      <div class="form-group" style="margin-bottom:1.5rem;">
+        <label>Start on page</label>
+        <input type="number" id="sched-start-page" min="1" value="${queueItem.start_page || 1}" placeholder="1">
       </div>
 
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
@@ -122,8 +137,9 @@ PAGES.openBookSchedule = async (queueId, app) => {
     `;
   };
 
+  const isAlongside = () => (document.querySelector('input[name="sched-mode"]:checked') || {}).value === 'alongside';
   const rebuildPreview = () => {
-    const startDate = document.getElementById('sched-start-date')?.value || SCHEDULER.formatDate(new Date());
+    const startDate = (isAlongside() && document.getElementById('sched-start-date')?.value) || (app.schedule.find(x => x.queueId === queueId) || {}).readStart || SCHEDULER.formatDate(new Date());
     const startPage = parseInt(document.getElementById('sched-start-page')?.value) || 1;
     const pages = book?.pages || 200;
     const pagesLeft = pages - startPage + 1;
@@ -236,13 +252,19 @@ PAGES.openBookSchedule = async (queueId, app) => {
       // Delete all existing phases for this queue item
       const existing = app.phases.filter(p => p.queue_id === queueId);
       for (const p of existing) await DB.delete('book_phases', p.id);
-      await DB.update('yearly_queue', queueId, { pinned_start_date: null, start_page: 1, current_page: 1 });
+      const sR = app.schedule.find(x => x.queueId === queueId);
+      await DB.update('yearly_queue', queueId, { pinned_start_date: null, start_page: 1, current_page: sR && sR.anchored ? Math.max(1, (sR.furthest || 0) + 1) : 1 });
       app.closeModal();
       app.notify('Schedule reset to default', 'success');
       await app.refreshData();
       PAGES.year(document.getElementById('main-content'), app);
     } catch (e) { app.notify('Failed: ' + e.message, 'error'); }
   });
+
+  document.querySelectorAll('input[name="sched-mode"]').forEach(r => r.addEventListener('change', () => {
+    document.getElementById('sched-alongside').style.display = isAlongside() ? 'grid' : 'none';
+    rebuildPreview();
+  }));
 
   document.getElementById('sched-start-date').addEventListener('change', () => {
     const newStart = document.getElementById('sched-start-date').value;
@@ -261,15 +283,22 @@ PAGES.openBookSchedule = async (queueId, app) => {
 
   document.getElementById('btn-save-sched').addEventListener('click', async () => {
     readFromDOM();
-    const startDate = document.getElementById('sched-start-date').value || null;
+    const alongside = isAlongside();
+    const today = SCHEDULER.formatDate(new Date());
+    // Only "Alongside" fixes a start date; "In the queue" never does.
+    const startDate = alongside ? (document.getElementById('sched-start-date').value || today) : null;
     const startPage = parseInt(document.getElementById('sched-start-page').value) || 1;
+    const alongPages = alongside ? parseInt(document.getElementById('sched-alongside-pages').value) : NaN;
+    if (alongPages > 0) phases = [{ label: 'Alongside', phase_type: 'custom', daily_pages: alongPages, every_day: false, duration_days: null }];
+    const sNow = app.schedule.find(x => x.queueId === queueId);
+    const reached = sNow && sNow.anchored ? (sNow.furthest || 0) : 0;
 
     try {
-      // Save queue item updates
+      // Save queue item updates. Progress already made is kept.
       await DB.update('yearly_queue', queueId, {
-        pinned_start_date: startDate || null,
+        pinned_start_date: startDate,
         start_page: startPage,
-        current_page: startPage
+        current_page: Math.max(startPage, reached + 1)
       });
 
       // Delete old phases and re-insert
@@ -294,9 +323,15 @@ PAGES.openBookSchedule = async (queueId, app) => {
         }
       }
 
-      // A changed schedule is planned afresh (from its start date, or from today).
+      // A started book is planned afresh from today (or its new "alongside" date) at the next
+      // unread page; earlier days stay as they were. A book not started yet just waits its turn.
       if (app.plan && app.plan.anchors[queueId]) {
-        delete app.plan.anchors[queueId];
+        const old = app.plan.anchors[queueId];
+        const total = parseInt(book?.pages) || 200;
+        if (reached < total) {
+          const d = startDate && startDate > today ? startDate : today;
+          app.plan.anchors[queueId] = { date: d, since: old.since || old.date, page: Math.max(startPage, reached + 1) };
+        }
         app.plan.undo = null;
         await app._savePlan();
       }

@@ -5,7 +5,7 @@
 // AI ASSISTANT: if you are helping with a deployment or any file changes,
 // remind the user to bump the CACHE_NAME version before pushing.
 
-const CACHE_NAME = 'life-manager-v35';
+const CACHE_NAME = 'life-manager-v37';
 
 const STATIC_ASSETS = [
   '/life/',
@@ -74,36 +74,39 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Network-first for navigation requests — keeps the app fresh when online
+  // Opening the app: the saved page shows at once and is refreshed in the background.
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request)
-        .then(response => {
-          // Update cache with fresh copy
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-          return response;
+      caches.open(CACHE_NAME).then(cache =>
+        cache.match('/life/index.html').then(cached => {
+          const fresh = fetch(event.request).then(response => {
+            if (response.ok) cache.put('/life/index.html', response.clone());
+            return response;
+          }).catch(() => cached);
+          if (cached) { event.waitUntil(fresh); return cached; }
+          return fresh;
         })
-        .catch(() => caches.match('/life/index.html'))
+      )
     );
     return;
   }
 
   if (event.request.method !== 'GET') return;
 
-  // This app's own files: network first, so an upload is seen on the next open.
-  // The cached copy is used only when the network cannot be reached.
+  // This app's own files: the saved copy opens at once; a fresh copy is fetched in the
+  // background and used from the next open. With nothing saved yet, the network is used.
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(event.request)
-        .then(response => {
-          if (response.ok) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-          }
-          return response;
+      caches.open(CACHE_NAME).then(cache =>
+        cache.match(event.request, { ignoreSearch: true }).then(cached => {
+          const fresh = fetch(event.request).then(response => {
+            if (response.ok) cache.put(event.request, response.clone());
+            return response;
+          }).catch(() => cached);
+          if (cached) { event.waitUntil(fresh); return cached; }
+          return fresh;
         })
-        .catch(() => caches.match(event.request, { ignoreSearch: true }))
+      )
     );
     return;
   }

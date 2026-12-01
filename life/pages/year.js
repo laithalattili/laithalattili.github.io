@@ -1,7 +1,7 @@
 // Year Plan Page — multi-year, collapsible, past/present/future
 PAGES.year = async (container, app) => {
   container.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
-  await app.refreshData();
+  await app.ensureFresh();
 
   const currentYear = new Date().getFullYear();
   const today = SCHEDULER.formatDate(new Date());
@@ -130,9 +130,34 @@ PAGES.year = async (container, app) => {
               </div>
             ` : schedule.map((s, i) => renderBookRow(s, i, schedule, today, isPast, year, isFuture)).join('')}
           </div>
+          ${renderNoPages(year, isPast)}
         </div>
       </div>
     `;
+  };
+
+  // Books in this year's list that cannot be planned because they have no page count.
+  const renderNoPages = (year, isPast) => {
+    const seen = new Set();
+    const items = (allQueues[year] || []).filter(q => {
+      const b = q.book;
+      if (!b || b.pages || String(q.id).startsWith('legacy-') || seen.has(b.id)) return false;
+      seen.add(b.id); return true;
+    });
+    if (!items.length) return '';
+    return `
+      <div class="card no-pages-card" style="margin-top:0.5rem;border-left:3px solid var(--red);">
+        <div class="card-meta" style="margin-bottom:0.4rem;">Not planned yet: no page count</div>
+        <div style="font-size:0.8rem;color:var(--text3);margin-bottom:0.6rem;">Add the number of pages and the book joins the plan.</div>
+        ${items.map(q => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.4rem 0;border-top:1px solid var(--border);">
+            <div style="min-width:0;font-size:0.88rem;">${esc(q.book.title)}<div class="card-meta">${esc(q.book.author || '')}</div></div>
+            <div style="display:flex;gap:0.4rem;flex-shrink:0;">
+              ${!isPast ? `<button class="btn btn-primary btn-sm set-pages-btn" data-book-id="${q.book.id}">Set pages</button>` : ''}
+              <button class="btn btn-secondary btn-sm remove-nopages-btn" data-book-id="${q.book.id}" data-year="${year}" aria-label="Remove from ${year}">✕</button>
+            </div>
+          </div>`).join('')}
+      </div>`;
   };
 
   const renderCurrentYearStats = (pagesRead, total, actual, expected, onTrack, completed, planned) => `
@@ -363,6 +388,29 @@ PAGES.year = async (container, app) => {
     }, 50);
   });
 
+  document.querySelectorAll('.set-pages-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const all = Object.values(allQueues).flat();
+      const book = (all.find(q => q.book && q.book.id === btn.dataset.bookId) || {}).book;
+      if (book && await PAGES.askPages(book, app)) {
+        await app.refreshData();
+        PAGES.year(document.getElementById('main-content'), app);
+      }
+    });
+  });
+  document.querySelectorAll('.remove-nopages-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm(`Remove this book from the ${btn.dataset.year} plan? It stays in your library.`)) return;
+      try {
+        const r = await fetch(`${DB.url}/rest/v1/yearly_queue?year=eq.${btn.dataset.year}&book_id=eq.${btn.dataset.bookId}`, { method: 'DELETE', headers: DB.headers() });
+        if (!r.ok) throw new Error(await r.text());
+        app.notify('Removed from the plan', 'success');
+        await app.refreshData();
+        PAGES.year(document.getElementById('main-content'), app);
+      } catch (e) { app.notify('Not removed: ' + e.message, 'error'); }
+    });
+  });
+
   // Add to year buttons
   document.querySelectorAll('.add-to-year-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
@@ -428,11 +476,8 @@ PAGES.showAddToYear = async (app, year) => {
   const existingRows = await existingRes.json().catch(() => []);
   const alreadyInYearIds = new Set((existingRows || []).map(r => r.book_id));
   // A book is "genuinely in queue" only if it has pages (otherwise it's stuck and needs re-adding)
-  const toRead = books.filter(b => {
-    if (!alreadyInYearIds.has(b.id)) return true;   // not in queue at all → show
-    if (!b.pages) return true;                        // in queue but no pages → still show (stuck)
-    return false;                                      // properly in queue → hide
-  });
+  // A book already in this year's list is not offered again (adding it twice made duplicates).
+  const toRead = books.filter(b => !alreadyInYearIds.has(b.id));
 
   if (books.length === 0) {
     app.notify('No books in library. Add books first.', 'warning');
@@ -485,15 +530,8 @@ function bindPick(books, year, app) {
   document.querySelectorAll('.add-pick-btn').forEach(btn => {
     btn.addEventListener('click', async () => {
       try {
-        const url = `${DB.url}/rest/v1/yearly_queue?year=eq.${year}&order=position.desc&limit=1`;
-        const res = await fetch(url, { headers: DB.headers() });
-        const rows = await res.json();
-        const maxPos = rows[0]?.position || 0;
         const bookToAdd = books.find(b => b.id === btn.dataset.bookId);
-        await DB.insert('yearly_queue', {
-          book_id: btn.dataset.bookId, year, position: maxPos + 1,
-          current_page: 1, start_page: 1
-        });
+        if (!(await PAGES.addToPlan(bookToAdd, year, app))) return;
         // Don't force status='reading' here — _syncBookStatuses will set the correct status
         // based on the actual schedule after refreshData
         const currentYear = new Date().getFullYear();
@@ -809,4 +847,51 @@ PAGES._promoteMainBookIfNeeded = async (removedQueueId, app) => {
     await DB.update('yearly_queue', nextReading.queueId, { is_main: true });
     app.notify('Main book updated to: ' + nextReading.title, 'success');
   }
+};
+
+
+// Ask for a book's page count (needed to plan it). Resolves true once it is saved.
+PAGES.askPages = (book, app) => new Promise(resolve => {
+  app.showModal(`
+    <div class="modal-title">How many pages?</div>
+    <div style="font-size:0.85rem;color:var(--text2);margin-bottom:1rem;">${esc(book.title)} has no page count, so it cannot be planned yet. Use the number on the last numbered page of your copy.</div>
+    <div class="form-group">
+      <label>Pages</label>
+      <input type="number" id="ask-pages" min="1" max="5000" inputmode="numeric" placeholder="e.g. 320">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="ask-pages-cancel">Cancel</button>
+      <button class="btn btn-primary" id="ask-pages-save">Save</button>
+    </div>
+  `);
+  let done = false;
+  const finish = (v) => { if (done) return; done = true; resolve(v); };
+  document.getElementById('ask-pages-cancel').addEventListener('click', () => { app.closeModal(); finish(false); });
+  document.getElementById('ask-pages-save').addEventListener('click', async () => {
+    const n = parseInt(document.getElementById('ask-pages').value);
+    if (!(n > 0 && n <= 5000)) { app.notify('Enter the number of pages', 'error'); return; }
+    try {
+      await DB.update('books', book.id, { pages: n });
+      book.pages = n;
+      app.closeModal();
+      finish(true);
+    } catch (e) { app.notify('Not saved: ' + e.message, 'error'); }
+  });
+});
+
+// Put a book on a year's plan: never twice, and never without a page count.
+// Resolves true when it was added.
+PAGES.addToPlan = async (book, year, app) => {
+  const res = await fetch(`${DB.url}/rest/v1/yearly_queue?year=eq.${year}&select=book_id,position&order=position.desc`, { headers: DB.headers() });
+  if (!res.ok) throw new Error(await res.text());
+  const rows = await res.json();
+  if (rows.some(r => r.book_id === book.id)) {
+    app.closeModal();
+    app.notify(`Already in the ${year} plan`, 'warning');
+    return false;
+  }
+  if (!book.pages && !(await PAGES.askPages(book, app))) return false;
+  const maxPos = rows[0]?.position || 0;
+  await DB.insert('yearly_queue', { book_id: book.id, year, position: maxPos + 1, current_page: 1, start_page: 1 });
+  return true;
 };

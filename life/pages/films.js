@@ -1,6 +1,7 @@
 // Films Module — Library · Plan · Log
 PAGES.films = async (container, app, initialTab = 'library') => {
   let activeTab = initialTab;
+  app.setSubTab('films', activeTab);
 
   const renderShell = () => {
     container.innerHTML = `
@@ -15,6 +16,7 @@ PAGES.films = async (container, app, initialTab = 'library') => {
       const tab = e.target.dataset.tab;
       if (!tab || tab === activeTab) return;
       activeTab = tab;
+      app.setSubTab('films', tab);
       container.querySelectorAll('.module-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
       loadTab(tab);
     });

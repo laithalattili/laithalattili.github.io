@@ -497,14 +497,8 @@ PAGES.addBookToPlanFromLibrary = async (bookId, app) => {
     document.getElementById('btn-confirm-add-plan')?.addEventListener('click', async () => {
       const year = parseInt(document.getElementById('plan-year-select').value);
       try {
-        const url = `${DB.url}/rest/v1/yearly_queue?year=eq.${year}&order=position.desc&limit=1`;
-        const res = await fetch(url, { headers: DB.headers() });
-        const rows = await res.json();
-        const maxPos = rows[0]?.position || 0;
-        await DB.insert('yearly_queue', { book_id: bookId, year, position: maxPos + 1 });
-        if ((await DB.getBooks()).find(b => b.id === bookId)?.status === 'to-read') {
-          await DB.update('books', bookId, { status: 'reading' });
-        }
+        const book = (await DB.query('books', { filter: { id: bookId } }))[0];
+        if (!book || !(await PAGES.addToPlan(book, year, app))) return;
         app.closeModal();
         app.notify(`Added to ${year} plan ✓`, 'success');
         await app.refreshData();

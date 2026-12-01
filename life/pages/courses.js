@@ -1,6 +1,7 @@
 // Courses Module — Library · Plan · Log
 PAGES.courses = async (container, app, initialTab = 'library') => {
   let activeTab = initialTab;
+  app.setSubTab('courses', activeTab);
 
   const renderShell = () => {
     container.innerHTML = `
@@ -15,6 +16,7 @@ PAGES.courses = async (container, app, initialTab = 'library') => {
       const tab = e.target.dataset.tab;
       if (!tab || tab === activeTab) return;
       activeTab = tab;
+      app.setSubTab('courses', tab);
       container.querySelectorAll('.module-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
       loadTab(tab);
     });
