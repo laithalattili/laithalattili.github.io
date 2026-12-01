@@ -5831,19 +5831,32 @@ async function loadHabitsFor(dateStr){
     // Gym: check if session exists
     const{data:gym}=await supaFrom('omni_gym_sessions').select('id,session_type').eq('date',dateStr).limit(1);
     if(gym?.length)HAB_DATA.gym=gym[0];
-    // Reading: check reading_log for done state
-    // Per-book done state from reading_log
-    for(const bk of HAB_DATA.books){
-      const{data:rl}=await supaFrom('reading_log')
-        .select('id,pages_read').eq('book_id',bk.source_id).eq('date',dateStr)
-        .gt('pages_read',0).limit(1);
-      bk._done=!!(rl&&rl.length);
-      bk._logId=rl?.[0]?.id||null;
+    // Reading: same rule as Life Manager. A plan day is done when the furthest page reached
+    // covers its last page. On today, every open day of this week is listed as its own task.
+    HAB_DATA._date=localDateStr;HAB_DATA.readingBehind=0;
+    const todayStr=_ld(new Date());
+    let stack=[];
+    if(localDateStr===todayStr){
+      const{data:early}=await supaFrom('omni_schedule_feed').select('*').eq('source_app','life')
+        .in('type',['reading','reading-review']).lt('date',todayStr).order('date',{ascending:true});
+      (early||[]).forEach(row=>{
+        let m={};try{m=row.meta?(typeof row.meta==='string'?JSON.parse(row.meta):row.meta):{};}catch(e){}
+        const r={...row,meta:m};if(_bkNew(r))stack.push(r);
+      });
     }
-    // Legacy single-book refs point at first book
+    await _bookProgress(stack.concat(HAB_DATA.books),dateStr);
+    if(stack.length){
+      const ws=await _lmWeekStart(todayStr);
+      const open=[];
+      stack.forEach(r=>{if(r._done)return;if(r.date<ws)HAB_DATA.readingBehind++;else{r._overdue=true;open.push(r);}});
+      HAB_DATA.books=open.concat(HAB_DATA.books);
+    }
+    // Legacy single-book ref: the first task still open (or the first one)
     if(HAB_DATA.books.length){
-      HAB_DATA.bookDone=HAB_DATA.books[0]._done;
-      HAB_DATA.bookLogId=HAB_DATA.books[0]._logId;
+      const first=HAB_DATA.books.find(b=>!b._done)||HAB_DATA.books[0];
+      HAB_DATA.book=first;
+      HAB_DATA.bookDone=HAB_DATA.books.every(b=>b._done);
+      HAB_DATA.bookLogId=first._logId||null;
     }
     // Film: check watch_log (source of truth, syncs across devices)
     if(HAB_DATA.film?.source_id){
@@ -5860,6 +5873,85 @@ async function loadHabitsFor(dateStr){
       HAB_DATA.courseLogId=cl?.[0]?.id||null;
     }
   }catch(e){console.warn('Habits load',e);}
+}
+
+// ── Reading plan shared with Life Manager ─────────────────────────────────────
+// A feed row written by the new Life Manager carries the plan's base page and start date.
+function _bkNew(r){return!!(r&&r.meta&&r.meta.queueId&&('since' in r.meta)&&('base' in r.meta));}
+function _bkIsRev(r){const m=r.meta||{};return!!(m.isReview||m.is_review||r.type==='reading-review');}
+// Furthest page reached for one book (reading or review), from reading_log.
+async function _bookFurthest(r){
+  const m=r.meta,isRev=_bkIsRev(r);
+  let q=supaFrom('reading_log').select('id,date,current_page_after').eq('book_id',r.source_id).eq('is_review',isRev);
+  if(m.since)q=q.gte('date',m.since);
+  const{data,error}=await q;
+  if(error)throw error;
+  let f=+m.base||0;
+  (data||[]).forEach(l=>{const v=+l.current_page_after||0;if(v>f)f=v;});
+  return{furthest:f,logs:data||[]};
+}
+async function _bookProgress(list,dateStr){
+  const cache={};
+  for(const bk of list){
+    if(_bkNew(bk)){
+      const k=bk.source_id+'|'+_bkIsRev(bk);
+      if(!cache[k])cache[k]=await _bookFurthest(bk);
+      bk._furthest=cache[k].furthest;
+      bk._done=cache[k].furthest>=(+bk.meta.toPage||0);
+      const own=cache[k].logs.find(l=>l.date===dateStr);
+      bk._logId=own?own.id:null;
+    }else{
+      // Feed row from an older Life Manager: done = something logged on that date
+      const{data:rl}=await supaFrom('reading_log')
+        .select('id,pages_read').eq('book_id',bk.source_id).eq('date',dateStr)
+        .gt('pages_read',0).limit(1);
+      bk._done=!!(rl&&rl.length);
+      bk._logId=rl?.[0]?.id||null;
+    }
+  }
+}
+// First day of the reading week (Life Manager setting; Monday unless changed there).
+let _lmWsN=null;
+async function _lmWeekStart(todayStr){
+  if(_lmWsN===null){
+    let n=parseInt(localStorage.getItem('omni_lm_week_start'));
+    try{
+      const{data,error}=await supaFrom('app_settings').select('value').eq('key','week_start').limit(1);
+      if(!error){n=data&&data[0]?parseInt(data[0].value):1;_lmWsN=(n>=0&&n<=6)?n:1;localStorage.setItem('omni_lm_week_start',String(_lmWsN));}
+    }catch(e){}
+    if(_lmWsN===null)n=(n>=0&&n<=6)?n:1;else n=_lmWsN;
+    const d=new Date(todayStr+'T12:00:00');d.setDate(d.getDate()-((d.getDay()-n+7)%7));return _ld(d);
+  }
+  const d=new Date(todayStr+'T12:00:00');d.setDate(d.getDate()-((d.getDay()-_lmWsN+7)%7));return _ld(d);
+}
+// Tick one plan day: one reading_log entry on the day it was read, up to that day's last page.
+async function _bookTickNew(bk,logDate){
+  const m=bk.meta,isRev=_bkIsRev(bk),to=+m.toPage||0;
+  const{furthest}=await _bookFurthest(bk);
+  const delta=to-furthest;
+  if(delta<=0)return;
+  const{data:ex,error:e0}=await supaFrom('reading_log').select('id,pages_read,pages_planned')
+    .eq('book_id',bk.source_id).eq('date',logDate).eq('is_review',isRev).limit(1);
+  if(e0)throw e0;
+  const planned=+m.pagesPlanned||delta;
+  if(ex&&ex[0]){
+    const r=await supaFrom('reading_log').update({pages_read:(+ex[0].pages_read||0)+delta,
+      pages_planned:(+ex[0].pages_planned||0)+planned,current_page_after:to}).eq('id',ex[0].id);
+    if(r&&r.error)throw r.error;
+  }else{
+    const r=await supaFrom('reading_log').insert({book_id:bk.source_id,date:logDate,pages_planned:planned,
+      pages_read:delta,is_review:isRev,notes:'',current_page_after:to});
+    if(r&&r.error)throw r.error;
+  }
+}
+// yearly_queue.current_page is always "furthest page + 1" (reading only), in both apps.
+async function _bookPointer(bk){
+  if(_bkIsRev(bk))return;
+  const{furthest}=await _bookFurthest(bk);
+  const total=+bk.meta.totalPages||0;
+  const cp=total?Math.min(total,furthest+1):furthest+1;
+  const r=await supaFrom('yearly_queue').update({current_page:cp}).eq('id',bk.meta.queueId);
+  if(r&&r.error)throw r.error;
 }
 
 // ── Habit log helpers ─────────────────────────────────────────────────────────
@@ -5891,7 +5983,11 @@ function _habPickTime(type,dateStr){
 }
 function closeSheet(id){const el=document.getElementById(id);if(el)el.classList.remove('on');}
 
-function _habDone(type,dateStr){return localStorage.getItem(_habKey(type,dateStr))==='1';}
+function _habDone(type,dateStr){
+  // Reading is never a local flag: it follows the shared log.
+  if(type==='book'&&HAB_DATA&&HAB_DATA._date===dateStr&&HAB_DATA.books&&HAB_DATA.books.length)return!!HAB_DATA.bookDone;
+  return localStorage.getItem(_habKey(type,dateStr))==='1';
+}
 function _habSetDone(type,dateStr,val){localStorage.setItem(_habKey(type,dateStr),val?'1':'0');}
 
 async function _logHabit(type,dateStr,meta={}){
@@ -5908,7 +6004,11 @@ async function _logHabit(type,dateStr,meta={}){
   try{
     if(type==='book'||type==='reading'){
       const feed=HAB_DATA.book;
-      if(feed?.source_id){
+      if(_bkNew(feed)){
+        const t=_ld(new Date());
+        await _bookTickNew(feed,dateStr>t?t:dateStr);
+        await _bookPointer(feed);
+      }else if(feed?.source_id){
         const m=typeof feed.meta==='string'?JSON.parse(feed.meta||'{}'):feed.meta||{};
         const bookId=feed.source_id;
         const fromPage=+(m.fromPage||m.from_page||0);
@@ -6002,12 +6102,18 @@ async function renderHabits(dateStr,dayName){
     <span class="habit-icon" style="color:var(--tx3)">${icn(bIsReview?'repeat':'book',18)}</span>
     <div class="habit-body">
       <div class="habit-name">${bk.title||'Reading'}${bIsReview?` <span style="font-size:11px;font-weight:700;color:var(--acc);background:rgba(184,88,40,.1);padding:1px 5px;border-radius:4px;vertical-align:middle">REVIEW</span>`:''}</div>
-      <div class="habit-sub">${bRange}${bDone?' ✓':''}</div>
+      <div class="habit-sub">${bk._overdue?`<span class="hab-missed" style="color:var(--err,#b83232);font-weight:600">missed ${DS[new Date(bk.date+'T12:00:00').getDay()]}</span> · `:''}${bRange}${bDone?' ✓':''}</div>
     </div>
     <button onclick="_habPickTime('book','${dateStr}')" style="font-size:11px;background:none;border:none;padding:0 4px;color:${_habSlotTime('book',dateStr)?'var(--acc)':'var(--tx4)'}">${icn('pin',13)}</button>
     <div class="habit-tick${bDone?' on':''}" onclick="_toggleBookTick(${bi},'${dateStr}')">${bDone?'✓':''}</div>
   </div>`;
   });
+
+  if(HAB_DATA.readingBehind>0){
+    h+=`<div class="habit-row" id="hab-book-behind"><span class="habit-icon" style="color:var(--tx3)">${icn('book',18)}</span>
+    <div class="habit-body"><div class="habit-name">Reading is behind</div>
+    <div class="habit-sub">${HAB_DATA.readingBehind} planned day${HAB_DATA.readingBehind===1?'':'s'} from before this week. Open Life Manager to re-plan.</div></div></div>`;
+  }
 
   // ── FILM ──────────────────────────────────────────────────────────────────
   const filmDone=HAB_DATA.filmDone; // watch_log source of truth
@@ -6136,6 +6242,26 @@ async function _toggleBookTick(bookIdx,dateStr){
   const dayName=DS[d.getDay()];
   const bk=HAB_DATA.books[bookIdx];
   if(!bk)return;
+  if(_bkNew(bk)){
+    if(bk._busy)return;bk._busy=true;
+    const t=_ld(new Date()),m=bk.meta,isRev=_bkIsRev(bk);
+    try{
+      if(bk._done){
+        // Untick: remove what was logged on this day for these pages. Entries of other days stay.
+        const{data:rows,error}=await supaFrom('reading_log').select('id,current_page_after')
+          .eq('book_id',bk.source_id).eq('is_review',isRev).eq('date',dateStr);
+        if(error)throw error;
+        const hit=(rows||[]).filter(r=>(+r.current_page_after||0)>=(+m.fromPage||0));
+        if(!hit.length){showToast('Logged on another day. Change it in Life Manager.',3400);bk._busy=false;return;}
+        for(const r of hit){const d=await supaFrom('reading_log').delete().eq('id',r.id);if(d&&d.error)throw d.error;}
+      }else{
+        await _bookTickNew(bk,dateStr>t?t:dateStr);
+      }
+      await _bookPointer(bk);
+    }catch(e){showToast('Reading not saved: '+((e&&e.message)||e),3800);}
+    await renderHabits(dateStr,dayName);
+    return;
+  }
   if(bk._done){
     // Untick: delete the specific row by id
     try{
