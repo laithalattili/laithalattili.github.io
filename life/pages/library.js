@@ -383,7 +383,7 @@ PAGES.editBook = async (bookId, app, currentStatus = 'all', currentCategory = 'a
         app.notify('Saved ✓', 'success');
         // Restore filter state
         await app.refreshData();
-        PAGES.library(document.getElementById('main-content'), app, currentStatus, currentCategory);
+        PAGES.library((document.getElementById('module-content') || document.getElementById('main-content')), app, currentStatus, currentCategory);
       } catch(e) { app.notify('Failed: ' + e.message, 'error'); }
     });
 
@@ -461,7 +461,7 @@ PAGES.deleteBook = async (bookId, app) => {
     await DB.delete('books', bookId);
     app.closeModal();
     app.notify('Book deleted', 'success');
-    PAGES.library(document.getElementById('main-content'), app);
+    PAGES.library((document.getElementById('module-content') || document.getElementById('main-content')), app);
   } catch (e) {
     app.notify('Failed to delete: ' + e.message, 'error');
   }
@@ -502,7 +502,7 @@ PAGES.addBookToPlanFromLibrary = async (bookId, app) => {
         app.closeModal();
         app.notify(`Added to ${year} plan ✓`, 'success');
         await app.refreshData();
-        PAGES.library(document.getElementById('main-content'), app);
+        PAGES.library((document.getElementById('module-content') || document.getElementById('main-content')), app);
       } catch(e) { app.notify('Failed: ' + e.message, 'error'); }
     });
   }, 50);

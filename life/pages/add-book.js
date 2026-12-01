@@ -234,6 +234,17 @@ function clearForm() {
 }
 
 async function saveBook(app) {
+  try {
+    await _saveBookInner(app);
+  } catch (e) {
+    // Whatever goes wrong, the button must say so rather than do nothing.
+    app.notify('Failed to save: ' + e.message, 'error');
+    const btn = document.getElementById('btn-save-book');
+    if (btn) { btn.textContent = 'Add to Library'; btn.disabled = false; }
+  }
+}
+
+async function _saveBookInner(app) {
   const title = document.getElementById('b-title').value.trim();
   const author = document.getElementById('b-author').value.trim();
 
@@ -254,7 +265,7 @@ async function saveBook(app) {
     isbn: document.getElementById('b-isbn').value.trim() || null,
     tags,
     status: document.getElementById('b-status').value,
-    source: document.getElementById('b-source').value,
+    source: document.getElementById('b-source')?.value || null,
     owned_physical: document.getElementById('b-owned-physical')?.checked || false,
     owned_digital: document.getElementById('b-owned-digital')?.checked || false,
     notes: document.getElementById('b-notes').value.trim() || null,
@@ -274,6 +285,7 @@ async function saveBook(app) {
     document.getElementById('ol-results').innerHTML = '';
     btn.textContent = 'Add to Library';
     btn.disabled = false;
+    await app.refreshData();
   } catch (e) {
     app.notify('Failed to save: ' + e.message, 'error');
     document.getElementById('btn-save-book').textContent = 'Add to Library';
