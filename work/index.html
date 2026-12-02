@@ -288,6 +288,30 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
 .dot-aor{background:#1971c2}.dot-tutor{background:#f59f00}.dot-duty{background:#7048e8}.dot-deadline{background:#e03131}.dot-holiday{background:#e64980}.dot-special{background:#7048e8}
 .cal-day.special-day{background:#f3f0ff}
+#mp-sheet{position:fixed;inset:0;z-index:10050;background:#f8f9fa;display:flex;flex-direction:column}
+#mp-sheet .mp-top{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#15803d;color:#fff}
+#mp-sheet .mp-top b{flex:1;font-size:15px;line-height:1.2}
+#mp-sheet .mp-top small{display:block;font-size:11px;font-weight:500;opacity:.8}
+#mp-sheet .mp-x{background:rgba(255,255,255,.18);border:none;color:#fff;font-size:13px;font-weight:700;border-radius:8px;padding:7px 12px;cursor:pointer}
+#mp-list{flex:1;overflow:auto;padding:10px 12px 120px}
+.mp-item{background:#fff;border:1px solid #e9ecef;border-radius:10px;padding:8px 10px 6px;margin-bottom:8px}
+.mp-item.unsorted{border-left:3px solid #f59f00}
+.mp-item textarea{width:100%;box-sizing:border-box;border:none;outline:none;resize:none;font-size:15px;line-height:1.35;font-family:inherit;background:transparent;padding:2px 0;min-height:24px;overflow:hidden}
+.mp-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.mp-chip{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:12px;border:1px solid #e9ecef;background:#fff;color:#adb5bd;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mp-chip.on{color:#fff}
+.mp-sep{width:1px;background:#e9ecef;margin:0 3px}
+.mp-del{margin-left:auto;font-size:11px;color:#ced4da;background:none;border:none;cursor:pointer;padding:3px 4px}
+.mp-carry{background:#fff9db;border:1px solid #ffe066;border-radius:10px;padding:8px 10px;margin-bottom:10px}
+.mp-carry-h{font-size:11px;font-weight:800;color:#7d5800;margin-bottom:4px}
+.mp-carry-row{display:flex;align-items:flex-start;gap:8px;font-size:13px;padding:4px 0}
+.mp-carry-row input{margin-top:3px}
+.mp-bar{position:fixed;left:0;right:0;bottom:0;z-index:10051;background:#fff;border-top:1px solid #dee2e6;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+.mp-add{width:100%;padding:12px;border-radius:10px;border:none;background:#15803d;color:#fff;font-size:15px;font-weight:800;cursor:pointer}
+.mp-copyrow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.mp-copyrow button{flex-shrink:0;font-size:11.5px;font-weight:700;padding:7px 10px;border-radius:8px;border:1px solid #dee2e6;background:#fff;cursor:pointer;white-space:nowrap}
+.mp-live-card{margin:8px 0;padding:12px;border-radius:12px;background:#0f2a1a;border:1px solid #1f5130}
+.mp-live-card button{width:100%;padding:12px;border-radius:10px;border:none;background:#15803d;color:#fff;font-size:14px;font-weight:800;cursor:pointer;margin-top:8px}
 .tt-cell.spd-past{opacity:.5}
 .tt-cell.spd-cur{box-shadow:inset 0 0 0 2px #f59f00}
 .spd-banner{border-radius:12px;padding:12px 12px 10px;margin:4px 0 8px;border:1.5px solid}
@@ -2694,7 +2718,7 @@ try{supa.auth.onAuthStateChange(function(ev,sess){
 const SUPA_TABLE='work_app_data';
 
 // Keys that should sync to Supabase (everything important)
-const SYNC_KEYS=['specialDays','ccState','settings','tutors','students','archived','ttCustom','ttDefaults',
+const SYNC_KEYS=['meetingPoints','specialDays','ccState','settings','tutors','students','archived','ttCustom','ttDefaults',
   'slotNotes','calCustomEvents','hawkingStatus','classData','classLeave','pointsLog',
   'boarderRooms','hwkCollapseState','nightDuties','fridayDuties','fridayTermRange',
   'linksData','holidaysData','schoolYear','tutorMeetings','globalDefault',
@@ -24204,6 +24228,176 @@ function _dateForDay(dayName,weekOffset){
   const d=new Date(mon);d.setDate(mon.getDate()+DAYS.indexOf(dayName));
   return d.toLocaleDateString('en-CA');
 }
+// ── Meeting points ───────────────────────────────────────────────────────────
+// Write first, sort later. Each point can get a type (to do / to say / note)
+// and who it is for, whenever there is time. Copy groups by person: action
+// points first, then other points; unsorted points are never dropped.
+// Stored per meeting occurrence (real week), synced: key meetingPoints.
+const MP_TYPES=[['todo','TO DO','#1d4ed8'],['say','TO SAY','#7c3aed'],['note','NOTE','#495057']];
+const MP_WHO=[['me','Me'],['rt','RT & AHSM'],['tutors','Tutors'],['acad','Academics'],['past','Pastoral']];
+const MP_WHO_COL='#15803d';
+function _mpAll(){try{return JSON.parse(localStorage.getItem('meetingPoints')||'{}')||{};}catch(e){return{};}}
+function _mpSaveAll(o){try{localStorage.setItem('meetingPoints',JSON.stringify(o));}catch(e){}}
+let _mpTimer=null,_mpCur=null; // _mpCur = {key,title,date}
+function _mpSaveSoon(){clearTimeout(_mpTimer);_mpTimer=setTimeout(_mpFlush,500);}
+function _mpFlush(){
+  clearTimeout(_mpTimer);_mpTimer=null;if(!_mpCur)return;
+  const all=_mpAll();const m=all[_mpCur.key]||{title:_mpCur.title,date:_mpCur.date,items:[]};
+  m.title=_mpCur.title;m.date=_mpCur.date;m.items=(_mpCur.items||[]).filter(i=>(i.t||'').trim()||i.type||(i.who||[]).length);
+  if(m.items.length)all[_mpCur.key]=m;else delete all[_mpCur.key];
+  _mpSaveAll(all);
+}
+window.addEventListener('pagehide',()=>{if(_mpTimer)_mpFlush();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&_mpTimer)_mpFlush();});
+function _mpKey(offset,idx,day){
+  let wk=offset;try{wk=getWeekMondayFor(offset).toLocaleDateString('en-CA');}catch(e){}
+  return wk+'_'+idx+'_'+day;
+}
+function _mpDate(offset,day){
+  try{const m=getWeekMondayFor(offset);const i=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(day);const d=new Date(m);d.setDate(m.getDate()+(i<0?0:i));return _dateToStr(d);}catch(e){return _todayStr();}
+}
+function _mpId(){return 'mp'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function mpCount(offset,idx,day){const m=_mpAll()[_mpKey(offset,idx,day)];return m?m.items.length:0;}
+// Open action points from earlier meetings with the same name
+function _mpCarry(){
+  if(!_mpCur)return[];
+  const all=_mpAll(),out=[];
+  Object.entries(all).forEach(([k,m])=>{
+    if(k===_mpCur.key||!m||m.title!==_mpCur.title||!(m.date<_mpCur.date))return;
+    (m.items||[]).forEach(i=>{if((i.type==='todo'||i.type==='say')&&!i.done)out.push({k,i,date:m.date});});
+  });
+  return out.sort((a,b)=>a.date<b.date?-1:1);
+}
+function mpCarryDone(k,id,on){
+  const all=_mpAll();const m=all[k];if(!m)return;const i=(m.items||[]).find(x=>x.id===id);if(!i)return;
+  i.done=!!on;_mpSaveAll(all);_mpRender();
+}
+function mpOpen(offset,idx,day,title){
+  if(_mpTimer)_mpFlush();
+  const key=_mpKey(offset,idx,day);
+  const m=_mpAll()[key];
+  _mpCur={key,title:title||'Meeting',date:_mpDate(offset,day),items:m?JSON.parse(JSON.stringify(m.items||[])):[]};
+  if(!_mpCur.items.length)_mpCur.items.push({id:_mpId(),t:'',type:null,who:[]});
+  let el=document.getElementById('mp-sheet');if(el)el.remove();
+  el=document.createElement('div');el.id='mp-sheet';
+  const nice=new Date(_mpCur.date+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  el.innerHTML=`<div class="mp-top"><b>${_esc(_mpCur.title)}<small>Meeting points · ${nice}</small></b><button class="mp-x" onclick="mpClose()">Done</button></div>
+    <div id="mp-list"></div>
+    <div class="mp-bar"><div class="mp-copyrow" id="mp-copyrow"></div><button class="mp-add" onclick="mpNew()">＋ New point</button></div>`;
+  document.body.appendChild(el);
+  _mpRender();
+  const last=_mpCur.items[_mpCur.items.length-1];
+  if(last&&!last.t)setTimeout(()=>_mpFocus(last.id),60);
+}
+function mpClose(){
+  _mpFlush();_mpCur=null;document.getElementById('mp-sheet')?.remove();
+  try{renderTimetable();}catch(e){}try{_amLastCtxKey='';amRender();}catch(e){}
+}
+function _mpFocus(id){const ta=document.querySelector('#mp-list textarea[data-id="'+id+'"]');if(ta){ta.focus();try{ta.setSelectionRange(ta.value.length,ta.value.length);}catch(e){}ta.scrollIntoView({block:'center'});}}
+function _mpGrow(ta){ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';}
+function _mpItemHtml(i){
+  const sorted=!!i.type||(i.who||[]).length;
+  const types=MP_TYPES.map(([v,l,c])=>{const on=i.type===v;return `<button class="mp-chip${on?' on':''}" style="${on?'background:'+c+';border-color:'+c:''}" onclick="mpSetType('${i.id}','${v}')">${l}</button>`;}).join('');
+  const who=MP_WHO.map(([v,l])=>{const on=(i.who||[]).includes(v);return `<button class="mp-chip${on?' on':''}" style="${on?'background:'+MP_WHO_COL+';border-color:'+MP_WHO_COL:''}" onclick="mpToggleWho('${i.id}','${v}')">${l}</button>`;}).join('');
+  return `<div class="mp-item${sorted?'':' unsorted'}" data-id="${i.id}">
+    <textarea rows="1" data-id="${i.id}" placeholder="Type a point…" oninput="mpText(this)" onkeydown="mpKey(event,this)">${_esc(i.t||'')}</textarea>
+    <div class="mp-chips">${types}<span class="mp-sep"></span>${who}<button class="mp-del" onclick="mpDel('${i.id}')" title="Delete point">✕</button></div>
+  </div>`;
+}
+function _mpRender(){
+  const list=document.getElementById('mp-list');if(!list||!_mpCur)return;
+  const carry=_mpCarry();
+  list.innerHTML=(carry.length?`<div class="mp-carry"><div class="mp-carry-h">OPEN FROM LAST TIME (${carry.length})</div>${carry.map(c=>`<label class="mp-carry-row"><input type="checkbox" onchange="mpCarryDone('${c.k}','${c.i.id}',this.checked)"><span><b style="font-size:10px">${c.i.type==='todo'?'TO DO':'TO SAY'}</b> ${_esc(c.i.t)}</span></label>`).join('')}</div>`:'')
+    +_mpCur.items.map(_mpItemHtml).join('');
+  list.querySelectorAll('textarea').forEach(_mpGrow);
+  _mpCopyRow();
+}
+function _mpCopyRow(){
+  const row=document.getElementById('mp-copyrow');if(!row||!_mpCur)return;
+  const its=_mpCur.items.filter(i=>(i.t||'').trim());
+  const whoUsed=MP_WHO.filter(([v])=>its.some(i=>(i.who||[]).includes(v)));
+  const myTodos=its.filter(i=>i.type==='todo'&&(i.who||[]).includes('me')&&!i.toTask).length;
+  row.innerHTML=its.length?`<button onclick="mpCopy()">📋 Copy all</button>`
+    +whoUsed.map(([v,l])=>`<button onclick="mpCopy('${v}')">📋 ${l}</button>`).join('')
+    +(whoUsed.some(([v])=>v==='tutors')?`<button onclick="mpEmailTutors()">✉ Email tutors</button>`:'')
+    +(myTodos?`<button onclick="mpToTasks()">✓ My ${myTodos} to-do${myTodos>1?'s':''} → tasks</button>`:''):'<span style="font-size:11px;color:#adb5bd;padding:6px 2px">Copy buttons appear once you have points.</span>';
+}
+function _mpItem(id){return _mpCur&&_mpCur.items.find(i=>i.id===id);}
+function mpText(ta){const i=_mpItem(ta.dataset.id);if(!i)return;i.t=ta.value;_mpGrow(ta);_mpSaveSoon();_mpCopyRow();}
+function _mpTouch(){try{return matchMedia('(pointer:coarse)').matches;}catch(e){return false;}}
+function mpKey(e,ta){
+  // Laptop: Enter = new point, Shift+Enter = new line. Phone: Enter = new line (use the button).
+  if(e.key==='Enter'&&!e.shiftKey&&!_mpTouch()){e.preventDefault();mpNew(ta.dataset.id);}
+  if(e.key==='Backspace'&&!ta.value&&_mpCur.items.length>1){e.preventDefault();const idx=_mpCur.items.findIndex(i=>i.id===ta.dataset.id);mpDel(ta.dataset.id);const prev=_mpCur.items[Math.max(0,idx-1)];if(prev)setTimeout(()=>_mpFocus(prev.id),20);}
+}
+function mpNew(afterId){
+  if(!_mpCur)return;
+  // reuse an empty last point instead of stacking blanks
+  const lastEmpty=!afterId&&_mpCur.items.length&&!(_mpCur.items[_mpCur.items.length-1].t||'').trim()?_mpCur.items[_mpCur.items.length-1]:null;
+  if(lastEmpty){_mpFocus(lastEmpty.id);return;}
+  const n={id:_mpId(),t:'',type:null,who:[]};
+  const at=afterId?_mpCur.items.findIndex(i=>i.id===afterId):-1;
+  if(at>=0)_mpCur.items.splice(at+1,0,n);else _mpCur.items.push(n);
+  _mpRender();_mpFocus(n.id);
+}
+function mpDel(id){if(!_mpCur)return;_mpCur.items=_mpCur.items.filter(i=>i.id!==id);if(!_mpCur.items.length)_mpCur.items.push({id:_mpId(),t:'',type:null,who:[]});_mpSaveSoon();_mpRender();}
+function _mpRepaint(id){
+  const i=_mpItem(id);const box=document.querySelector('#mp-list .mp-item[data-id="'+id+'"]');if(!i||!box)return;
+  const tmp=document.createElement('div');tmp.innerHTML=_mpItemHtml(i);
+  box.querySelector('.mp-chips').replaceWith(tmp.querySelector('.mp-chips'));
+  box.classList.toggle('unsorted',!(i.type||(i.who||[]).length));
+  _mpCopyRow();
+}
+function mpSetType(id,v){const i=_mpItem(id);if(!i)return;i.type=i.type===v?null:v;_mpSaveSoon();_mpRepaint(id);}
+function mpToggleWho(id,v){const i=_mpItem(id);if(!i)return;i.who=i.who||[];const k=i.who.indexOf(v);if(k<0)i.who.push(v);else i.who.splice(k,1);_mpSaveSoon();_mpRepaint(id);}
+// Text for copying: by person, action points first, then other points; unsorted at the end
+function _mpText(only){
+  const its=(_mpCur?_mpCur.items:[]).filter(i=>(i.t||'').trim());
+  const nice=new Date(_mpCur.date+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  const line=i=>'• '+(i.type==='todo'?'To do: ':i.type==='say'?'To say: ':'')+i.t.trim().replace(/\n/g,'\n  ');
+  const sec=(name,list)=>{
+    const act=list.filter(i=>i.type==='todo'||i.type==='say'),oth=list.filter(i=>!(i.type==='todo'||i.type==='say'));
+    let s=name.toUpperCase()+'\n';
+    if(act.length)s+='Action points\n'+act.map(line).join('\n')+'\n';
+    if(oth.length)s+=(act.length?'Other points\n':'')+oth.map(line).join('\n')+'\n';
+    return s;
+  };
+  let out=_mpCur.title+' — '+nice+'\n\n';
+  if(only){const w=MP_WHO.find(x=>x[0]===only);out+=sec(w?w[1]:only,its.filter(i=>(i.who||[]).includes(only)));return out.trim();}
+  MP_WHO.forEach(([v,l])=>{const l2=its.filter(i=>(i.who||[]).includes(v));if(l2.length)out+=sec(l,l2)+'\n';});
+  const un=its.filter(i=>!(i.who||[]).length);
+  if(un.length)out+=sec('Not assigned to anyone',un);
+  return out.trim();
+}
+function _mpClip(txt){
+  const done=()=>{try{showToastMsg('📋 Copied','#15803d');}catch(e){}};
+  try{if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(done,()=>fb());return;}}catch(e){}
+  fb();
+  function fb(){const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;top:-1000px';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){}ta.remove();}
+}
+function mpCopy(only){_mpFlush();_mpClip(_mpText(only));}
+function mpEmailTutors(){
+  _mpFlush();
+  const to=(TUTORS||[]).map(t=>t.email).filter(Boolean).join(',');
+  const body=_mpText('tutors');
+  location.href='mailto:'+encodeURIComponent(to).replace(/%2C/g,',')+'?subject='+encodeURIComponent(_mpCur.title+' — points for tutors')+'&body='+encodeURIComponent(body);
+}
+function mpToTasks(){
+  if(!_mpCur)return;
+  const cats=S.planCategories||[];const cat=(cats[0]||{}).id||null;
+  const dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];let n=0;
+  _mpCur.items.forEach(i=>{
+    if(i.type!=='todo'||!(i.who||[]).includes('me')||i.toTask||!(i.t||'').trim())return;
+    S.planData=S.planData||[];
+    S.planData.push({id:'mpt'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:i.t.trim().split('\n')[0],cat,scope:'day',date:_todayStr(),day:dn[new Date().getDay()],src:'meeting'});
+    i.toTask=true;n++;
+  });
+  if(!n)return;
+  try{_savePlanNow();}catch(e){try{saveSettings();}catch(_){}}
+  _mpSaveSoon();_mpCopyRow();
+  try{showToastMsg('✓ '+n+' added to today\'s tasks','#15803d');}catch(e){}
+}
+function _mpIsMeeting(cell){const c=cell&&(cell.cat||cell.tp);return c==='meeting';}
 // ── Special days ─────────────────────────────────────────────────────────────
 // A date whose normal timetable is paused and replaced by free-time blocks
 // (parents' day, sports day...). Stored in its own synced key, NOT in holidays:
@@ -25661,7 +25855,7 @@ function renderTodayView(){
            style="background:${bg};padding:.6rem .85rem;${curGlow}cursor:pointer">
         <div style="display:flex;align-items:center;gap:10px;width:100%">
           <div style="display:flex;align-items:center;flex-wrap:wrap;gap:2px;min-width:68px;flex-shrink:0">${timeDisplay}${endDisplay}</div>
-          <div style="font-size:13px;font-weight:600;color:${tx};flex:1">${_catPillHtml(_cellCat)}${cell.l||''}${(()=>{
+          <div style="font-size:13px;font-weight:600;color:${tx};flex:1">${_catPillHtml(_cellCat)}${cell.l||''}${_mpIsMeeting(cell)?(()=>{const n=mpCount(offset,idx,dayName);return `<span role="button" data-t="${_esc(cell.l||'Meeting').replace(/"/g,'&quot;')}" onclick="event.stopPropagation();mpOpen(${offset},${idx},'${dayName}',this.dataset.t)" style="margin-left:8px;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.92);color:#15803d;cursor:pointer;white-space:nowrap">📝 ${n?n+' point'+(n>1?'s':''):'Points'}</span>`;})():''}${(()=>{
             // Make register / activity flags VISIBLE so a stray one can't hide
             const f=[];
             if(cell.boarding_register)f.push(['🛏','Boarding register','#7c3aed']);
@@ -38968,6 +39162,13 @@ function _amNextHtml(next){
 
 function _amCommitHtml(ctx,nowStr,offset,slotIdx,dayName){
   const{rem,pct,st,et}=ctx;
+  if(ctx.tp==='meeting'){
+    const n=mpCount(offset,slotIdx,dayName);
+    return`${_amTimeRow(nowStr,rem,et)}${_amProgBar(pct,st,et)}
+    <div class="mp-live-card"><div style="font-size:12px;color:#9ca3af">${n?n+' point'+(n>1?'s':'')+' so far':'No points yet'}</div>
+      <button onclick="mpOpen(${offset},${slotIdx},'${dayName}',this.dataset.t)" data-t="${_esc(ctx.label||'Meeting').replace(/"/g,'&quot;')}">📝 Meeting points</button></div>
+    ${_amNextHtml(amGetNext())}`;
+  }
   const planned=snGetPlanned(offset,slotIdx,dayName,ctx.label);
   const live=snGetLive(offset,slotIdx,dayName);
   const state=_getCheckState(offset,slotIdx,dayName);
@@ -39236,7 +39437,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v267';
+const APP_BUILD='v268';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
