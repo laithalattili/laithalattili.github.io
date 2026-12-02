@@ -32988,7 +32988,15 @@ function saveSlotOutlines(){
   try{localStorage.setItem('slotOutlines',JSON.stringify(_slotOutlines));}catch(e){}
   S.slotOutlines=_slotOutlines;saveSettings();
 }
-function _instanceKey(week,idx,day){return`instance_${week}_${idx}_${day}`;}
+// A slot occurrence is keyed by the REAL week (its Monday's date). It used to
+// be keyed by "weeks from now" (0 = this week), so a one-off note or a tick
+// made on some Wednesday came back every Wednesday forever. Old keys are left
+// in the data untouched (nothing deleted) but are no longer shown.
+function _instanceKey(week,idx,day){
+  let wk=week;
+  try{if(typeof week==='number'&&Math.abs(week)<1000)wk=getWeekMondayFor(week).toLocaleDateString('en-CA');}catch(e){}
+  return`instance_${wk}_${idx}_${day}`;
+}
 function _templateKey(label){return`template_${label}`;}
 
 function snGetInstance(week,idx,day){
@@ -39009,7 +39017,7 @@ function amToggleCheck(id,isLive,wasDone){
   const live=snGetLive(ctx.offset,ctx.slotIdx,ctx.dayName);
   const allBullets=[...planned,...live];
   _setCheck(ctx.offset,ctx.slotIdx,ctx.dayName,id,!wasDone,allBullets);
-  amRender();
+  _amLastCtxKey='';amRender(); // force a redraw — without it the tick was saved but never shown
 }
 
 function amDeleteLiveItem(id,e){
@@ -39202,7 +39210,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v265';
+const APP_BUILD='v266';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
