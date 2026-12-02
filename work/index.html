@@ -288,6 +288,27 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
 .dot-aor{background:#1971c2}.dot-tutor{background:#f59f00}.dot-duty{background:#7048e8}.dot-deadline{background:#e03131}.dot-holiday{background:#e64980}.dot-special{background:#7048e8}
 .cal-day.special-day{background:#f3f0ff}
+.td-card{margin:10px 0;padding:10px 12px;border-radius:12px;background:#111827;border:1px solid #273244}
+.td-card-h{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.05em;color:#9ca3af;margin-bottom:6px}
+.td-card-h button{margin-left:auto;font-size:11px;font-weight:700;padding:4px 9px;border-radius:7px;border:1px solid #374151;background:#1f2937;color:#d1d5db;cursor:pointer}
+.td-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #1f2937}
+.td-row:first-of-type{border-top:none}
+.td-num{width:20px;height:20px;border-radius:50%;background:#374151;color:#e5e7eb;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.td-who{flex:1;min-width:0;font-size:14px;color:#f3f4f6;line-height:1.25}
+.td-who small{display:block;font-size:11px;color:#9ca3af}
+.td-who.off{color:#6b7280;text-decoration:line-through}
+.td-chips{display:flex;gap:4px;flex-shrink:0}
+.td-chip{font-size:10.5px;font-weight:800;padding:5px 7px;border-radius:7px;border:1px solid #374151;background:transparent;color:#9ca3af;cursor:pointer}
+.td-chip.on.late{background:#d97706;border-color:#d97706;color:#fff}
+.td-chip.on.exc{background:#2563eb;border-color:#2563eb;color:#fff}
+.td-chip.on.off{background:#dc2626;border-color:#dc2626;color:#fff}
+.td-chip.on.floor{background:#16a34a;border-color:#16a34a;color:#fff}
+.td-chip.on.nofloor{background:#4b5563;border-color:#4b5563;color:#fff}
+#td-sheet .td-chip{border-color:#dee2e6;color:#868e96}
+#td-sheet .td-row{border-top:1px solid #f1f3f5}
+#td-sheet .td-who{color:#212529}
+#td-sheet .td-who.off{color:#adb5bd}
+.td-in{font-size:13px;padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;background:#fff;min-width:0}
 #mp-sheet{position:fixed;inset:0;z-index:10050;background:#f8f9fa;display:flex;flex-direction:column}
 #mp-sheet .mp-top{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#15803d;color:#fff}
 #mp-sheet .mp-top b{flex:1;font-size:15px;line-height:1.2}
@@ -2718,7 +2739,7 @@ try{supa.auth.onAuthStateChange(function(ev,sess){
 const SUPA_TABLE='work_app_data';
 
 // Keys that should sync to Supabase (everything important)
-const SYNC_KEYS=['meetingPoints','specialDays','ccState','settings','tutors','students','archived','ttCustom','ttDefaults',
+const SYNC_KEYS=['dutyPosts','tutorAttendance','freeTimePlan','meetingPoints','specialDays','ccState','settings','tutors','students','archived','ttCustom','ttDefaults',
   'slotNotes','calCustomEvents','hawkingStatus','classData','classLeave','pointsLog',
   'boarderRooms','hwkCollapseState','nightDuties','fridayDuties','fridayTermRange',
   'linksData','holidaysData','schoolYear','tutorMeetings','globalDefault',
@@ -24228,6 +24249,188 @@ function _dateForDay(dayName,weekOffset){
   const d=new Date(mon);d.setDate(mon.getDate()+DAYS.indexOf(dayName));
   return d.toLocaleDateString('en-CA');
 }
+// ── Tutors: break-duty posts, attendance, free time ─────────────────────────
+// Tutors are assumed present. Marks are exceptions only:
+//   Late / Excused  → this duty only
+//   Absent today    → the whole day, every duty (break, assembly, night, free time)
+// Synced keys: dutyPosts {'idx_day':{posts:[{id,loc,tutor}],ov:{date:{postId:tutor}}}}
+//              tutorAttendance {date:{off:{tutor:true},m:{'slot|tutor':'late'|'exc'}}}
+//              freeTimePlan {date:{tutor:{floor:true|false,loc:''}}}
+function _tdGet(k){try{return JSON.parse(localStorage.getItem(k)||'{}')||{};}catch(e){return{};}}
+function _tdPut(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function tutorOffToday(name,date){const a=_tdGet('tutorAttendance')[date||_todayStr()];return !!(a&&a.off&&a.off[name]);}
+function _tdPostsFor(idx,day,date){
+  const d=_tdGet('dutyPosts')[idx+'_'+day];if(!d||!d.posts)return[];
+  const ov=(d.ov&&d.ov[date])||{};
+  return d.posts.map(p=>({...p,usual:p.tutor,tutor:ov[p.id]!==undefined?ov[p.id]:p.tutor,covered:ov[p.id]!==undefined}));
+}
+function _tdMarkOf(date,slot,name){const a=_tdGet('tutorAttendance')[date];return (a&&a.m&&a.m[slot+'|'+name])||'';}
+function tdMark(date,slot,name,v){
+  const all=_tdGet('tutorAttendance');const a=all[date]=all[date]||{off:{},m:{}};a.off=a.off||{};a.m=a.m||{};
+  if(v==='off'){if(a.off[name])delete a.off[name];else a.off[name]=true;}
+  else{const k=slot+'|'+name;if(a.m[k]===v)delete a.m[k];else a.m[k]=v;}
+  _tdPut('tutorAttendance',all);_tdRepaint();
+}
+function _tdChips(date,slot,name){
+  const off=tutorOffToday(name,date),m=_tdMarkOf(date,slot,name);
+  const n=_esc(name).replace(/"/g,'&quot;');
+  const c=(v,l,cls,on)=>`<button class="td-chip ${cls}${on?' on':''}" data-n="${n}" onclick="event.stopPropagation();tdMark('${date}','${slot}',this.dataset.n,'${v}')">${l}</button>`;
+  return `<div class="td-chips">${off?'':c('late','Late','late',m==='late')+c('exc','Excused','exc',m==='exc')}${c('off',off?'Absent today':'Absent','off',off)}</div>`;
+}
+// repaint every tutor card on screen without rebuilding the page
+let _tdCards={};
+function _tdRepaint(){Object.entries(_tdCards).forEach(([id,fn])=>{const el=document.getElementById(id);if(!el){delete _tdCards[id];return;}try{el.outerHTML=fn();}catch(e){}});}
+function _tdCard(id,fn){_tdCards[id]=fn;return fn();}
+// Break duty: your route, in your order
+function _tdRouteHtml(idx,day,date,label){
+  const posts=_tdPostsFor(idx,day,date);
+  const slot='s'+idx;
+  return `<div class="td-card" id="td-route-${idx}"><div class="td-card-h">YOUR ROUTE · ${posts.length} POST${posts.length===1?'':'S'}<button data-t="${_esc(label||'').replace(/"/g,'&quot;')}" onclick="tdPostsOpen(${idx},'${day}',this.dataset.t)">✎ Posts</button></div>
+    ${posts.length?posts.map((p,i)=>{const off=p.tutor&&tutorOffToday(p.tutor,date);
+      return `<div class="td-row"><span class="td-num">${i+1}</span>
+        <div class="td-who${off?' off':''}" onclick="tdCoverPick(${idx},'${day}','${date}','${p.id}')" style="cursor:pointer"><small>${_esc(p.loc||'Post '+(i+1))}${p.covered?' · cover':''}</small>${_esc(p.tutor||'— nobody —')}${off?' <span style="color:#f87171;text-decoration:none;font-size:11px">needs cover</span>':''}</div>
+        ${p.tutor?_tdChips(date,slot,p.tutor):''}</div>`;}).join('')
+      :'<div style="font-size:12px;color:#6b7280;padding:4px 0">No posts yet — tap ✎ Posts to set locations and tutors.</div>'}
+  </div>`;
+}
+// Assembly / house activity: a simple list, everyone assumed present
+function _tdListHtml(id,title,names,date,slot){
+  return `<div class="td-card" id="${id}"><div class="td-card-h">${title}</div>${names.length?names.map(n=>{const off=tutorOffToday(n,date);
+    return `<div class="td-row"><div class="td-who${off?' off':''}">${_esc(n)}</div>${_tdChips(date,slot,n)}</div>`;}).join(''):'<div style="font-size:12px;color:#6b7280">Nobody on the rota for today.</div>'}</div>`;
+}
+// Night free time: on the floor or not
+function _ftHtml(date){
+  const names=dutyPrepFor(date);const plan=_tdGet('freeTimePlan')[date]||{};
+  return `<div class="td-card" id="td-ft"><div class="td-card-h">🌙 FREE TIME · 20:30–21:30<button onclick="ftOpen()">✎ Week plan</button></div>${names.length?names.map(n=>{const f=plan[n]||{},off=tutorOffToday(n,date);
+    const st=off?'<span style="color:#f87171">absent today</span>':f.floor===true?'<b style="color:#4ade80">On the floor</b>':f.floor===false?'<span style="color:#9ca3af">Not on the floor</span>':'<span style="color:#6b7280">not set</span>';
+    return `<div class="td-row"><div class="td-who${off?' off':''}">${_esc(n)}<small>${st}${f.loc?' · '+_esc(f.loc):''}</small></div>${_tdChips(date,'ft',n)}</div>`;}).join(''):'<div style="font-size:12px;color:#6b7280">No tutor on night duty today.</div>'}</div>`;
+}
+// What live mode adds under the current event
+function _tdAppend(body,ctx,cell,offset,idx,day){
+  if(offset!==0)return;
+  const date=_todayStr(),c=(cell&&cell.cat)||ctx.tp;
+  let h='';
+  if(c==='gduty')h=_tdCard('td-route-'+idx,()=>_tdRouteHtml(idx,day,date,ctx.label));
+  else if(c==='assembly')h=_tdCard('td-asm-'+idx,()=>_tdListHtml('td-asm-'+idx,'TUTORS · EVERYONE ASSUMED PRESENT',(TUTORS||[]).map(t=>t.name),date,'s'+idx));
+  else if(c==='hact')h=_tdCard('td-hact-'+idx,()=>_tdListHtml('td-hact-'+idx,'TUTORS ON HOUSE ACTIVITY',(typeof FRIDAY_DUTIES!=='undefined'&&FRIDAY_DUTIES[date])||[],date,'s'+idx));
+  if(c==='duty'&&t2m(ctx.st||'00:00')>=17*60)h+=_tdCard('td-ft',()=>_ftHtml(date));
+  if(h){const w=document.createElement('div');w.innerHTML=h;body.appendChild(w);}
+}
+// Day view: the small extras under an event
+function _tdDayBits(cell,idx,day,date){
+  const c=cell&&(cell.cat||cell.tp);
+  if(c==='gduty'){const n=_tdPostsFor(idx,day,date).length;
+    return `<span role="button" data-t="${_esc(cell.l||'').replace(/"/g,'&quot;')}" onclick="event.stopPropagation();tdPostsOpen(${idx},'${day}',this.dataset.t)" style="margin-left:8px;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.92);color:#475569;cursor:pointer;white-space:nowrap">👥 ${n?n+' post'+(n>1?'s':''):'Posts'}</span>`;}
+  if(c==='duty'){
+    const ft=_tdGet('freeTimePlan')[date];const names=dutyPrepFor(date);
+    if(!names.length||!ft)return '';
+    const bits=names.map(n=>{const f=ft[n]||{};return _esc(n.split(' ')[0])+(tutorOffToday(n,date)?' ✕':f.floor===true?' · floor':f.floor===false?' · off floor':' · ?');});
+    return `<div style="font-size:10.5px;font-weight:600;opacity:.85;margin-top:2px">🌙 ${bits.join(' · ')}</div>`;
+  }
+  return '';
+}
+// ── Posts editor (set once; repeats every week) ──
+let _tdEd=null;
+function tdPostsOpen(idx,day,label){
+  const d=_tdGet('dutyPosts')[idx+'_'+day]||{posts:[]};
+  _tdEd={idx,day,label,posts:JSON.parse(JSON.stringify(d.posts||[]))};
+  if(!_tdEd.posts.length)_tdEd.posts.push({id:'pp'+Date.now().toString(36),loc:'',tutor:''});
+  _tdSheet();
+}
+function _tdSheet(){
+  document.getElementById('td-sheet')?.remove();
+  const ov=document.createElement('div');ov.id='td-sheet';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10060;display:flex;align-items:flex-end;justify-content:center';
+  ov.onclick=e=>{if(e.target===ov)ov.remove();};
+  const opts=n=>'<option value="">— nobody —</option>'+(TUTORS||[]).map(t=>`<option${t.name===n?' selected':''}>${_esc(t.name)}</option>`).join('');
+  ov.innerHTML=`<div style="background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:520px;padding:16px;box-sizing:border-box;max-height:88vh;overflow:auto">
+    <div style="font-size:15px;font-weight:800">Duty posts · ${_esc(_tdEd.label||'')}</div>
+    <div style="font-size:11px;color:#868e96;margin:2px 0 10px">${_tdEd.day} · in the order you walk them. Repeats every week; change a single date from live mode.</div>
+    ${_tdEd.posts.map((p,i)=>`<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
+      <div style="display:flex;flex-direction:column;gap:2px"><button onclick="tdPostMove(${i},-1)" style="border:1px solid #dee2e6;background:#fff;border-radius:6px;font-size:10px;padding:2px 6px;cursor:pointer"${i?'':' disabled'}>▲</button><button onclick="tdPostMove(${i},1)" style="border:1px solid #dee2e6;background:#fff;border-radius:6px;font-size:10px;padding:2px 6px;cursor:pointer"${i<_tdEd.posts.length-1?'':' disabled'}>▼</button></div>
+      <input class="td-in" style="flex:1" placeholder="Location" value="${_esc(p.loc||'')}" oninput="_tdEd.posts[${i}].loc=this.value">
+      <select class="td-in" style="flex:1" onchange="_tdEd.posts[${i}].tutor=this.value">${opts(p.tutor)}</select>
+      <button onclick="tdPostDel(${i})" style="border:none;background:none;color:#adb5bd;font-size:14px;cursor:pointer">✕</button></div>`).join('')}
+    <button onclick="tdPostAdd()" style="width:100%;padding:9px;border:1.5px dashed #ced4da;border-radius:9px;background:#fff;font-weight:700;cursor:pointer;margin-top:4px">＋ Add post</button>
+    <button onclick="tdPostsSave()" style="width:100%;padding:12px;border:none;border-radius:9px;background:#212529;color:#fff;font-weight:800;font-size:14px;cursor:pointer;margin-top:10px">Save</button>
+  </div>`;
+  document.body.appendChild(ov);
+}
+function tdPostMove(i,d){const a=_tdEd.posts,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];_tdSheet();}
+function tdPostAdd(){_tdEd.posts.push({id:'pp'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),loc:'',tutor:''});_tdSheet();}
+function tdPostDel(i){_tdEd.posts.splice(i,1);_tdSheet();}
+function tdPostsSave(){
+  const all=_tdGet('dutyPosts');const k=_tdEd.idx+'_'+_tdEd.day;const cur=all[k]||{};
+  cur.posts=_tdEd.posts.filter(p=>(p.loc||'').trim()||p.tutor);all[k]=cur;_tdPut('dutyPosts',all);
+  document.getElementById('td-sheet')?.remove();_tdRepaint();try{renderTimetable();}catch(e){}try{_amLastCtxKey='';amRender();}catch(e){}
+}
+// Change who stands at one post for one date only
+function tdCoverPick(idx,day,date,postId){
+  const p=_tdPostsFor(idx,day,date).find(x=>x.id===postId);if(!p)return;
+  document.getElementById('td-sheet')?.remove();
+  const ov=document.createElement('div');ov.id='td-sheet';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10060;display:flex;align-items:flex-end;justify-content:center';
+  ov.onclick=e=>{if(e.target===ov)ov.remove();};
+  ov.innerHTML=`<div style="background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:520px;padding:16px;box-sizing:border-box;max-height:80vh;overflow:auto">
+    <div style="font-size:15px;font-weight:800">${_esc(p.loc||'Post')} · today only</div>
+    <div style="font-size:11px;color:#868e96;margin:2px 0 10px">Usually ${_esc(p.usual||'nobody')}. The weekly setup is not changed.</div>
+    ${p.covered?`<button data-t="" onclick="tdCoverSet(${idx},'${day}','${date}','${postId}',null)" style="width:100%;text-align:left;padding:11px;border:1px solid #dee2e6;border-radius:9px;background:#f8f9fa;margin-bottom:6px;cursor:pointer;font-weight:700">↺ Back to ${_esc(p.usual||'nobody')}</button>`:''}
+    ${(TUTORS||[]).map(t=>`<button data-t="${_esc(t.name).replace(/"/g,'&quot;')}" onclick="tdCoverSet(${idx},'${day}','${date}','${postId}',this.dataset.t)" style="width:100%;text-align:left;padding:11px;border:1px solid ${t.name===p.tutor?'#212529':'#dee2e6'};border-radius:9px;background:#fff;margin-bottom:6px;cursor:pointer">${_esc(t.name)}${tutorOffToday(t.name,date)?' <span style="color:#dc2626;font-size:11px">absent today</span>':''}</button>`).join('')}
+  </div>`;
+  document.body.appendChild(ov);
+}
+function tdCoverSet(idx,day,date,postId,name){
+  const all=_tdGet('dutyPosts');const d=all[idx+'_'+day];if(!d)return;
+  d.ov=d.ov||{};d.ov[date]=d.ov[date]||{};
+  if(name===null)delete d.ov[date][postId];else d.ov[date][postId]=name;
+  if(!Object.keys(d.ov[date]).length)delete d.ov[date];
+  _tdPut('dutyPosts',all);document.getElementById('td-sheet')?.remove();_tdRepaint();
+}
+// ── Free-time week plan: on the floor or not ──
+let _ftWeek=0;
+function ftOpen(w){if(w!==undefined)_ftWeek=w;else _ftWeek=0;_ftSheet();}
+function _ftSheet(){
+  document.getElementById('td-sheet')?.remove();
+  const mon=_mondayOf(new Date(_todayStr()+'T00:00:00'));mon.setDate(mon.getDate()+7*_ftWeek);
+  const plan=_tdGet('freeTimePlan');
+  const days=[0,1,2,3,4].map(i=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return _dateToStr(d);});
+  const ov=document.createElement('div');ov.id='td-sheet';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10060;display:flex;align-items:flex-end;justify-content:center';
+  ov.onclick=e=>{if(e.target===ov)ov.remove();};
+  const fmt=ds=>new Date(ds+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  ov.innerHTML=`<div style="background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:520px;padding:16px;box-sizing:border-box;max-height:90vh;overflow:auto">
+    <div style="display:flex;align-items:center;gap:6px"><div style="flex:1;font-size:15px;font-weight:800">🌙 Free time · ${_ftWeek===0?'this week':_ftWeek===1?'next week':'week of '+fmt(days[0])}</div>
+      <button onclick="_ftWeek--;_ftSheet()" style="border:1px solid #dee2e6;background:#fff;border-radius:8px;padding:5px 10px;cursor:pointer">‹</button>
+      <button onclick="_ftWeek++;_ftSheet()" style="border:1px solid #dee2e6;background:#fff;border-radius:8px;padding:5px 10px;cursor:pointer">›</button></div>
+    <div style="font-size:11px;color:#868e96;margin:2px 0 8px">For each night: is the tutor on the house floor? Location is optional.</div>
+    <button id="ft-copy" onclick="ftCopyLast()" style="width:100%;padding:9px;border:1px solid #dee2e6;border-radius:9px;background:#f8f9fa;font-weight:700;cursor:pointer;margin-bottom:8px">↻ Same as last week</button>
+    ${days.map(ds=>{const names=dutyPrepFor(ds);const hol=typeof HOL_DATES!=='undefined'&&HOL_DATES.has(ds);
+      return `<div style="margin-top:10px"><div style="font-size:11px;font-weight:800;color:#495057;margin-bottom:2px">${fmt(ds)}</div>${hol?'<div style="font-size:11px;color:#adb5bd">Day off</div>':!names.length?'<div style="font-size:11px;color:#adb5bd">No night duty</div>':names.map(n=>{const f=(plan[ds]||{})[n]||{},off=tutorOffToday(n,ds);const nn=_esc(n).replace(/"/g,'&quot;');
+        return `<div class="td-row" data-ds="${ds}" data-n="${nn}"><div class="td-who${off?' off':''}" style="font-size:13px">${_esc(n)}</div>
+          <input class="td-in" style="width:96px" placeholder="location" value="${_esc(f.loc||'')}" data-ds="${ds}" data-n="${nn}" onchange="ftSet(this.dataset.ds,this.dataset.n,'loc',this.value)">
+          <div class="td-chips"><button class="td-chip floor${f.floor===true?' on':''}" data-ds="${ds}" data-n="${nn}" onclick="ftSet(this.dataset.ds,this.dataset.n,'floor',true)">Floor</button><button class="td-chip nofloor${f.floor===false?' on':''}" data-ds="${ds}" data-n="${nn}" onclick="ftSet(this.dataset.ds,this.dataset.n,'floor',false)">Not</button></div></div>`;}).join('')}</div>`;}).join('')}
+    <button onclick="document.getElementById('td-sheet').remove()" style="width:100%;padding:12px;border:none;border-radius:9px;background:#212529;color:#fff;font-weight:800;font-size:14px;cursor:pointer;margin-top:14px">Done</button>
+  </div>`;
+  document.body.appendChild(ov);
+}
+function ftSet(ds,n,field,v){
+  const all=_tdGet('freeTimePlan');const d=all[ds]=all[ds]||{};const f=d[n]=d[n]||{};
+  if(field==='floor')f.floor=(f.floor===v)?undefined:v;else f.loc=v;
+  if(f.floor===undefined&&!f.loc)delete d[n];if(!Object.keys(d).length)delete all[ds];
+  _tdPut('freeTimePlan',all);
+  if(field==='floor'){const y=document.querySelector('#td-sheet > div')?.scrollTop;_ftSheet();const b=document.querySelector('#td-sheet > div');if(b&&y)b.scrollTop=y;}
+  _tdRepaint();try{renderTimetable();}catch(e){}
+}
+function ftCopyLast(){
+  const all=_tdGet('freeTimePlan');
+  const mon=_mondayOf(new Date(_todayStr()+'T00:00:00'));mon.setDate(mon.getDate()+7*_ftWeek);
+  let n=0;
+  for(let i=0;i<5;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);const p=new Date(d);p.setDate(d.getDate()-7);
+    const ds=_dateToStr(d),ps=_dateToStr(p);const prev=all[ps];if(!prev)continue;
+    dutyPrepFor(ds).forEach(name=>{if(prev[name]&&!(all[ds]&&all[ds][name])){all[ds]=all[ds]||{};all[ds][name]={...prev[name]};n++;}});}
+  _tdPut('freeTimePlan',all);_ftSheet();_tdRepaint();
+  try{showToastMsg(n?'↻ Copied '+n+' from last week':'Nothing to copy from last week','#495057');}catch(e){}
+}
 // ── Meeting points ───────────────────────────────────────────────────────────
 // Write first, sort later. Each point can get a type (to do / to say / note)
 // and who it is for, whenever there is time. Copy groups by person: action
@@ -25855,7 +26058,7 @@ function renderTodayView(){
            style="background:${bg};padding:.6rem .85rem;${curGlow}cursor:pointer">
         <div style="display:flex;align-items:center;gap:10px;width:100%">
           <div style="display:flex;align-items:center;flex-wrap:wrap;gap:2px;min-width:68px;flex-shrink:0">${timeDisplay}${endDisplay}</div>
-          <div style="font-size:13px;font-weight:600;color:${tx};flex:1">${_catPillHtml(_cellCat)}${cell.l||''}${_mpIsMeeting(cell)?(()=>{const n=mpCount(offset,idx,dayName);return `<span role="button" data-t="${_esc(cell.l||'Meeting').replace(/"/g,'&quot;')}" onclick="event.stopPropagation();mpOpen(${offset},${idx},'${dayName}',this.dataset.t)" style="margin-left:8px;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.92);color:#15803d;cursor:pointer;white-space:nowrap">📝 ${n?n+' point'+(n>1?'s':''):'Points'}</span>`;})():''}${(()=>{
+          <div style="font-size:13px;font-weight:600;color:${tx};flex:1">${_catPillHtml(_cellCat)}${cell.l||''}${_mpIsMeeting(cell)?(()=>{const n=mpCount(offset,idx,dayName);return `<span role="button" data-t="${_esc(cell.l||'Meeting').replace(/"/g,'&quot;')}" onclick="event.stopPropagation();mpOpen(${offset},${idx},'${dayName}',this.dataset.t)" style="margin-left:8px;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.92);color:#15803d;cursor:pointer;white-space:nowrap">📝 ${n?n+' point'+(n>1?'s':''):'Points'}</span>`;})():''}${(()=>{try{return _tdDayBits(cell,idx,dayName,slotDateStr);}catch(e){return '';}})()}${(()=>{
             // Make register / activity flags VISIBLE so a stray one can't hide
             const f=[];
             if(cell.boarding_register)f.push(['🛏','Boarding register','#7c3aed']);
@@ -31424,6 +31627,9 @@ function dutySetThisWeek(isA){
 // Who is on PREP duty for a given date (recurring rota, then any override)
 function dutyPrepFor(dateStr){
   if(DUTY_OVERRIDES[dateStr])return DUTY_OVERRIDES[dateStr].slice();
+  return _dutyPrepForRota(dateStr);
+}
+function _dutyPrepForRota(dateStr){
   if(typeof HOL_DATES!=='undefined'&&HOL_DATES.has(dateStr))return []; // day off: nobody on duty
   const d=new Date(dateStr+'T00:00:00');
   const dayName=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
@@ -31600,6 +31806,7 @@ function renderDutiesPanel(){
 
   // ── Upcoming prep-duty dates (with one-off override support) ──
   html+='<div class="duty-section">';
+  html+='<button onclick="ftOpen()" style="width:100%;padding:11px;border:1px solid #c5b5f5;border-radius:10px;background:#f3f0ff;color:#5f3dc4;font-weight:800;font-size:13px;cursor:pointer;margin:0 0 12px">🌙 Plan free time (on the floor or not)</button>';
   html+='<div class="duty-section-title">📆 Upcoming weeks</div>';
   html+='<div style="font-size:10.5px;color:var(--text3);margin:-2px 0 8px">What the rota above will actually be, week by week, holidays included. Tap a date to change just that date (cover, swap) — the rota itself is never changed.</div>';
   {
@@ -39026,6 +39233,8 @@ function _amRenderCore(){
     }
     // Tutor check inline — flagged slots get the staff checklist
     if(_custSlot2&&_custSlot2.tutor_check)_amAppendTutorCheck(body);
+    // Tutors: break-duty route / assembly & house activity attendance / night free time
+    try{_tdAppend(body,ctx,_custSlot2,offset,slotIdx,dayName);}catch(e){console.warn('td',e);}
     // Context items (points + today's tasks) for this slot
     try{
       const _slotCatId=(_custSlot2&&_custSlot2.cat)||(()=>{const d=getCatDefs();return Object.keys(d).find(k=>d[k]===cat)||tp||'';})();
@@ -39437,7 +39646,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v268';
+const APP_BUILD='v269';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
