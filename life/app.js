@@ -501,13 +501,15 @@ const APP = {
   // the list goes back to waiting its turn, if nothing has been read in it yet.
   _healOverlaps() {
     let prevEnd = null, changed = false;
-    const queued = this.schedule.filter(s => s.anchored && !s.closed && !s.pinnedStartDate)
+    // Finished books whose review is still planned count too: the next book waits for the review.
+    const queued = this.schedule.filter(s => s.anchored && !s.pinnedStartDate && (!s.closed || (s.plan || []).length))
       .sort((x, y) => (x.year - y.year) || (x.position - y.position));
     for (const s of queued) {
       const a = this.plan.anchors[s.queueId];
       const untouched = a && s.furthest <= a.page - 1 &&
         !this.readingLog.some(l => l.book_id === s.bookId && l.date >= a.date && !SCHEDULER.isSummary(l));
-      if (prevEnd && s.readStart <= prevEnd && untouched) {
+      // A start date you picked on purpose (to read two at once) is left alone.
+      if (prevEnd && s.readStart <= prevEnd && untouched && !a.chosen) {
         delete this.plan.anchors[s.queueId];
         changed = true;
         continue;
