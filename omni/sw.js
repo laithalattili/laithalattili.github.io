@@ -1,7 +1,8 @@
-// LA Omni service worker — NETWORK-FIRST so deployments always show immediately.
-// Bump CACHE_V on any deploy where you want old caches purged (optional; network-first
-// means stale pages can't happen anyway — cache is only an offline fallback).
-const CACHE_V = 'omni-v30';
+// LA Omni service worker.
+// The app opens from the copy saved on this device and fetches a fresh copy in the background,
+// used from the next open. With nothing saved yet (first open), the network is used.
+// Bump CACHE_V on every deploy so old copies are dropped.
+const CACHE_V = 'omni-v31';
 
 self.addEventListener('install', e => { self.skipWaiting(); });
 
@@ -14,21 +15,22 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
-  // ONLY cache same-origin GETs. Never touch Supabase/CDN calls or POSTs
-  // (the old sw crashed on Cache.put with POST requests).
+  // ONLY same-origin GETs. Never touch Supabase/CDN calls or POSTs.
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
+  const key = e.request.mode === 'navigate' ? new Request(url.origin + url.pathname) : e.request;
 
   e.respondWith(
-    fetch(e.request)
-      .then(res => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_V).then(c => c.put(e.request, copy)).catch(() => {});
-        }
-        return res;
+    caches.open(CACHE_V).then(cache =>
+      cache.match(key, { ignoreSearch: true }).then(cached => {
+        const fresh = fetch(e.request).then(res => {
+          if (res && res.ok) cache.put(key, res.clone()).catch(() => {});
+          return res;
+        }).catch(() => cached);
+        if (cached) { e.waitUntil(fresh); return cached; }
+        return fresh;
       })
-      .catch(() => caches.match(e.request)) // offline fallback only
+    )
   );
 });

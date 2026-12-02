@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0f0c0a">
 <title>la-omni</title>
 <link rel="manifest" href="manifest.json">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{
   --bg:#ede8e2;--bg2:#e5dfd8;--bg3:#d9d2c8;--bg4:#ccc4b8;
@@ -2251,8 +2251,20 @@ async function loadWorkData(){
       if(ps)PERSONAL_SLOTS=ps;
     }catch(e){console.warn('Personal slots load:',e);}
     _workLoaded=true;
+    try{localStorage.setItem('omni_wcache',JSON.stringify({t:WTASKS,c:WCATS,ts:window._termStart||null,gd:window._workGlobalDefault||null,ps:PERSONAL_SLOTS,at:Date.now()}));}catch(e){}
     if(typeof _curTab!=='undefined'&&_curTab==='planner')_omniRedraw();
   }catch(e){console.warn('Work data load error:',e);}
+}
+// The copy of Work tasks, categories and personal slots kept from the last load.
+function _workFromDevice(){
+  try{
+    const c=JSON.parse(localStorage.getItem('omni_wcache')||'null');
+    if(!c||!Array.isArray(c.t))return false;
+    WTASKS=c.t;if(Array.isArray(c.c)&&c.c.length)WCATS=c.c;
+    if(c.ts)window._termStart=c.ts;if(c.gd)window._workGlobalDefault=c.gd;
+    if(Array.isArray(c.ps))PERSONAL_SLOTS=c.ps;
+    return true;
+  }catch(e){return false;}
 }
 
 let _SLOT_TIMES=[]; // Work app slot times (without overnight sleep prefix)
@@ -2486,17 +2498,46 @@ async function loadOmniTasks(){
   try{
     const{data,error}=await supaFrom('omni_settings').select('value').eq('key','tasks').single();
     if(_qSetKeys().tasks){if(Array.isArray(S.tasks)){OTASKS=S.tasks;_tasksLocal=true;}}   // unsent edit on this device: the server copy is stale
-    else if(data?.value)OTASKS=typeof data.value==='string'?JSON.parse(data.value):data.value||[];
+    else if(data?.value){
+      OTASKS=typeof data.value==='string'?JSON.parse(data.value):data.value||[];
+      _taskMerge();
+    }
     else if(error&&error.code!=='PGRST116')_tasksFromDevice();
+    else if(!error||error.code==='PGRST116'){OTASKS=OTASKS||[];_taskMerge();}
     // Only a confirmed load (or a confirmed "no tasks yet") lets the inbox add to the list and save it.
     if(!error||error.code==='PGRST116')_tasksLoaded=true;
   }catch(e){_tasksFromDevice();}
 }
+// ── Opening from the device ──
+// The app draws from the copy on this device straight away. Edits made before the database copy has
+// arrived are recorded as changes against what was on screen, and replayed onto the fresh list.
+let _bootSnap=null,_bootWait=null,_taskDiff=null;
+function _taskSnap(list){const m={};(list||[]).forEach(t=>{if(t&&t.id)m[t.id]=JSON.stringify(t);});return m;}
+function _taskRecordDiff(){
+  if(!_bootSnap)return;
+  const cur=_taskSnap(OTASKS),changed={},deleted=[];
+  OTASKS.forEach(t=>{if(t&&t.id&&cur[t.id]!==_bootSnap[t.id])changed[t.id]=t;});
+  Object.keys(_bootSnap).forEach(id=>{if(!cur[id])deleted.push(id);});
+  _taskDiff={changed,deleted,order:OTASKS.map(t=>t&&t.id)};
+}
+function _taskMerge(){
+  if(!_taskDiff)return;
+  const d=_taskDiff;_taskDiff=null;
+  let list=(OTASKS||[]).filter(t=>t&&t.id&&!d.deleted.includes(t.id));
+  Object.values(d.changed).forEach(t=>{const k=list.findIndex(x=>x.id===t.id);if(k>=0)list[k]=t;else list.push(t);});
+  OTASKS=list;
+}
 let _tasksLoaded=false,_tasksLocal=false;
 // Server unreachable: show the last list this device saw, so an offline edit builds on it.
-function _tasksFromDevice(){if(!_tasksLoaded&&Array.isArray(S.tasks)){OTASKS=S.tasks;_tasksLocal=true;}}
+function _tasksFromDevice(){
+  if(_taskDiff){_taskDiff=null;_tasksLocal=true;return;}   // the list on screen already holds the edit: keep it
+  if(!_tasksLoaded&&Array.isArray(S.tasks)){OTASKS=S.tasks;_tasksLocal=true;}
+}
 async function saveOmniTasks(strict){
   OTASKS=OTASKS.filter(t=>t&&t.id);
+  // Opened from the device and the database copy has not arrived yet: wait for it, then save the
+  // merged list (never the old copy over newer work from another device).
+  if(_bootWait){_taskRecordDiff();try{await _bootWait;}catch(e){}if(typeof _omniRedraw==='function')_omniRedraw();}
   // The whole list is saved as one value. If it never loaded and this device has no copy, saving
   // now would replace the real list with only what is on screen.
   if(_OK&&!_tasksLoaded&&!_tasksLocal){showToast('Not saved: your tasks have not loaded. Check the connection and reopen.',4000);return false;}
@@ -3732,10 +3773,16 @@ function _omniRedraw(){
 // A redraw that waited for a sheet or a text field runs as soon as that closes.
 setInterval(()=>{if(_omniRedrawPending&&!document.hidden&&!_omniBusyScreen())_omniRedraw();},800);
 async function _omniOnReturn(){
+  // Back from another app (perhaps Life Manager): the next redraw reads the habits afresh.
+  _habDirty();
   const away=_omniHiddenAt?Date.now()-_omniHiddenAt:0;
   const newDay=!!_omniHiddenDate&&todayStr()!==_omniHiddenDate;
   _omniHiddenAt=0;
-  if(away<60000){if(newDay)_omniRedraw();return;}
+  if(away<60000){
+    if(newDay)_omniRedraw();
+    else if(document.getElementById('day-habits')&&_curTab==='planner'){const d=new Date();d.setDate(d.getDate()+_dayOff);renderHabits(_ld(d),DS[d.getDay()]).catch(()=>{});}
+    return;
+  }
   if(_omniReturnBusy||!_OK)return;
   _omniReturnBusy=true;
   try{
@@ -3744,6 +3791,7 @@ async function _omniOnReturn(){
     const jobs=[];
     if(!_qSetKeys().tasks)jobs.push(loadOmniTasks());       // never over an unsent task edit
     jobs.push(hydrateDoneState(),loadWorkData());
+    _habDirty();
     await Promise.all(jobs.map(p=>Promise.resolve(p).catch(()=>{})));
     _omniRedraw();
     try{drainOmniInbox();}catch(e){}
@@ -5648,20 +5696,31 @@ function _afterUnlock(){
   _checkWeeklyLock();
 }
 
-async function init(){
-  await omniRequireLogin();          // waits here on the sign-in screen when there is no session
+// Everything from the database, side by side instead of one after another.
+async function _loadFresh(coreDone){
   await Promise.race([_qFlush(true),new Promise(r=>setTimeout(r,8000))]);   // unsent changes first, so the loads below see them
-  await hydrateDoneState();_subscribeDoneRealtime();
-  await loadSettings();
-  setInterval(updateClock,1000);updateClock();
-  // Load work data + tasks
-  await Promise.all([loadWorkData(),loadOmniTasks()]);
+  _subscribeDoneRealtime();
+  await Promise.all([hydrateDoneState(),loadSettings(),loadWorkData(),loadOmniTasks()].map(p=>Promise.resolve(p).catch(e=>console.warn('load',e))));
+  // The database copy is in: edits from here on build on it directly.
+  _bootSnap=null;_taskDiff=null;_bootWait=null;if(coreDone)coreDone();
   try{await _migrateOldWeekdayTasks();}catch(e){console.warn('migrate',e);}
   await drainOmniInbox();_startInboxWatch();   // after the list is loaded, never before
-  // Load gym data in background so gym task shows in day view without opening gym tab
-  loadGym().then(()=>{
-    renderDay(); // always re-render — cheap if not on planner, needed for gym task
-  }).catch(()=>{});
+  // Gym data in the background so the gym task shows in the day view
+  loadGym().then(()=>{renderDay();}).catch(()=>{});
+}
+
+async function init(){
+  await omniRequireLogin();          // waits here on the sign-in screen when there is no session
+  setInterval(updateClock,1000);updateClock();
+  // Open from what is on this device; the database copy arrives behind it and is drawn in place.
+  // A device that has never loaded the app waits for the database, as before.
+  try{const l=localStorage.getItem('omni_s');if(l)S=JSON.parse(l);}catch(e){}
+  const fromDevice=Array.isArray(S.tasks)&&_workFromDevice();
+  if(fromDevice){OTASKS=S.tasks;_bootSnap=_taskSnap(OTASKS);}
+  let coreDone;_bootWait=new Promise(r=>{coreDone=r;});
+  const fresh=_loadFresh(coreDone);
+  if(!fromDevice)await fresh;
+  fresh.then(()=>{_omniRedraw();});
   // Realtime: auto-reload work tasks when Work app saves changes
   if(_OK&&supa&&typeof supa.channel==='function'){
     try{
@@ -5807,7 +5866,23 @@ let HAB_LOADED=false;
 // Guitar config in omni_settings key 'guitar_cfg'
 
 // ── Load habits data for a given date ────────────────────────────────────────
+// Several redraws ask for the habits within moments of each other (planner, dashboard, after a
+// Work update). They share one load for 20 seconds; a tick or coming back to the app starts afresh.
+let _habMemo=null;
+function _habDirty(){if(_habMemo)_habMemo.dirty=true;}
 async function loadHabitsFor(dateStr){
+  const k=dateStr||todayStr();
+  const c=_habMemo;
+  if(c&&c.k===k&&!c.dirty&&Date.now()-c.at<20000){
+    if(c.p){await c.p;return;}
+    HAB_DATA=c.data;return;
+  }
+  const memo={k,at:Date.now(),p:null,data:null};
+  memo.p=_loadHabitsNet(dateStr).then(()=>{memo.data=HAB_DATA;memo.p=null;},e=>{memo.dirty=true;memo.p=null;throw e;});
+  _habMemo=memo;
+  await memo.p;
+}
+async function _loadHabitsNet(dateStr){
   HAB_DATA={gym:null,book:null,books:[],film:null,course:null,bookDone:false,bookLogId:null,filmDone:false,filmLogId:null,courseDone:false,courseLogId:null};
   if(!_OK)return;
   // Use local date string to match Life Manager's timezone
@@ -6011,6 +6086,7 @@ function _habDone(type,dateStr){
 function _habSetDone(type,dateStr,val){localStorage.setItem(_habKey(type,dateStr),val?'1':'0');}
 
 async function _logHabit(type,dateStr,meta={}){
+  _habDirty();
   if(!_OK)return;
   localStorage.setItem('omni_hab_log_'+type+'_'+dateStr,JSON.stringify({type,dateStr,meta,logged_at:new Date().toISOString()}));
   try{
@@ -6083,14 +6159,14 @@ async function _logHabit(type,dateStr,meta={}){
 }
 
 // ── Render habits ─────────────────────────────────────────────────────────────
-async function renderHabits(dateStr,dayName){
+async function renderHabits(dateStr,dayName,noLoad){
   const el=document.getElementById('day-habits');
   if(!el)return;
   const gtrCfg=_getGuitarCfg();
   const isGtrDay=gtrCfg.days.includes(dayName)||gtrCfg.days.length===0;
 
-  // Load data
-  await loadHabitsFor(dateStr);
+  // Load data (noLoad: redraw from what is already here, e.g. right after a tick)
+  if(!noLoad)await loadHabitsFor(dateStr);
 
   let h=`<div class="habit-sec-lbl"><span>Today's Habits</span><span id="hab-edit-lnk"></span></div>`;
 
@@ -6196,6 +6272,7 @@ function _tickHabitAndRefresh(type,dateStr){
   _tickHabit(type,dateStr,{}).then(()=>renderDay());
 }
 async function _unlogHabit(type,dateStr){
+  _habDirty();
   // Remove log entry — reverse of _logHabit
   localStorage.removeItem('omni_hab_log_'+type+'_'+dateStr);
   // Also clear generic done flag in case it was set
@@ -6265,20 +6342,25 @@ async function _toggleBookTick(bookIdx,dateStr){
   if(_bkNew(bk)){
     if(bk._busy)return;bk._busy=true;
     const t=_ld(new Date()),m=bk.meta,isRev=_bkIsRev(bk);
+    const wasDone=!!bk._done;
+    const show=(v)=>{bk._done=v;HAB_DATA.bookDone=HAB_DATA.books.every(b=>b._done);renderHabits(dateStr,dayName,true).catch(()=>{});};
+    show(!wasDone);   // the tick shows at once; the save follows
     try{
-      if(bk._done){
+      if(wasDone){
         // Untick: remove what was logged on this day for these pages. Entries of other days stay.
         const{data:rows,error}=await supaFrom('reading_log').select('id,current_page_after')
           .eq('book_id',bk.source_id).eq('is_review',isRev).eq('date',dateStr);
         if(error)throw error;
         const hit=(rows||[]).filter(r=>(+r.current_page_after||0)>=(+m.fromPage||0));
-        if(!hit.length){showToast('Logged on another day. Change it in Life Manager.',3400);bk._busy=false;return;}
+        if(!hit.length){show(wasDone);showToast('Logged on another day. Change it in Life Manager.',3400);bk._busy=false;return;}
         for(const r of hit){const d=await supaFrom('reading_log').delete().eq('id',r.id);if(d&&d.error)throw d.error;}
       }else{
         await _bookTickNew(bk,dateStr>t?t:dateStr);
       }
       await _bookPointer(bk);
-    }catch(e){showToast('Reading not saved: '+((e&&e.message)||e),3800);}
+    }catch(e){show(wasDone);showToast('Reading not saved: '+((e&&e.message)||e),3800);}
+    bk._busy=false;
+    _habDirty();
     await renderHabits(dateStr,dayName);
     return;
   }
@@ -6308,10 +6390,11 @@ async function _tickBook(dateStr){return _toggleBookTick(0,dateStr);}
 async function _tickHabit(type,dateStr,metaJson){
   const was=_habDone(type,dateStr);
   _habSetDone(type,dateStr,!was);
-  if(!was)await _logHabit(type,dateStr,typeof metaJson==='string'?JSON.parse(metaJson):{});
-  // Re-render just habits section
   const d=new Date();d.setDate(d.getDate()+_dayOff);
   const dayName=DS[d.getDay()];
+  renderHabits(dateStr,dayName,true).catch(()=>{});   // the tick shows at once
+  if(!was)await _logHabit(type,dateStr,typeof metaJson==='string'?JSON.parse(metaJson):{});
+  _habDirty();
   await renderHabits(dateStr,dayName);
 }
 
