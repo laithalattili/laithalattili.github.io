@@ -350,8 +350,9 @@ const SCHEDULER = {
       });
 
       // Advance cursor: next book starts the day after this book's review ends.
-      // A finished book never holds up the next one.
-      if (!item.pinned_start_date && !closed) {
+      // A finished book holds up the next one only while its review is still planned.
+      const reviewPlanned = closed && !!(a && a.rdate) && plan.length > 0;
+      if (!item.pinned_start_date && (!closed || reviewPlanned)) {
         const nextStart = this.addDays(reviewEnd, 1);
         if (nextStart > cursor) cursor = nextStart;
       }

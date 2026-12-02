@@ -747,14 +747,33 @@ PAGES.markBookComplete = async (bookId, queueId, totalPages, app) => {
     </label>` : ''}
     ${next ? `
     <div class="form-group">
-      <label>Next book (${esc(next.title)}) starts on</label>
-      <input type="date" id="fin-next-start" value="${SCHEDULER.addDays(today, 1)}" min="${today}">
+      <label>Next book (${esc(next.title)}) starts</label>
+      <select id="fin-next-when">
+        <option value="after" ${inPlan ? 'selected' : ''}>After the review</option>
+        <option value="date">On a date</option>
+      </select>
+      <input type="date" id="fin-next-start" value="${SCHEDULER.addDays(today, 1)}" min="${today}" style="margin-top:0.5rem;display:none;">
+      <div id="fin-next-hint" style="font-size:0.74rem;color:var(--text3);margin-top:0.3rem;">It starts the day after the review ends. Pick a date to read both at once.</div>
     </div>` : ''}
     <div class="modal-actions">
       <button class="btn btn-secondary" onclick="APP.closeModal()">Cancel</button>
       <button class="btn btn-primary" id="btn-confirm-complete">Finish book</button>
     </div>
   `);
+  // Next book: after the review by default; on a date when chosen (or when there is no review).
+  const whenEl = document.getElementById('fin-next-when');
+  const revEl = document.getElementById('fin-review-done');
+  const syncNext = () => {
+    if (!whenEl) return;
+    const noReview = !revEl || revEl.checked;
+    whenEl.querySelector('option[value="after"]').textContent = noReview ? 'Tomorrow' : 'After the review';
+    document.getElementById('fin-next-start').style.display = whenEl.value === 'date' ? '' : 'none';
+    document.getElementById('fin-next-hint').textContent = whenEl.value === 'date' ? ''
+      : (noReview ? 'It starts tomorrow.' : 'It starts the day after the review ends. Pick a date to read both at once.');
+  };
+  whenEl?.addEventListener('change', syncNext);
+  revEl?.addEventListener('change', syncNext);
+  syncNext();
   const modeEl = document.getElementById('fin-mode');
   modeEl.addEventListener('change', () => {
     document.getElementById('fin-day-wrap').style.display = modeEl.value === 'day' ? '' : 'none';
@@ -773,7 +792,11 @@ PAGES.markBookComplete = async (bookId, queueId, totalPages, app) => {
         if (date > today) date = today;
       }
       const reviewDone = !inPlan || !!document.getElementById('fin-review-done')?.checked;
-      const nextStart = document.getElementById('fin-next-start')?.value || null;
+      const nextWhen = document.getElementById('fin-next-when')?.value || 'after';
+      // "After the review": the next book is simply left to wait its turn (no fixed start).
+      const nextStart = !document.getElementById('fin-next-when') ? null
+        : nextWhen === 'date' ? (document.getElementById('fin-next-start').value || null)
+        : (reviewDone ? SCHEDULER.addDays(today, 1) : null);
 
       if (remaining > 0) {
         await DB.insert('reading_log', {
@@ -802,6 +825,7 @@ PAGES.markBookComplete = async (bookId, queueId, totalPages, app) => {
           const nq = app.yearQueue.find(x => x.id === next.queueId);
           app.plan.anchors[next.queueId] = {
             date: nextStart < today ? today : nextStart, since: today.slice(0, 4) + '-01-01',
+            ...(nextWhen === 'date' ? { chosen: true } : {}),
             page: Math.max(parseInt(nq && nq.start_page) || 1, parseInt(nq && nq.current_page) || 1)
           };
         }
