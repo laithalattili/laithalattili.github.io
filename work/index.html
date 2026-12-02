@@ -1242,14 +1242,7 @@ setTimeout(function(){var s=document.getElementById('boot-splash');if(!s)return;
   <div id="tt-today-slots"></div>
 </div>
 
-  <div class="tt-legend">
-    <div class="tt-legend-item"><div class="tt-legend-sw" style="background:#1d4ed8"></div><span style="color:#1d4ed8">Lesson</span></div>
-    <div class="tt-legend-item"><div class="tt-legend-sw" style="background:#7c3aed"></div><span style="color:#7c3aed">Duty</span></div>
-    <div class="tt-legend-item"><div class="tt-legend-sw" style="background:#d97706"></div><span style="color:#d97706">Commitment</span></div>
-    <div class="tt-legend-item"><div class="tt-legend-sw" style="background:#0d9488"></div><span style="color:#0d9488">Tutor Mtg</span></div>
-    <div class="tt-legend-item"><div class="tt-legend-sw" style="background:#0e7490"></div><span style="color:#0e7490">Lesson Support</span></div>
-    <div class="tt-legend-item"><div class="tt-legend-sw" style="background:#f1f3f5;border:1px solid #dee2e6"></div><span style="color:#868e96">Empty</span></div>
-  </div>
+  <div class="tt-legend" id="tt-legend"></div>
 </div>
 
 <!-- LISTS -->
@@ -24841,9 +24834,9 @@ function _renderEditCatChips(selectedCat){
   const el=document.getElementById('edit-cat-chips');if(!el)return;
   const defs=getCatDefs();
   // Only show built-in categories (not legacy aliases)
-  const builtIn=['lesson','duty','go','tmtg','support','empty'];
-  // Also show user-created categories from settings
-  const userCats=Object.keys(defs).filter(k=>!CAT_DEFAULTS[k]&&defs[k].label);
+  const builtIn=['lesson','eca','duty','gduty','hact','assembly','meeting','tmtg','support','go','empty'];
+  // Also show user-created categories from settings (merged/retired ones are marked legacy)
+  const userCats=Object.keys(defs).filter(k=>!CAT_DEFAULTS[k]&&defs[k].label&&!defs[k].legacy);
   const order=[...builtIn,...userCats];
   el.innerHTML=order.map(k=>{
     const d=defs[k];if(!d)return'';
@@ -24964,6 +24957,12 @@ function selectEditCat(cat){
   document.getElementById('edit-cat').value=cat;
   document.getElementById('edit-type').value=cat;
   _renderEditCatChips(cat);
+  // Picking a category ticks the tools it normally needs (you can still change them)
+  try{
+    const tools=(getCat(cat)||{}).tools||{};
+    [['boarding_register','edit-boarding-register'],['house_register','edit-house-register'],['house_activity','edit-house-activity'],['tutor_check','edit-tutor-check']]
+      .forEach(([f,id])=>{const el=document.getElementById(id);if(el)el.checked=!!tools[f];});
+  }catch(e){}
   // Auto-clear label for empty category
   if(cat==='empty'){const lbl=document.getElementById('edit-label');if(lbl&&!lbl.value)lbl.placeholder='e.g. Free, Sleep, Break...';}
 }
@@ -25662,7 +25661,7 @@ function renderTodayView(){
            style="background:${bg};padding:.6rem .85rem;${curGlow}cursor:pointer">
         <div style="display:flex;align-items:center;gap:10px;width:100%">
           <div style="display:flex;align-items:center;flex-wrap:wrap;gap:2px;min-width:68px;flex-shrink:0">${timeDisplay}${endDisplay}</div>
-          <div style="font-size:13px;font-weight:600;color:${tx};flex:1">${cell.l||''}${(()=>{
+          <div style="font-size:13px;font-weight:600;color:${tx};flex:1">${_catPillHtml(_cellCat)}${cell.l||''}${(()=>{
             // Make register / activity flags VISIBLE so a stray one can't hide
             const f=[];
             if(cell.boarding_register)f.push(['🛏','Boarding register','#7c3aed']);
@@ -25856,7 +25855,18 @@ function _syncStickyTops(){
 }
 
 // ── MAIN RENDER ───────────────────────────────────────
+// Legend = the categories actually on the week being shown
+function _ttRenderLegend(offset){
+  const el=document.getElementById('tt-legend');if(!el)return;
+  const used=new Set();
+  try{(typeof DAYS!=='undefined'?DAYS:['Mon','Tue','Wed','Thu','Fri']).forEach(d=>SLOTS.forEach((s,i)=>{
+    const c=getCustomForWeek(offset,i,d)||getBaseCell(i,d);if(c&&(c.cat||c.tp))used.add(c.cat||c.tp);}));}catch(e){}
+  const seen=new Set(),items=[];
+  used.forEach(k=>{const c=getCat(k);if(!c||c.commit===false)return;const key=c.label;if(seen.has(key))return;seen.add(key);items.push(c);});
+  el.innerHTML=items.map(c=>`<div class="tt-legend-item"><div class="tt-legend-sw" style="background:${c.color}"></div><span style="color:${c.color}">${_esc(c.label)}</span></div>`).join('');
+}
 function renderTimetable(){
+  setTimeout(()=>{try{_ttRenderLegend(ttWeekOffset);}catch(e){}},0);
   const _keepY=window.scrollY;
   _syncStickyTops();
   _syncViewToggles();
@@ -32883,15 +32893,23 @@ function _updateSatUI(){
 // CATEGORY SYSTEM
 // ═══════════════════════════════════════════════════════════════
 
+// Event categories. The category is the event's TAG: it gives the pill word
+// (short), the colour, and the tools it normally needs (tools = which switches
+// are ticked when you pick it; you can still change them per event).
 const CAT_DEFAULTS={
-  lesson: {label:'Lesson',         color:'#1d4ed8',text:'#fff', commit:true,  mode:'lesson',   builtIn:true},
-  duty:   {label:'Boarding Duty',  color:'#7c3aed',text:'#fff', commit:true,  mode:'simple',   builtIn:true},
-  go:     {label:'Commitment',     color:'#d97706',text:'#fff', commit:true,  mode:'simple',   builtIn:true},
-  tmtg:   {label:'Tutor Meeting',  color:'#0d9488',text:'#fff', commit:true,  mode:'tutormtg', builtIn:true},
-  support:{label:'Lesson Support', color:'#0e7490',text:'#fff', commit:true,  mode:'simple',   builtIn:true},
+  lesson: {label:'Lesson',         short:'LESSON',    color:'#1d4ed8',text:'#fff', commit:true,  mode:'lesson',   builtIn:true},
+  eca:    {label:'ECA',            short:'ECA',       color:'#4338ca',text:'#fff', commit:true,  mode:'lesson',   builtIn:true},
+  duty:   {label:'Boarding Duty',  short:'BOARDING',  color:'#7c3aed',text:'#fff', commit:true,  mode:'simple',   builtIn:true, tools:{boarding_register:true}},
+  gduty:  {label:'Duty',           short:'DUTY',      color:'#475569',text:'#fff', commit:true,  mode:'simple',   builtIn:true},
+  hact:   {label:'House Activity', short:'HOUSE ACT', color:'#0284c7',text:'#fff', commit:true,  mode:'simple',   builtIn:true, tools:{house_register:true,house_activity:true}},
+  assembly:{label:'Assembly',      short:'ASSEMBLY',  color:'#be185d',text:'#fff', commit:true,  mode:'simple',   builtIn:true},
+  meeting:{label:'Meeting',        short:'MEETING',   color:'#15803d',text:'#fff', commit:true,  mode:'simple',   builtIn:true},
+  tmtg:   {label:'Tutor Meeting',  short:'TUTOR MTG', color:'#0d9488',text:'#fff', commit:true,  mode:'tutormtg', builtIn:true},
+  support:{label:'Lesson Support', short:'SUPPORT',   color:'#0e7490',text:'#fff', commit:true,  mode:'simple',   builtIn:true},
+  go:     {label:'Other',          short:'OTHER',     color:'#d97706',text:'#fff', commit:true,  mode:'simple',   builtIn:true},
   empty:  {label:'Empty',          color:'#f1f3f5',text:'#868e96',commit:false,mode:null,      builtIn:true},
   // Legacy aliases for backward compatibility
-  mtg:    {label:'Commitment',     color:'#d97706',text:'#fff', commit:true,  mode:'simple',   legacy:true},
+  mtg:    {label:'Other',          short:'OTHER',     color:'#d97706',text:'#fff', commit:true,  mode:'simple',   legacy:true},
   abs:    {label:'Lesson Support', color:'#0e7490',text:'#fff', commit:true,  mode:'simple',   legacy:true},
   zpl:    {label:'Lesson Support', color:'#0e7490',text:'#fff', commit:true,  mode:'simple',   legacy:true},
   free:   {label:'Empty',          color:'#f1f3f5',text:'#868e96',commit:false,mode:null,      legacy:true},
@@ -32910,6 +32928,14 @@ function getCatDefs(){
     else base[k]={...ov[k]}; // add new user-defined category
   });
   return base;
+}
+function _catShort(cat){
+  if(!cat||cat.commit===false)return '';
+  return cat.short||String(cat.label||'').toUpperCase().slice(0,14);
+}
+function _catPillHtml(cat){
+  const s=_catShort(cat);if(!s)return '';
+  return `<span class="evt-pill" style="display:inline-block;font-size:9px;font-weight:800;letter-spacing:.06em;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.24);color:inherit;margin-right:6px;vertical-align:1px;white-space:nowrap">${_esc(s)}</span>`;
 }
 function getCat(tp){
   const defs=getCatDefs();
@@ -32957,7 +32983,7 @@ function _updateAmAutoOpenUI(){
 function renderCatSettings(){
   const el=document.getElementById('cat-settings-list');if(!el)return;
   const defs=getCatDefs();
-  const order=['lesson','duty','mtg','tmtg','go','abs','zpl','free','personal','c1','c2','c3'];
+  const order=['lesson','eca','duty','gduty','hact','assembly','meeting','tmtg','support','go',...Object.keys(defs).filter(k=>!CAT_DEFAULTS[k]&&defs[k].label&&!defs[k].legacy)];
   el.innerHTML=order.map(k=>{
     const d=defs[k];if(!d)return'';
     const mb=d.mode==='lesson'?'Lesson pacing':d.mode==='simple'?'Countdown':'No tracking';
@@ -37846,7 +37872,7 @@ function _amPeekRender(){
     const titleEl=document.getElementById('am-title'),subEl=document.getElementById('am-sub'),chip=document.getElementById('am-cat-chip');
     if(titleEl)titleEl.textContent=ev.label;
     if(subEl)subEl.textContent=ev.st+'\u2013'+ev.et+' \u00b7 preview';
-    if(chip){chip.style.cssText='background:'+ev.cat.color+';color:'+ev.cat.text+';display:inline-flex;filter:saturate(.4)';chip.textContent=ev.cat.label||'';}
+    if(chip){chip.style.cssText='background:'+ev.cat.color+';color:'+ev.cat.text+';display:inline-flex;filter:saturate(.4)';chip.textContent=_catShort(ev.cat)||ev.cat.label||'';}
   }catch(e){}
   body.innerHTML='<div id="am-peek-banner" style="position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:9px 12px;background:#1e293b;border-bottom:2px solid #f59f00">'
     +'<span style="font-size:11px;font-weight:800;letter-spacing:.07em;color:#f59f00">\ud83d\udc41 PREVIEW</span>'
@@ -38746,7 +38772,7 @@ function _amRenderCore(){
     _amLastCtxKey=ctxKey;
     if(titleEl)titleEl.textContent=label;
     if(subEl)subEl.textContent=`${st}–${et} · ${dayName}`;
-    if(chip){chip.style.cssText=`background:${cat.color};color:${cat.text};display:inline-flex`;chip.textContent=cat.label;}
+    if(chip){chip.style.cssText=`background:${cat.color};color:${cat.text};display:inline-flex`;chip.textContent=_catShort(cat)||cat.label;}
     // Check boarding flags — boarding register overrides empty/non-commit behaviour
     const _custForBR=getCustomForWeek(offset,slotIdx,dayName);
     const _isBoardingSlot=_custForBR&&(_custForBR.boarding_register||_custForBR.house_register);
@@ -39210,7 +39236,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v266';
+const APP_BUILD='v267';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
