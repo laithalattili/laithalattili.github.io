@@ -314,7 +314,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 #mp-sheet .mp-top b{flex:1;font-size:15px;line-height:1.2}
 #mp-sheet .mp-top small{display:block;font-size:11px;font-weight:500;opacity:.8}
 #mp-sheet .mp-x{background:rgba(255,255,255,.18);border:none;color:#fff;font-size:13px;font-weight:700;border-radius:8px;padding:7px 12px;cursor:pointer}
-#mp-list{flex:1;overflow:auto;padding:10px 12px 120px}
+#mp-list{flex:1;overflow:auto;padding:10px 12px 40px}
 .mp-item{background:#fff;border:1px solid #e9ecef;border-radius:10px;padding:8px 10px 6px;margin-bottom:8px}
 .mp-item.unsorted{border-left:3px solid #f59f00}
 .mp-item textarea{width:100%;box-sizing:border-box;border:none;outline:none;resize:none;font-size:15px;line-height:1.35;font-family:inherit;background:transparent;padding:2px 0;min-height:24px;overflow:hidden}
@@ -322,7 +322,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .mp-chip{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:12px;border:1px solid #e9ecef;background:#fff;color:#adb5bd;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mp-chip.on{color:#fff}
 .mp-sep{width:1px;background:#e9ecef;margin:0 3px}
-.mp-del{margin-left:auto;font-size:11px;color:#ced4da;background:none;border:none;cursor:pointer;padding:3px 4px}
+.mp-del{font-size:12px;color:#ced4da;background:none;border:none;cursor:pointer;padding:3px 2px;flex-shrink:0}
 .mp-carry{background:#fff9db;border:1px solid #ffe066;border-radius:10px;padding:8px 10px;margin-bottom:10px}
 .mp-carry-h{font-size:11px;font-weight:800;color:#7d5800;margin-bottom:4px}
 .mp-carry-row{display:flex;align-items:flex-start;gap:8px;font-size:13px;padding:4px 0}
@@ -331,6 +331,21 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .mp-add{width:100%;padding:12px;border-radius:10px;border:none;background:#15803d;color:#fff;font-size:15px;font-weight:800;cursor:pointer}
 .mp-copyrow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .mp-copyrow button{flex-shrink:0;font-size:11.5px;font-weight:700;padding:7px 10px;border-radius:8px;border:1px solid #dee2e6;background:#fff;cursor:pointer;white-space:nowrap}
+.mp-send{background:#fff!important;color:#15803d!important}
+.mp-whos{display:flex;flex-wrap:wrap;gap:5px;flex:1}
+.mp-who{font-size:12px;padding:4px 10px;border-radius:999px;border:1px dashed #ced4da;background:#fff;color:#868e96;cursor:pointer}
+.mp-who.on{border:1.5px solid #15803d;background:#ebfbee;color:#15803d;font-weight:700}
+.mp-segs{display:flex;flex:1;border:1px solid #ced4da;border-radius:8px;overflow:hidden}
+.mp-seg{flex:1;font-size:12px;padding:7px 2px;border:none;border-left:1px solid #ced4da;background:#fff;color:#495057;cursor:pointer}
+.mp-seg:first-child{border-left:none}
+.mp-seg.on{background:#212529;color:#fff;font-weight:700}
+.mp-sort{margin-top:6px;padding-top:6px;border-top:1px dashed #e9ecef}
+.mp-line{display:flex;align-items:center;gap:8px;margin-top:5px}
+.mp-lbl{width:34px;font-size:10.5px;font-weight:700;color:#adb5bd;flex-shrink:0}
+.mp-fold{margin:6px 0 0 42px;font-size:11px;font-weight:700;border:none;background:none;color:#15803d;cursor:pointer;padding:0}
+.mp-sum{display:block;margin-top:4px;font-size:11.5px;font-weight:700;color:#15803d;border:none;background:none;padding:2px 0;cursor:pointer;text-align:left}
+.mp-sbtn{font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:8px;border:1px solid #dee2e6;background:#fff;cursor:pointer;white-space:nowrap}
+.mp-sbtn-p{background:#15803d;border-color:#15803d;color:#fff}
 .mp-live-card{margin:8px 0;padding:12px;border-radius:12px;background:#0f2a1a;border:1px solid #1f5130}
 .mp-live-card button{width:100%;padding:12px;border-radius:10px;border:none;background:#15803d;color:#fff;font-size:14px;font-weight:800;cursor:pointer;margin-top:8px}
 .tt-cell.spd-past{opacity:.5}
@@ -1683,6 +1698,7 @@ setTimeout(function(){var s=document.getElementById('boot-splash');if(!s)return;
         <span id="ss-chev-contacts___emails" style="font-size:12px;transition:transform .2s;display:inline-block">▼</span>
       </div>
       <div class="settings-section-body" id="ss-body-contacts___emails">
+      <div id="people-settings"></div>
       <div class="settings-item" onclick="openSettingsEdit('liaison-email')">
         <div><div class="settings-item-label">Hawking Liaison</div><div class="settings-item-sub">hawkingliaison@waiscz.com</div></div>
         <span class="settings-item-arrow">›</span>
@@ -24432,16 +24448,26 @@ function ftCopyLast(){
   try{showToastMsg(n?'↻ Copied '+n+' from last week':'Nothing to copy from last week','#495057');}catch(e){}
 }
 // ── Meeting points ───────────────────────────────────────────────────────────
-// Write first, sort later. Each point can get a type (to do / to say / note)
-// and who it is for, whenever there is time. Copy groups by person: action
-// points first, then other points; unsorted points are never dropped.
+// Write first, sort later. Each point: FOR (who) + WHAT (Action / Tell tutees /
+// FYI). Choices show under each point and fold into one line once both are
+// picked. New points appear at the top; emails keep the order they were said.
 // Stored per meeting occurrence (real week), synced: key meetingPoints.
-const MP_TYPES=[['todo','TO DO','#1d4ed8'],['say','TO SAY','#7c3aed'],['note','NOTE','#495057']];
-const MP_WHO=[['me','Me'],['rt','RT & AHSM'],['tutors','Tutors'],['acad','Academics'],['past','Pastoral']];
-const MP_WHO_COL='#15803d';
+// People (names, emails) and the email signature live in Settings → Contacts.
+const PEOPLE_DEFAULTS={
+  me:  {role:'Me',        name:'Laith',  email:'laith.alattili@waiscz.com'},
+  rt:  {role:'RT',        name:'Vance',  email:'vance.qin@waiscz.com'},
+  ahsm:{role:'AHSM',      name:'Belle',  email:'Belle.zhang@waiscz.com'},
+  acad:{role:'Academics', name:'Richard',email:''},
+  past:{role:'Pastoral',  name:'Paul',   email:''}
+};
+function people(){const p=(S&&S.people)||{};const o={};Object.keys(PEOPLE_DEFAULTS).forEach(k=>o[k]={...PEOPLE_DEFAULTS[k],...(p[k]||{})});return o;}
+function sigText(){const s=(S&&typeof S.signature==='string')?S.signature.trim():'';return s?'\n\n'+s:SIG;}
+function _mpWho(){const p=people();return [['me','Me'],['rt',p.rt.name+' & '+p.ahsm.name],['tutors','Tutors'],['acad','Academics'],['past','Pastoral']];}
+const MP_KINDS={action:'Action',pass:'Tell tutees',fyi:'FYI'};
+const MP_OLD={todo:'action',say:'pass',note:'fyi'};
 function _mpAll(){try{return JSON.parse(localStorage.getItem('meetingPoints')||'{}')||{};}catch(e){return{};}}
 function _mpSaveAll(o){try{localStorage.setItem('meetingPoints',JSON.stringify(o));}catch(e){}}
-let _mpTimer=null,_mpCur=null; // _mpCur = {key,title,date}
+let _mpTimer=null,_mpCur=null,_mpOpenIds=new Set(),_mpSendView=false;
 function _mpSaveSoon(){clearTimeout(_mpTimer);_mpTimer=setTimeout(_mpFlush,500);}
 function _mpFlush(){
   clearTimeout(_mpTimer);_mpTimer=null;if(!_mpCur)return;
@@ -24452,22 +24478,21 @@ function _mpFlush(){
 }
 window.addEventListener('pagehide',()=>{if(_mpTimer)_mpFlush();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&_mpTimer)_mpFlush();});
-function _mpKey(offset,idx,day){
-  let wk=offset;try{wk=getWeekMondayFor(offset).toLocaleDateString('en-CA');}catch(e){}
-  return wk+'_'+idx+'_'+day;
-}
+function _mpKey(offset,idx,day){let wk=offset;try{wk=getWeekMondayFor(offset).toLocaleDateString('en-CA');}catch(e){}return wk+'_'+idx+'_'+day;}
 function _mpDate(offset,day){
   try{const m=getWeekMondayFor(offset);const i=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(day);const d=new Date(m);d.setDate(m.getDate()+(i<0?0:i));return _dateToStr(d);}catch(e){return _todayStr();}
 }
 function _mpId(){return 'mp'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 function mpCount(offset,idx,day){const m=_mpAll()[_mpKey(offset,idx,day)];return m?m.items.length:0;}
+function _mpNice(ds){return new Date(ds+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});}
+function _mpIsAct(i){return i.type==='action'||i.type==='pass';}
 // Open action points from earlier meetings with the same name
 function _mpCarry(){
   if(!_mpCur)return[];
   const all=_mpAll(),out=[];
   Object.entries(all).forEach(([k,m])=>{
     if(k===_mpCur.key||!m||m.title!==_mpCur.title||!(m.date<_mpCur.date))return;
-    (m.items||[]).forEach(i=>{if((i.type==='todo'||i.type==='say')&&!i.done)out.push({k,i,date:m.date});});
+    (m.items||[]).forEach(i=>{const ty=MP_OLD[i.type]||i.type;if((ty==='action'||ty==='pass')&&!i.done)out.push({k,i:{...i,type:ty},date:m.date});});
   });
   return out.sort((a,b)=>a.date<b.date?-1:1);
 }
@@ -24480,13 +24505,11 @@ function mpOpen(offset,idx,day,title){
   const key=_mpKey(offset,idx,day);
   const m=_mpAll()[key];
   _mpCur={key,title:title||'Meeting',date:_mpDate(offset,day),items:m?JSON.parse(JSON.stringify(m.items||[])):[]};
-  if(!_mpCur.items.length)_mpCur.items.push({id:_mpId(),t:'',type:null,who:[]});
+  _mpCur.items.forEach(i=>{if(MP_OLD[i.type])i.type=MP_OLD[i.type];if(!i.at)i.at=0;});
+  _mpOpenIds=new Set();_mpSendView=false;
+  if(!_mpCur.items.length)_mpCur.items.push({id:_mpId(),t:'',type:null,who:[],at:Date.now()});
   let el=document.getElementById('mp-sheet');if(el)el.remove();
   el=document.createElement('div');el.id='mp-sheet';
-  const nice=new Date(_mpCur.date+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
-  el.innerHTML=`<div class="mp-top"><b>${_esc(_mpCur.title)}<small>Meeting points · ${nice}</small></b><button class="mp-x" onclick="mpClose()">Done</button></div>
-    <div id="mp-list"></div>
-    <div class="mp-bar"><div class="mp-copyrow" id="mp-copyrow"></div><button class="mp-add" onclick="mpNew()">＋ New point</button></div>`;
   document.body.appendChild(el);
   _mpRender();
   const last=_mpCur.items[_mpCur.items.length-1];
@@ -24496,109 +24519,177 @@ function mpClose(){
   _mpFlush();_mpCur=null;document.getElementById('mp-sheet')?.remove();
   try{renderTimetable();}catch(e){}try{_amLastCtxKey='';amRender();}catch(e){}
 }
-function _mpFocus(id){const ta=document.querySelector('#mp-list textarea[data-id="'+id+'"]');if(ta){ta.focus();try{ta.setSelectionRange(ta.value.length,ta.value.length);}catch(e){}ta.scrollIntoView({block:'center'});}}
+function _mpFocus(id){const ta=document.querySelector('#mp-list textarea[data-id="'+id+'"]');if(ta){ta.focus();try{ta.setSelectionRange(ta.value.length,ta.value.length);}catch(e){}ta.scrollIntoView({block:'nearest'});}}
 function _mpGrow(ta){ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';}
+function _mpSorted(i){return !!i.type&&(i.who||[]).length>0;}
+function _mpKindsFor(i){const onlyMe=(i.who||[]).length&&(i.who||[]).every(w=>w==='me');
+  return onlyMe?[['action','To do'],['fyi','Note']]:[['action','Action'],['pass','Tell tutees'],['fyi','FYI']];}
+function _mpSummary(i){
+  const who=_mpWho().filter(([v])=>(i.who||[]).includes(v)).map(x=>x[1]).join(', ');
+  const kind=(_mpKindsFor(i).find(k=>k[0]===i.type)||[])[1]||'';
+  return '→ '+who+' · '+kind;
+}
 function _mpItemHtml(i){
-  const sorted=!!i.type||(i.who||[]).length;
-  const types=MP_TYPES.map(([v,l,c])=>{const on=i.type===v;return `<button class="mp-chip${on?' on':''}" style="${on?'background:'+c+';border-color:'+c:''}" onclick="mpSetType('${i.id}','${v}')">${l}</button>`;}).join('');
-  const who=MP_WHO.map(([v,l])=>{const on=(i.who||[]).includes(v);return `<button class="mp-chip${on?' on':''}" style="${on?'background:'+MP_WHO_COL+';border-color:'+MP_WHO_COL:''}" onclick="mpToggleWho('${i.id}','${v}')">${l}</button>`;}).join('');
-  return `<div class="mp-item${sorted?'':' unsorted'}" data-id="${i.id}">
-    <textarea rows="1" data-id="${i.id}" placeholder="Type a point…" oninput="mpText(this)" onkeydown="mpKey(event,this)">${_esc(i.t||'')}</textarea>
-    <div class="mp-chips">${types}<span class="mp-sep"></span>${who}<button class="mp-del" onclick="mpDel('${i.id}')" title="Delete point">✕</button></div>
+  const open=!_mpSorted(i)||_mpOpenIds.has(i.id);
+  const who=_mpWho().map(([v,l])=>{const on=(i.who||[]).includes(v);return `<button class="mp-who${on?' on':''}" onclick="mpToggleWho('${i.id}','${v}')">${on?'→ ':''}${_esc(l)}</button>`;}).join('');
+  const kinds=_mpKindsFor(i).map(([v,l])=>`<button class="mp-seg${i.type===v?' on':''}" onclick="mpSetType('${i.id}','${v}')">${l}</button>`).join('');
+  return `<div class="mp-item${_mpSorted(i)?'':' unsorted'}" data-id="${i.id}">
+    <div style="display:flex;gap:6px;align-items:flex-start"><textarea rows="1" data-id="${i.id}" placeholder="Type a point…" oninput="mpText(this)" onkeydown="mpKey(event,this)">${_esc(i.t||'')}</textarea><button class="mp-del" onclick="mpDel('${i.id}')" aria-label="Delete point">✕</button></div>
+    ${open?`<div class="mp-sort">
+      <div class="mp-line"><span class="mp-lbl">For</span><div class="mp-whos">${who}</div></div>
+      <div class="mp-line"><span class="mp-lbl">What</span><div class="mp-segs">${kinds}</div></div>
+      ${_mpSorted(i)?`<button class="mp-fold" onclick="mpFold('${i.id}')">Done ✓</button>`:''}
+    </div>`:`<button class="mp-sum" onclick="mpUnfold('${i.id}')">${_esc(_mpSummary(i))} <span style="opacity:.6">✎</span></button>`}
   </div>`;
 }
 function _mpRender(){
-  const list=document.getElementById('mp-list');if(!list||!_mpCur)return;
-  const carry=_mpCarry();
-  list.innerHTML=(carry.length?`<div class="mp-carry"><div class="mp-carry-h">OPEN FROM LAST TIME (${carry.length})</div>${carry.map(c=>`<label class="mp-carry-row"><input type="checkbox" onchange="mpCarryDone('${c.k}','${c.i.id}',this.checked)"><span><b style="font-size:10px">${c.i.type==='todo'?'TO DO':'TO SAY'}</b> ${_esc(c.i.t)}</span></label>`).join('')}</div>`:'')
-    +_mpCur.items.map(_mpItemHtml).join('');
-  list.querySelectorAll('textarea').forEach(_mpGrow);
-  _mpCopyRow();
-}
-function _mpCopyRow(){
-  const row=document.getElementById('mp-copyrow');if(!row||!_mpCur)return;
+  const el=document.getElementById('mp-sheet');if(!el||!_mpCur)return;
   const its=_mpCur.items.filter(i=>(i.t||'').trim());
-  const whoUsed=MP_WHO.filter(([v])=>its.some(i=>(i.who||[]).includes(v)));
-  const myTodos=its.filter(i=>i.type==='todo'&&(i.who||[]).includes('me')&&!i.toTask).length;
-  row.innerHTML=its.length?`<button onclick="mpCopy()">📋 Copy all</button>`
-    +whoUsed.map(([v,l])=>`<button onclick="mpCopy('${v}')">📋 ${l}</button>`).join('')
-    +(whoUsed.some(([v])=>v==='tutors')?`<button onclick="mpEmailTutors()">✉ Email tutors</button>`:'')
-    +(myTodos?`<button onclick="mpToTasks()">✓ My ${myTodos} to-do${myTodos>1?'s':''} → tasks</button>`:''):'<span style="font-size:11px;color:#adb5bd;padding:6px 2px">Copy buttons appear once you have points.</span>';
+  const unsorted=its.filter(i=>!_mpSorted(i)).length;
+  if(_mpSendView){el.innerHTML=_mpSendHtml();return;}
+  const carry=_mpCarry();
+  el.innerHTML=`<div class="mp-top"><b>${_esc(_mpCur.title)}<small>Meeting points · ${_mpNice(_mpCur.date)}</small></b>
+      <button class="mp-x mp-send" onclick="mpSendOpen()">Send →</button><button class="mp-x" onclick="mpClose()">Done</button></div>
+    <div style="padding:10px 12px 0"><button class="mp-add" onclick="mpNew()">＋ New point</button>
+      ${unsorted?`<div style="font-size:11px;color:#b45309;margin-top:6px">${unsorted} point${unsorted>1?'s':''} not sorted yet</div>`:''}</div>
+    <div id="mp-list">${carry.length?`<div class="mp-carry"><div class="mp-carry-h">OPEN FROM LAST TIME (${carry.length})</div>${carry.map(c=>`<label class="mp-carry-row"><input type="checkbox" onchange="mpCarryDone('${c.k}','${c.i.id}',this.checked)"><span>${_esc(c.i.t)} <span style="font-size:10px;color:#868e96">${_esc(_mpSummary(c.i))}</span></span></label>`).join('')}</div>`:''}
+      ${_mpCur.items.slice().reverse().map(_mpItemHtml).join('')}</div>`;
+  el.querySelectorAll('#mp-list textarea').forEach(_mpGrow);
 }
 function _mpItem(id){return _mpCur&&_mpCur.items.find(i=>i.id===id);}
-function mpText(ta){const i=_mpItem(ta.dataset.id);if(!i)return;i.t=ta.value;_mpGrow(ta);_mpSaveSoon();_mpCopyRow();}
+function mpText(ta){const i=_mpItem(ta.dataset.id);if(!i)return;i.t=ta.value;_mpGrow(ta);_mpSaveSoon();}
 function _mpTouch(){try{return matchMedia('(pointer:coarse)').matches;}catch(e){return false;}}
 function mpKey(e,ta){
   // Laptop: Enter = new point, Shift+Enter = new line. Phone: Enter = new line (use the button).
-  if(e.key==='Enter'&&!e.shiftKey&&!_mpTouch()){e.preventDefault();mpNew(ta.dataset.id);}
-  if(e.key==='Backspace'&&!ta.value&&_mpCur.items.length>1){e.preventDefault();const idx=_mpCur.items.findIndex(i=>i.id===ta.dataset.id);mpDel(ta.dataset.id);const prev=_mpCur.items[Math.max(0,idx-1)];if(prev)setTimeout(()=>_mpFocus(prev.id),20);}
+  if(e.key==='Enter'&&!e.shiftKey&&!_mpTouch()){e.preventDefault();mpNew();}
+  if(e.key==='Backspace'&&!ta.value&&_mpCur.items.length>1){
+    e.preventDefault();const idx=_mpCur.items.findIndex(i=>i.id===ta.dataset.id);
+    mpDel(ta.dataset.id);const nxt=_mpCur.items[Math.max(0,idx-1)];if(nxt)setTimeout(()=>_mpFocus(nxt.id),20);}
 }
-function mpNew(afterId){
+function mpNew(){
   if(!_mpCur)return;
-  // reuse an empty last point instead of stacking blanks
-  const lastEmpty=!afterId&&_mpCur.items.length&&!(_mpCur.items[_mpCur.items.length-1].t||'').trim()?_mpCur.items[_mpCur.items.length-1]:null;
-  if(lastEmpty){_mpFocus(lastEmpty.id);return;}
-  const n={id:_mpId(),t:'',type:null,who:[]};
-  const at=afterId?_mpCur.items.findIndex(i=>i.id===afterId):-1;
-  if(at>=0)_mpCur.items.splice(at+1,0,n);else _mpCur.items.push(n);
-  _mpRender();_mpFocus(n.id);
+  // reuse an empty newest point instead of stacking blanks
+  const newest=_mpCur.items[_mpCur.items.length-1];
+  if(newest&&!(newest.t||'').trim()){_mpFocus(newest.id);return;}
+  const n={id:_mpId(),t:'',type:null,who:[],at:Date.now()};
+  _mpCur.items.push(n);_mpRender();_mpFocus(n.id);
+  const l=document.getElementById('mp-list');if(l)l.scrollTop=0;
 }
-function mpDel(id){if(!_mpCur)return;_mpCur.items=_mpCur.items.filter(i=>i.id!==id);if(!_mpCur.items.length)_mpCur.items.push({id:_mpId(),t:'',type:null,who:[]});_mpSaveSoon();_mpRender();}
+function mpDel(id){if(!_mpCur)return;_mpCur.items=_mpCur.items.filter(i=>i.id!==id);if(!_mpCur.items.length)_mpCur.items.push({id:_mpId(),t:'',type:null,who:[],at:Date.now()});_mpSaveSoon();_mpRender();}
 function _mpRepaint(id){
   const i=_mpItem(id);const box=document.querySelector('#mp-list .mp-item[data-id="'+id+'"]');if(!i||!box)return;
-  const tmp=document.createElement('div');tmp.innerHTML=_mpItemHtml(i);
-  box.querySelector('.mp-chips').replaceWith(tmp.querySelector('.mp-chips'));
-  box.classList.toggle('unsorted',!(i.type||(i.who||[]).length));
-  _mpCopyRow();
+  const tmp=document.createElement('div');tmp.innerHTML=_mpItemHtml(i);const nb=tmp.firstElementChild;
+  // keep the live textarea (and its focus/cursor) — swap only the sorting part
+  const oldSort=box.querySelector('.mp-sort,.mp-sum'),newSort=nb.querySelector('.mp-sort,.mp-sum');
+  if(oldSort&&newSort)oldSort.replaceWith(newSort);
+  box.classList.toggle('unsorted',!_mpSorted(i));
+  const u=_mpCur.items.filter(x=>(x.t||'').trim()&&!_mpSorted(x)).length;
+  const note=document.querySelector('#mp-sheet .mp-add + div');
+  if(note)note.textContent=u?u+' point'+(u>1?'s':'')+' not sorted yet':'';
 }
-function mpSetType(id,v){const i=_mpItem(id);if(!i)return;i.type=i.type===v?null:v;_mpSaveSoon();_mpRepaint(id);}
-function mpToggleWho(id,v){const i=_mpItem(id);if(!i)return;i.who=i.who||[];const k=i.who.indexOf(v);if(k<0)i.who.push(v);else i.who.splice(k,1);_mpSaveSoon();_mpRepaint(id);}
-// Text for copying: by person, action points first, then other points; unsorted at the end
-function _mpText(only){
-  const its=(_mpCur?_mpCur.items:[]).filter(i=>(i.t||'').trim());
-  const nice=new Date(_mpCur.date+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
-  const line=i=>'• '+(i.type==='todo'?'To do: ':i.type==='say'?'To say: ':'')+i.t.trim().replace(/\n/g,'\n  ');
-  const sec=(name,list)=>{
-    const act=list.filter(i=>i.type==='todo'||i.type==='say'),oth=list.filter(i=>!(i.type==='todo'||i.type==='say'));
-    let s=name.toUpperCase()+'\n';
-    if(act.length)s+='Action points\n'+act.map(line).join('\n')+'\n';
-    if(oth.length)s+=(act.length?'Other points\n':'')+oth.map(line).join('\n')+'\n';
-    return s;
-  };
-  let out=_mpCur.title+' — '+nice+'\n\n';
-  if(only){const w=MP_WHO.find(x=>x[0]===only);out+=sec(w?w[1]:only,its.filter(i=>(i.who||[]).includes(only)));return out.trim();}
-  MP_WHO.forEach(([v,l])=>{const l2=its.filter(i=>(i.who||[]).includes(v));if(l2.length)out+=sec(l,l2)+'\n';});
-  const un=its.filter(i=>!(i.who||[]).length);
-  if(un.length)out+=sec('Not assigned to anyone',un);
-  return out.trim();
+function mpSetType(id,v){const i=_mpItem(id);if(!i)return;i.type=i.type===v?null:v;if(_mpSorted(i))_mpOpenIds.delete(id);_mpSaveSoon();_mpRepaint(id);}
+function mpToggleWho(id,v){
+  const i=_mpItem(id);if(!i)return;i.who=i.who||[];const k=i.who.indexOf(v);if(k<0)i.who.push(v);else i.who.splice(k,1);
+  if(i.type==='pass'&&i.who.length&&i.who.every(w=>w==='me'))i.type=null; // "tell tutees" makes no sense for yourself
+  if(_mpSorted(i)&&!_mpOpenIds.has(id)){/* first time complete: fold */}
+  _mpSaveSoon();_mpRepaint(id);
 }
+function mpFold(id){_mpOpenIds.delete(id);_mpRepaint(id);}
+function mpUnfold(id){_mpOpenIds.add(id);_mpRepaint(id);}
+// ── Emails: written as a short professional message per person ──
+function _mpBullets(list){return list.map(i=>'• '+i.t.trim().replace(/\n/g,'\n  ')).join('\n');}
+function _mpGroupItems(g){return _mpCur.items.filter(i=>(i.t||'').trim()&&(i.who||[]).includes(g)).sort((a,b)=>(a.at||0)-(b.at||0));}
+function _mpEmail(g){
+  const p=people(),its=_mpGroupItems(g),nice=_mpNice(_mpCur.date);
+  const act=its.filter(i=>i.type==='action'),pass=its.filter(i=>i.type==='pass'),fyi=its.filter(i=>i.type!=='action'&&i.type!=='pass');
+  if(g==='me'){
+    let b='';
+    if(act.length)b+='To do\n'+_mpBullets(act)+'\n\n';
+    if(fyi.length||pass.length)b+='Notes\n'+_mpBullets(fyi.concat(pass))+'\n';
+    return {to:p.me.email,subject:'My notes — '+_mpCur.title+' ('+nice+')',body:b.trim()};
+  }
+  const greet={rt:'Dear '+p.rt.name+' and '+p.ahsm.name+',',tutors:'Dear tutors,',acad:'Dear '+p.acad.name+',',past:'Dear '+p.past.name+','}[g]||'Dear colleagues,';
+  const when=_mpCur.date===_todayStr()?'today\'s '+_mpCur.title+' meeting':'the '+_mpCur.title+' meeting on '+nice;
+  let b=greet+'\n\nFollowing '+when+', please see the points below.\n\n';
+  if(act.length)b+='Action needed\n'+_mpBullets(act)+'\n\n';
+  if(pass.length)b+=(g==='tutors'?'Please inform your tutees':'Please pass on')+'\n'+_mpBullets(pass)+'\n\n';
+  if(fyi.length)b+='For your information\n'+_mpBullets(fyi)+'\n\n';
+  b+='Many thanks,'+sigText();
+  const to={rt:[p.rt.email,p.ahsm.email],tutors:(TUTORS||[]).map(t=>t.email),acad:[p.acad.email],past:[p.past.email]}[g]||[];
+  return {to:to.filter(Boolean).join(','),subject:_mpCur.title+' meeting — '+nice,body:b};
+}
+function _mpSendHtml(){
+  const groups=_mpWho().filter(([v])=>_mpGroupItems(v).length);
+  const un=_mpCur.items.filter(i=>(i.t||'').trim()&&!(i.who||[]).length);
+  const myTodos=_mpGroupItems('me').filter(i=>i.type==='action'&&!i.toTask).length;
+  const lbl={action:'Action',pass:'Tell tutees',fyi:'FYI'};
+  return `<div class="mp-top"><button class="mp-x" onclick="mpSendClose()">← Back</button><b style="margin-left:4px">Send<small>${_esc(_mpCur.title)} · ${_mpNice(_mpCur.date)}</small></b></div>
+    <div id="mp-list">${groups.length?groups.map(([g,l])=>{const its=_mpGroupItems(g);const e=_mpEmail(g);
+      return `<div class="mp-item"><div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><b style="flex:1;font-size:14px">${_esc(l)} · ${its.length}</b>
+        ${g==='me'&&myTodos?`<button class="mp-sbtn" onclick="mpToTasks()">Add ${myTodos} to tasks</button>`:''}
+        <button class="mp-sbtn" onclick="mpCopy('${g}')">Copy</button><button class="mp-sbtn mp-sbtn-p" onclick="mpEmail('${g}')">Email</button></div>
+        ${its.map(i=>`<div style="font-size:12.5px;color:#495057;padding:2px 0"><span style="font-size:10px;font-weight:800;color:#868e96">${g==='me'&&i.type==='action'?'TO DO':g==='me'?'NOTE':(lbl[i.type]||'FYI').toUpperCase()}</span> ${_esc(i.t.trim())}</div>`).join('')}
+        ${!e.to?`<div style="font-size:11px;color:#b45309;margin-top:4px">No email address yet — add it in Settings → Contacts.</div>`:''}</div>`;}).join('')
+      :'<div style="text-align:center;color:#868e96;font-size:13px;padding:2rem 1rem">Sort points first: pick who each one is for.</div>'}
+      ${un.length?`<div style="font-size:12px;color:#b45309;padding:6px 2px">${un.length} point${un.length>1?'s are':' is'} not for anyone yet and won't be sent.</div>`:''}
+      ${groups.length?`<button class="mp-add" style="background:#fff;color:#15803d;border:1.5px solid #15803d;margin-top:6px" onclick="mpCopy()">Copy everything</button>`:''}
+    </div>`;
+}
+function mpSendOpen(){_mpFlush();_mpSendView=true;_mpRender();}
+function mpSendClose(){_mpSendView=false;_mpRender();}
 function _mpClip(txt){
   const done=()=>{try{showToastMsg('📋 Copied','#15803d');}catch(e){}};
   try{if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(done,()=>fb());return;}}catch(e){}
   fb();
   function fb(){const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;top:-1000px';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){}ta.remove();}
 }
-function mpCopy(only){_mpFlush();_mpClip(_mpText(only));}
-function mpEmailTutors(){
-  _mpFlush();
-  const to=(TUTORS||[]).map(t=>t.email).filter(Boolean).join(',');
-  const body=_mpText('tutors');
-  location.href='mailto:'+encodeURIComponent(to).replace(/%2C/g,',')+'?subject='+encodeURIComponent(_mpCur.title+' — points for tutors')+'&body='+encodeURIComponent(body);
+function _mpText(only){
+  if(only){const e=_mpEmail(only);return e.body;}
+  return _mpWho().filter(([v])=>_mpGroupItems(v).length).map(([v,l])=>'TO: '+l.toUpperCase()+'\n\n'+_mpEmail(v).body).join('\n\n────────────\n\n');
 }
+function mpCopy(g){_mpFlush();_mpClip(_mpText(g));}
+function mpEmail(g){
+  _mpFlush();const e=_mpEmail(g);
+  if(!e.to){try{showToastMsg('No address yet — add it in Settings → Contacts','#b45309');}catch(_){}}
+  location.href='mailto:'+encodeURIComponent(e.to).replace(/%2C/g,',').replace(/%40/g,'@')+'?subject='+encodeURIComponent(e.subject)+'&body='+encodeURIComponent(e.body);
+}
+function mpEmailTutors(){mpEmail('tutors');}
 function mpToTasks(){
   if(!_mpCur)return;
   const cats=S.planCategories||[];const cat=(cats[0]||{}).id||null;
   const dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];let n=0;
   _mpCur.items.forEach(i=>{
-    if(i.type!=='todo'||!(i.who||[]).includes('me')||i.toTask||!(i.t||'').trim())return;
+    if(i.type!=='action'||!(i.who||[]).includes('me')||i.toTask||!(i.t||'').trim())return;
     S.planData=S.planData||[];
     S.planData.push({id:'mpt'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:i.t.trim().split('\n')[0],cat,scope:'day',date:_todayStr(),day:dn[new Date().getDay()],src:'meeting'});
     i.toTask=true;n++;
   });
   if(!n)return;
   try{_savePlanNow();}catch(e){try{saveSettings();}catch(_){}}
-  _mpSaveSoon();_mpCopyRow();
+  _mpSaveSoon();_mpRender();
   try{showToastMsg('✓ '+n+' added to today\'s tasks','#15803d');}catch(e){}
+}
+// ── Settings: people + signature (nothing hard-coded) ──
+function renderPeopleSettings(){
+  const el=document.getElementById('people-settings');if(!el)return;
+  const p=people();
+  const sig=(S&&typeof S.signature==='string'&&S.signature.trim())?S.signature:SIG.replace(/^\s+/,'');
+  el.innerHTML=`<div style="padding:10px 14px 12px;border-bottom:1px solid var(--border)">
+    <div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:6px">People (meeting emails)</div>
+    ${Object.keys(PEOPLE_DEFAULTS).map(k=>`<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
+      <span style="width:72px;font-size:11px;color:#868e96">${p[k].role}</span>
+      <input id="pp-${k}-name" class="td-in" style="width:84px" value="${_esc(p[k].name)}" placeholder="Name">
+      <input id="pp-${k}-email" class="td-in" style="flex:1" value="${_esc(p[k].email)}" placeholder="email@waiscz.com"></div>`).join('')}
+    <div style="font-size:10.5px;color:#868e96;margin:2px 0 8px">Names are used to greet people ("Dear Richard,"); the role is never written in emails.</div>
+    <div style="font-size:12px;font-weight:700;color:var(--text2);margin:6px 0">Email signature</div>
+    <textarea id="pp-sig" rows="7" style="width:100%;box-sizing:border-box;font-size:12px;padding:8px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit">${_esc(sig)}</textarea>
+    <button class="settings-save-btn" onclick="savePeopleSettings()">Save</button>
+  </div>`;
+}
+function savePeopleSettings(){
+  const o={};Object.keys(PEOPLE_DEFAULTS).forEach(k=>{o[k]={name:(document.getElementById('pp-'+k+'-name')||{}).value||'',email:((document.getElementById('pp-'+k+'-email')||{}).value||'').trim()};});
+  S.people=o;S.signature=(document.getElementById('pp-sig')||{}).value||'';
+  saveSettings();try{showToastMsg('✓ Contacts saved','#15803d');}catch(e){}
 }
 function _mpIsMeeting(cell){const c=cell&&(cell.cat||cell.tp);return c==='meeting';}
 // ── Special days ─────────────────────────────────────────────────────────────
@@ -31063,6 +31154,7 @@ function showPlanTab(btn){
 }
 function showSettingsTab(){
   if(ttEditMode)lockEditMode();
+  setTimeout(()=>{try{renderPeopleSettings();}catch(e){}},0);
   const sb=document.getElementById('settings-locked'),sc=document.getElementById('settings-content');
   if(sb)sb.style.display='block';
   if(sc)sc.style.display='none';
@@ -31167,8 +31259,17 @@ function emailBox(to,cc,subject,body,id){
     <div class="email-row"><div class="email-fw"><span class="email-lbl">Subject: </span><span class="email-field">${subject}</span></div><button class="mini-copy" onclick="mc('sub','${id}',this)">Copy</button></div>
     <div class="email-body-text" id="ebody-${id}">${body}</div>
     <label class="sig-toggle"><input type="checkbox" id="sig-${id}" onchange="toggleSig('${id}')"> Include Signature</label>
-    <div class="btn-row"><button class="copy-btn" onclick="copyBody('${id}',this)">Copy Body</button></div>
+    <div class="btn-row"><button class="copy-btn" onclick="copyBody('${id}',this)">Copy Body</button><button class="copy-btn" style="background:#1971c2;color:#fff;border-color:#1971c2" onclick="ebMail('${id}')">✉ Open in email</button></div>
   </div>`;
+}
+// Opens the email app with To, CC, subject and body filled in (signature included if ticked)
+function ebMail(id){
+  const d=window['_eb_'+id]||{},el=document.getElementById('ebody-'+id);
+  const strip=s=>{const x=document.createElement('div');x.innerHTML=String(s||'');return (x.textContent||'').trim();};
+  const list=s=>strip(s).split(/[;,]\s*/).map(x=>x.trim()).filter(Boolean).join(',');
+  const body=el?el.innerText:strip(d.body);
+  const cc=list(d.cc);
+  location.href='mailto:'+list(d.to)+'?'+(cc?'cc='+cc+'&':'')+'subject='+encodeURIComponent(strip(d.subject))+'&body='+encodeURIComponent(body);
 }
 function fmtDetDate(ds){
   const d=new Date(ds+'T00:00:00');
@@ -31252,7 +31353,7 @@ function setWDDate(){
 function stepHTML(num,title,content,id){return`<div class="step-item"><div class="step-num" id="sn-${id}">${num}</div><div class="step-body"><div class="step-title">${title}</div>${content}<div class="step-check"><input type="checkbox" id="${id}" onchange="markStep(this)"><label for="${id}">Done</label></div></div></div>`;}
 function toggleSig(id){
   const cb=document.getElementById('sig-'+id),el=document.getElementById('ebody-'+id),d=window['_eb_'+id]||{};
-  if(el)el.textContent=cb.checked?d.body+SIG:d.body;
+  if(el)el.textContent=cb.checked?d.body+sigText():d.body;
 }
 function updatePM(){
   const s=gv('pm-student')||'[Student]',fn=firstName(s);
@@ -39646,7 +39747,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v269';
+const APP_BUILD='v270';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
