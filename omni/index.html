@@ -7990,6 +7990,61 @@ function glTickSet(ei,si){
 }
 function glSetW(ei,si,v){_gymLiveExs[ei].sets[si].weight=v;const sets=_gymLiveExs[ei].sets;for(let i=si+1;i<sets.length;i++){if(!sets[i].done)sets[i].weight=v;}}
 function glSkipRest(){_gymLiveRestType=null;_gymLiveRestBeepDone=true;_gymLiveRender();}
+// ── Gym tick from the planner or the habits list ──
+// These two were lost in an upload in June, so the gym tick did nothing since then.
+// The tick shows at once; the session is saved behind it and taken back if the save fails.
+let _gymQuickBusy=false;
+async function logGymQuick(){
+  if(_gymQuickBusy)return;
+  if(_hasSessToday()){showToast('Session already logged');return;}
+  const type=typeof _todayType==='function'?_todayType():'Session';
+  if(!type){showToast('No gym day today');return;}
+  _gymQuickBusy=true;
+  const tmp={id:'tmp_'+Date.now(),date:todayStr(),session_type:type,notes:'Quick log',_pending:true};
+  GSESS.unshift(tmp);HAB_DATA.gym=tmp;renderDay();
+  try{
+    const{data:sess,error}=await supaFrom('omni_gym_sessions')
+      .insert({date:todayStr(),session_type:type,programme_id:GPROG?.id||null,notes:'Quick log'})
+      .select().single();
+    if(error||!sess)throw error||new Error('no reply');
+    const k=GSESS.indexOf(tmp);if(k>=0)GSESS[k]=sess;
+    if(HAB_DATA.gym===tmp)HAB_DATA.gym=sess;
+    showToast('Gym session logged ✓');
+  }catch(e){
+    GSESS=GSESS.filter(x=>x!==tmp);if(HAB_DATA.gym===tmp)HAB_DATA.gym=null;
+    showToast('Gym not saved: '+((e&&e.message)||e),3800);
+  }finally{
+    _gymQuickBusy=false;
+    if(typeof _habDirty==='function')_habDirty();
+    renderDay();if(typeof renderGymToday==='function'&&_curTab==='gym')renderGymToday();
+  }
+}
+
+async function unlogGymQuick(){
+  if(_gymQuickBusy)return;
+  const sess=GSESS.find(s=>s.date===todayStr())||(HAB_DATA.gym&&HAB_DATA.gym.date===todayStr()?HAB_DATA.gym:null);
+  if(!sess){showToast('No session to remove');return;}
+  if(sess.notes!=='Quick log'&&!confirm('Remove today\'s '+(sess.session_type||'gym')+' session and its sets?'))return;
+  _gymQuickBusy=true;
+  const before=GSESS.slice(),hab=HAB_DATA.gym;
+  GSESS=GSESS.filter(s=>s.id!==sess.id);HAB_DATA.gym=null;renderDay();
+  try{
+    let r=await supaFrom('omni_gym_sets').delete().eq('session_id',sess.id);
+    if(r&&r.error)throw r.error;
+    r=await supaFrom('omni_gym_sessions').delete().eq('id',sess.id);
+    if(r&&r.error)throw r.error;
+    GSETS=GSETS.filter(s=>s.session_id!==sess.id);
+    showToast('Session removed');
+  }catch(e){
+    GSESS=before;HAB_DATA.gym=hab;
+    showToast('Not removed: '+((e&&e.message)||e),3800);
+  }finally{
+    _gymQuickBusy=false;
+    if(typeof _habDirty==='function')_habDirty();
+    renderDay();if(typeof renderGymToday==='function'&&_curTab==='gym')renderGymToday();
+  }
+}
+
 async function glSaveAndClose(){
   const type=_gymLiveSessType;
   const{data:sess,error}=await supaFrom('omni_gym_sessions').insert({date:todayStr(),session_type:type,programme_id:GPROG?.id||null,notes:''}).select().single();
