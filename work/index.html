@@ -2706,7 +2706,7 @@ const SYNC_KEYS=['specialDays','ccState','settings','tutors','students','archive
   'boarderRooms','hwkCollapseState','nightDuties','fridayDuties','fridayTermRange',
   'linksData','holidaysData','schoolYear','tutorMeetings','globalDefault',
   'ttCollapsePast','ttShowExtended','ttShowWeekend','settingsSections','planData','planCategories',
-  'dayStructure','dayStructureDefault','slotOutlines','categoryDefs','lessonPlans','lessonDone','tutorChecks','detLog','omniNamesInWork'];
+  'dayStructure','dayStructureDefault','slotOutlines','categoryDefs','lessonPlans','lessonDone','tutorChecks','detLog','omniNamesInWork','dutyMeta','dutyOverrides'];
 
 // UI synced separately (pin_ts stays local only — security)
 
@@ -2779,6 +2779,15 @@ async function _syncFlush(){
   }finally{_syncFlushing=false;}
 }
 setInterval(_syncFlush,30000);
+// One-time: duty settings used to live on this phone only. Once the cloud is
+// ready, push them up if the cloud has never had them (never overwrites).
+setTimeout(function _dutyPushOnce(){
+  try{
+    if(typeof _bootSyncGate!=='undefined'&&_bootSyncGate){setTimeout(_dutyPushOnce,5000);return;}
+    if(!_supaReady||!window._srvKeys)return;
+    ['dutyMeta','dutyOverrides'].forEach(k=>{const v=localStorage.getItem(k);if(v&&!window._srvKeys.has(k))supaSave(k,v);});
+  }catch(e){}
+},20000);
 window.addEventListener('online',()=>setTimeout(_syncFlush,1000));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(_syncFlush,1500);});
 
@@ -2788,6 +2797,7 @@ async function supaLoad(){
     if(error)throw error;
     if(data&&data.length){
       console.log('supaLoad: got keys=',data.map(r=>r.key));
+      window._srvKeys=new Set(data.map(r=>r.key));
       const _q=_syncQ();let _qChanged=false; // queued local edits vs server: newer timestamp wins
       data.forEach(row=>{
         try{
@@ -27742,20 +27752,21 @@ async function _workHolRet(name, holiday, btn){
 async function _updateSanctionsBadge(){
   try{
     const today_=_todayStr();
-    const{data}=await supa.from('boarding_penalties')
-      .select('id',{count:'exact'}).in('status',['active','pending'])
+    // Same rule as the list: only students who are boarders now count
+    const boarderNames=new Set(STUDENTS.filter(s=>(HAWKING_STATUS[s.name]||{}).boarder).map(s=>s.name));
+    const{data:all}=await supa.from('boarding_penalties')
+      .select('student_name,penalty_date').in('status',['active','pending'])
       .neq('infraction_type','late_floor');
-    const count=(data||[]).length;
+    const data=(all||[]).filter(p=>boarderNames.has(p.student_name));
+    const count=data.length;
     const badge=document.getElementById('hwk-sanctions-badge');
     if(badge){
       if(count>0){badge.textContent=count;badge.style.display='inline';}
       else{badge.style.display='none';}
       // Color tab red if any overdue
-      const {data:od}=await supa.from('boarding_penalties')
-        .select('id').in('status',['active','pending'])
-        .neq('infraction_type','late_floor').lt('penalty_date',today_);
+      const od=data.filter(p=>p.penalty_date&&p.penalty_date<today_);
       const stab=document.getElementById('hwk-stab-sanctions');
-      if(stab&&od?.length>0)badge.style.background='#dc2626';
+      if(stab&&od.length>0)badge.style.background='#dc2626';
       else if(badge)badge.style.background='#d97706';
     }
   }catch(e){}
@@ -28047,8 +28058,56 @@ async function renderHawkingRegister(el, preloadedMap){
     }
   }catch(e){}
 }
+// The housemaster can register any session at any time from My House; the
+// switch picks which of today's registers you are looking at and ticking.
+let _hwkRegSess=null; // null = follow the clock
+function _hwkSess(){return _hwkRegSess||getCurrentSession();}
+function hwkRegSess(s){
+  _hwkRegSess=(s===getCurrentSession())?null:s;
+  const el=document.getElementById('hawking-list-content');
+  if(el&&_hwkFilter==='register'){const sy=window.scrollY;_renderHawkingRegisterNow(el,window._cachedExcusedMap||{},(_regPenCache&&_regPenCache.date===_todayStr())?_regPenCache.map:{});window.scrollTo(0,sy);}
+}
+function _hwkRegBtns(name,st){
+  const c={present:'#16a34a',absent:'#dc2626',excused:'#d97706'},l={present:'P',absent:'A',excused:'E'};
+  const n=_esc(name).replace(/"/g,'&quot;');
+  return `<div class="hwk-reg-btns" style="display:flex;gap:3px;flex-shrink:0">${['present','absent','excused'].map(o=>{const on=st===o;
+    return `<button data-n="${n}" onclick="event.stopPropagation();_hwkRegTap(this.dataset.n,'${o}')" title="${o}" style="width:28px;height:28px;border-radius:7px;font-size:12px;font-weight:800;cursor:pointer;padding:0;border:1.5px solid ${on?c[o]:'#e5e7eb'};background:${on?c[o]:'#fff'};color:${on?'#fff':c[o]}">${l[o]}</button>`;}).join('')}</div>`;
+}
+function _hwkRegTap(name,status){
+  const sess=_hwkSess();
+  if(!_brStates[sess])_brStates[sess]={};
+  const cur=(_brStates[sess][name]||{}).status;
+  const prev=_brStates[sess][name]||{};
+  if(cur===status)delete _brStates[sess][name];
+  else _brStates[sess][name]={...prev,status,updatedAt:new Date().toISOString(),updatedBy:'HSM'};
+  if(sess===_brCurrentSession){if(_brStates[sess][name])_brState[name]=_brStates[sess][name];else delete _brState[name];}
+  // newest registration per student across sessions (what other screens show)
+  let best=null;Object.entries(_brStates).forEach(([s,m])=>{const d=m&&m[name];if(d&&(!best||(d.updatedAt||'')>(best.updatedAt||'')))best={...d,session:s};});
+  if(best)_brStateMerged[name]=best;else delete _brStateMerged[name];
+  hwkRegSess(sess===getCurrentSession()?null:sess);
+  if(sess===_brCurrentSession){try{_brRerender();}catch(e){}}
+  (async()=>{
+    const today=_brToday();
+    for(let a=0;a<3;a++){
+      try{
+        if(cur===status){
+          const r=await supa.from('boarding_registrations').delete().eq('student_name',name).eq('register_date',today).eq('session_type',sess);
+          if(r&&r.error)throw r.error;
+        }else{
+          const r=await supa.from('boarding_registrations').upsert({student_name:name,register_date:today,status,updated_by:'HSM',session_type:sess,updated_at:new Date().toISOString(),
+            late_wake:prev.lateWake||false,late_floor:prev.lateFloor||false,late_sleep:prev.lateSleep||false},{onConflict:'student_name,register_date,session_type'});
+          if(r&&r.error)throw r.error;
+        }
+        supa.from('boarding_registration_history').insert({student_name:name,register_date:today,previous_status:cur||null,new_status:cur===status?null:status,changed_by:'HSM',session_type:sess}).then(()=>{},()=>{});
+        return;
+      }catch(e){if(a===2){console.warn('My House register save failed',e);try{showToastMsg('✗ Register not saved — check connection','#dc2626');}catch(_){}}else await new Promise(r=>setTimeout(r,600*(a+1)));}
+    }
+  })();
+}
 function _renderHawkingRegisterNow(el, excusedMap, _penaltyMap){
   excusedMap=excusedMap||{};_penaltyMap=_penaltyMap||{};
+  const _sessNow=getCurrentSession(),_sess=_hwkSess();
+  const _ss=_brStates[_sess]||{};
   const today=_todayStr();
   // Use _hwkScope to determine people list
   let people=[];
@@ -28070,7 +28129,7 @@ function _renderHawkingRegisterNow(el, excusedMap, _penaltyMap){
   // Count summary — excused map counts as excused if unregistered
   const counts={present:0,absent:0,excused:0,late:0,unregistered:0};
   people.forEach(p=>{
-    let st=(_brState[p.name]||{}).status||'unregistered';
+    let st=(_ss[p.name]||{}).status||'unregistered';
     const _exc=excusedMap[p.name];
     const _leaveState=_exc?.state||null;
     if(_exc&&(_leaveState==='excused'||_exc.type==='activity'||_exc.leave_type==='longterm'))st='excused';
@@ -28082,7 +28141,7 @@ function _renderHawkingRegisterNow(el, excusedMap, _penaltyMap){
 
   const _rf=window._regFilter||'all';
   const filteredPeople=_rf==='all'?people:people.filter(p=>{
-    const _st=(_brState[p.name]||{}).status||'unregistered';
+    const _st=(_ss[p.name]||{}).status||'unregistered';
     const _exc=excusedMap[p.name];
     const _auto=_exc&&(_exc.state==='excused'||_exc.type==='activity');
     const _eff=_auto?'excused':_st;
@@ -28091,7 +28150,7 @@ function _renderHawkingRegisterNow(el, excusedMap, _penaltyMap){
   let rows='';
   filteredPeople.forEach((p,i)=>{
     // Use merged state (all sessions) so morning registrations show during prep
-    const stObj=(_brStateMerged[p.name]||_brState[p.name])||{};
+    const stObj=_ss[p.name]||{};
     let st=stObj.status||'unregistered';
     const excuseInfo=excusedMap[p.name]||null;
     const leaveState=excuseInfo?.state||null; // 'pending_departure'|'excused'|null
@@ -28174,13 +28233,17 @@ function _renderHawkingRegisterNow(el, excusedMap, _penaltyMap){
       <button onclick="openGateMsg({name:'${p.name.replace(/'/g,"\'")}',leaveType:'${(excuseInfo&&excuseInfo.type)||''}'})" style="font-size:12px;padding:3px 6px;border-radius:5px;border:1px solid #f59e0b;background:#fffbeb;color:#d97706;cursor:pointer" title="Gate pass message">📨</button>
       ${typeTag}
       ${displayBadge}
+      ${p.type==='tutor'?'':_hwkRegBtns(p.name,stObj.status||'')}
     </div>`;
   });
 
   const hasFireData=_fireSubmitted;
   const revertBtn=hasFireData?`<button onclick="revertFromFire()" style="font-size:10px;padding:3px 8px;border-radius:5px;border:1px solid #f97316;background:#fff7ed;color:#c2410c;cursor:pointer;font-weight:600;white-space:nowrap">🔥 Revert</button>`:'';
   const fetchedAt=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const _sessPills=`<div id="hwk-reg-sess" style="display:flex;gap:6px;padding:8px 12px 0;background:#f8fafc">${['morning','prep','hoob'].map(s=>{const on=s===_sess;
+    return `<button onclick="hwkRegSess('${s}')" style="flex:1;font-size:11.5px;font-weight:700;padding:7px 2px;border-radius:8px;cursor:pointer;border:1.5px solid ${on?'#00205B':'#e2e8f0'};background:${on?'#00205B':'#fff'};color:${on?'#fff':'#495057'}">${getSessionEmoji(s)} ${s==='hoob'?'Heads on beds':s==='prep'?'Prep':'Morning'}${s===_sessNow?'<span style="font-size:9px;font-weight:600;opacity:.75"> · now</span>':''}</button>`;}).join('')}</div>`;
   el.innerHTML=`<div>
+    ${_sessPills}
     <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:2;flex-wrap:wrap;gap:4px">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <span onclick="setRegFilter('all')" style="font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;cursor:pointer;background:${!window._regFilter||window._regFilter==='all'?'#374151':'transparent'};color:${!window._regFilter||window._regFilter==='all'?'#fff':'#374151'}">${registered}/${total}</span>
@@ -28779,7 +28842,7 @@ function renderClassContent(){
       `:`
       <div class="point-btn-wrap">
         <button onclick="addPoint('${currentClassId}','${s.preferred} ${s.surname}',1,event)" title="House Point" style="font-size:14px;width:26px;height:26px;border:1px solid #86efac;border-radius:50%;background:#dcfce7;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">+</button>
-        ${getTodayHPCount(currentClassId,s.preferred+' '+s.surname)>0?`<span class="hp-badge" onclick="removeLastHP('${currentClassId}','${s.preferred} ${s.surname}',event)" title="Tap to undo last house point" style="cursor:pointer">${getTodayHPCount(currentClassId,s.preferred+' '+s.surname)} ✕</span>`:''}
+        ${(()=>{const _n=getTodayHPCount(currentClassId,s.preferred+' '+s.surname);return `<span class="hp-badge" data-hpk="${_hpKey(currentClassId,s.preferred+' '+s.surname)}" data-hpm="list" onclick="removeLastHP('${currentClassId}','${s.preferred} ${s.surname}',event)" title="Tap to undo last house point" style="cursor:pointer;${_n?'':'display:none'}">${_n} ✕</span>`;})()}
       </div>
       <div class="point-btn-wrap">
         <button onclick="openNegModal('${currentClassId}','${s.preferred} ${s.surname}',event)" title="Negative" style="font-size:14px;width:26px;height:26px;border:1px solid #fca5a5;border-radius:50%;background:#fee2e2;color:#c92a2a;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">−</button>
@@ -30047,8 +30110,30 @@ function getTodayNegCount(classId,studentName){
   return POINTS_LOG.filter(e=>e.type==='neg'&&e.classId===classId&&e.student===studentName&&e.date===t).length;
 }
 
+// Points: a tap changes only that student's counter on screen, and the log is
+// saved a moment later in one go. (Before: every tap rebuilt the whole class
+// list AND the whole live screen and uploaded six data sets, so the button was
+// replaced under the finger, taps seemed lost, then several landed at once.)
+let _hpLastTap={},_ptsTimer=null;
+function _hpKey(classId,name){return encodeURIComponent(classId+'|'+name);}
+function _hpPaint(classId,name){
+  const n=getTodayHPCount(classId,name);
+  document.querySelectorAll('[data-hpk="'+_hpKey(classId,name)+'"]').forEach(el=>{
+    const m=el.getAttribute('data-hpm');
+    if(m==='list'){el.textContent=n+' ✕';el.style.display=n?'':'none';}
+    else if(m==='live')el.textContent=n?n+' ✕':'';
+    else el.textContent=n||'';
+  });
+}
+function _ptsSaveNow(){clearTimeout(_ptsTimer);_ptsTimer=null;try{localStorage.setItem('pointsLog',JSON.stringify(POINTS_LOG));}catch(e){}}
+function _ptsSaveSoon(){clearTimeout(_ptsTimer);_ptsTimer=setTimeout(_ptsSaveNow,800);}
+window.addEventListener('pagehide',()=>{if(_ptsTimer)_ptsSaveNow();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&_ptsTimer)_ptsSaveNow();});
 function addPoint(classId,studentName,val,e){
   if(e)e.stopPropagation();
+  const k=classId+'|'+studentName,t0=Date.now();
+  if(_hpLastTap[k]&&t0-_hpLastTap[k]<350)return; // one tap = one point, even if the phone fires it twice
+  _hpLastTap[k]=t0;
   const now=new Date();
   POINTS_LOG.push({
     type:'hp',
@@ -30058,9 +30143,8 @@ function addPoint(classId,studentName,val,e){
     date:_todayStr(),
     time:now.toTimeString().slice(0,5)
   });
-  saveListsData();
-  renderClassContent();
-  if(_amOpen){_amLastCtxKey='';amRender();}
+  _hpPaint(classId,studentName);
+  _ptsSaveSoon();
 }
 
 function removeLastHP(classId,studentName,e){
@@ -30071,9 +30155,8 @@ function removeLastHP(classId,studentName,e){
     const entry=POINTS_LOG[i];
     if(entry.type==='hp'&&entry.classId===classId&&entry.student===studentName&&entry.date===t){
       POINTS_LOG.splice(i,1);
-      saveListsData();
-      renderClassContent();
-      if(_amOpen){_amLastCtxKey='';amRender();}
+      _hpPaint(classId,studentName);
+      _ptsSaveSoon();
       return;
     }
   }
@@ -30111,7 +30194,7 @@ function saveNegModal(){
     date:_todayStr(),
     time:now.toTimeString().slice(0,5)
   });
-  saveListsData();closeNegModal();renderClassContent();
+  _ptsSaveNow();closeNegModal();renderClassContent();
   if(_amOpen){_amLastCtxKey="";amRender();}
 }
 function closeNegModal(){document.getElementById('neg-modal').classList.remove('open');_negClassId=null;_negStudentName=null;}
@@ -31108,12 +31191,39 @@ function _dutyWeekIsA(dateStr){
   }catch(e){return true;}
 }
 function _mondayOf(d){const x=new Date(d);const dw=x.getDay();x.setDate(x.getDate()-(dw===0?6:dw-1));x.setHours(0,0,0,0);return x;}
+// Duty weeks A/B are the ROTA's own alternation, not the school's A/B: it
+// moves on one step per WORKING week. A week with no school day at all is
+// skipped (so the same group simply does the next working week); a single
+// day off changes nothing (that night's tutors are just lucky).
+// Everyone on "A" works the same weeks; everyone on "B" the others.
+function _dutyWorkingWeek(mon){
+  for(let i=0;i<5;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);if(!(typeof HOL_DATES!=='undefined'&&HOL_DATES.has(_dateToStr(d))))return true;}
+  return false;
+}
+function _dutyRotaAnchor(){
+  const a=DUTY_META.rotaAnchor;if(a&&a.date)return a;
+  // default: the school's A/B for the week of 30 Nov 2026 — fixed, so every device agrees
+  return {date:'2026-11-30',isA:_dutyWeekIsA('2026-11-30')};
+}
+function _dutyRotaIsA(dateStr){
+  const a=_dutyRotaAnchor();
+  const am=_mondayOf(new Date(a.date+'T00:00:00')),tm=_mondayOf(new Date(dateStr+'T00:00:00'));
+  const fwd=tm>=am,cur=new Date(fwd?am:tm),end=fwd?tm:am;
+  let n=0,g=0;
+  while(cur<end&&g++<800){if(_dutyWorkingWeek(cur))n++;cur.setDate(cur.getDate()+7);}
+  return n%2===0?a.isA:!a.isA;
+}
+function dutySetThisWeek(isA){
+  DUTY_META.rotaAnchor={date:_dateToStr(_mondayOf(new Date(_todayStr()+'T00:00:00'))),isA:!!isA};
+  saveDuties();renderDutiesPanel();
+}
 // Who is on PREP duty for a given date (recurring rota, then any override)
 function dutyPrepFor(dateStr){
   if(DUTY_OVERRIDES[dateStr])return DUTY_OVERRIDES[dateStr].slice();
+  if(typeof HOL_DATES!=='undefined'&&HOL_DATES.has(dateStr))return []; // day off: nobody on duty
   const d=new Date(dateStr+'T00:00:00');
   const dayName=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
-  const isA=_dutyWeekIsA(dateStr);
+  const isA=_dutyRotaIsA(dateStr);
   return (TUTORS||[]).filter(t=>{
     if(NIGHT_DUTIES[t.name]!==dayName)return false;
     const f=_dutyTutorMeta(t.name).freq;
@@ -31255,6 +31365,18 @@ function renderDutiesPanel(){
     <span>to</span>
     <input type="time" value="${DUTY_META.boardEnd}" onchange="DUTY_META.boardEnd=this.value;saveDuties();renderDutiesPanel()" style="font-size:11px;padding:3px 6px;border:1px solid var(--border);border-radius:var(--rxs)">
   </div>`;
+  {
+    const usesAB=TUTORS.some(t=>NIGHT_DUTIES[t.name]&&_dutyTutorMeta(t.name).freq!=='weekly');
+    if(usesAB){
+      const tw=_dutyRotaIsA(_todayStr());
+      const _wk=_dutyWorkingWeek(_mondayOf(new Date(_todayStr()+'T00:00:00')));
+      html+=`<div id="duty-ab-bar" style="display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:7px 10px;background:#f1f3f5;border-radius:8px;font-size:11.5px">
+        <span style="flex:1">${_wk?'This week is <b>duty week '+(tw?'A':'B')+'</b>':'No school this week · next school week is <b>duty week '+(tw?'A':'B')+'</b>'}</span>
+        <span style="font-size:10px;color:#868e96">wrong?</span>
+        <button onclick="dutySetThisWeek(${!tw})" style="font-size:11px;font-weight:700;padding:4px 9px;border-radius:7px;border:1px solid var(--border);background:#fff;cursor:pointer">Make it ${tw?'B':'A'}</button>
+      </div>`;
+    }
+  }
   dayOrder.forEach(day=>{
     const tutors=byDay[day]||[];
     html+=`<div class="duty-day-row">
@@ -31274,24 +31396,39 @@ function renderDutiesPanel(){
 
   // ── Upcoming prep-duty dates (with one-off override support) ──
   html+='<div class="duty-section">';
-  html+='<div class="duty-section-title">📆 Upcoming · one-off changes</div>';
-  html+='<div style="font-size:10.5px;color:var(--text3);margin:-2px 0 8px">Cover and swaps for a single date. The weekly rota above is never changed by these.</div>';
+  html+='<div class="duty-section-title">📆 Upcoming weeks</div>';
+  html+='<div style="font-size:10.5px;color:var(--text3);margin:-2px 0 8px">What the rota above will actually be, week by week, holidays included. Tap a date to change just that date (cover, swap) — the rota itself is never changed.</div>';
   {
-    const t0=new Date(_todayStr()+'T00:00:00');
-    for(let k=0;k<14;k++){
-      const d=new Date(t0);d.setDate(t0.getDate()+k);
+    const usesAB=TUTORS.some(t=>NIGHT_DUTIES[t.name]&&_dutyTutorMeta(t.name).freq!=='weekly');
+    const today=_todayStr();
+    const m0=_mondayOf(new Date(today+'T00:00:00'));
+    const MS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    for(let w=0;w<8;w++){
+      const mon=new Date(m0);mon.setDate(m0.getDate()+7*w);
+      const working=_dutyWorkingWeek(mon);
+      const ab=_dutyRotaIsA(_dateToStr(mon));
+      html+=`<div class="duty-week-hdr" data-week="${_dateToStr(mon)}" style="display:flex;align-items:center;gap:6px;margin:${w?'12px':'2px'} 0 4px;font-size:11px;font-weight:800;color:${working?'var(--text2)':'#adb5bd'}">
+        <span>${w===0?'This week':w===1?'Next week':'Week of '+mon.getDate()+' '+MS[mon.getMonth()]}</span>
+        ${working?(usesAB?`<span style="font-size:9.5px;font-weight:800;padding:1px 7px;border-radius:7px;background:${ab?'#e7f5ff':'#fff4e6'};color:${ab?'#1864ab':'#d9480f'}">Duty week ${ab?'A':'B'}</span>`:''):'<span style="font-size:9.5px;font-weight:700;padding:1px 7px;border-radius:7px;background:#f1f3f5;color:#868e96">No school — no duty</span>'}
+      </div>`;
+      if(!working)continue;
+      for(let k=0;k<5;k++){
+      const d=new Date(mon);d.setDate(mon.getDate()+k);
       const dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
-      if(dn==='Sat'||dn==='Sun')continue;
-      const ds=d.toLocaleDateString('en-CA');
+      const ds=_dateToStr(d);
+      if(ds<today)continue;
       const names=dutyPrepFor(ds);
       const ov=dutyPrepIsOverridden(ds);
+      const off=typeof HOL_DATES!=='undefined'&&HOL_DATES.has(ds)&&!ov;
+      if(off){html+=`<div class="duty-day-row" data-ds="${ds}" style="opacity:.5"><div class="duty-day-label" style="min-width:64px">${dn} ${d.getDate()}/${d.getMonth()+1}</div><div class="duty-tutors"><span style="color:#adb5bd;font-size:11px">Day off</span></div></div>`;continue;}
       if(!names.length&&!ov)continue;
-      html+=`<div class="duty-day-row" onclick="openDutyDateModal('${ds}')" style="cursor:pointer">
+      html+=`<div class="duty-day-row" data-ds="${ds}" onclick="openDutyDateModal('${ds}')" style="cursor:pointer">
         <div class="duty-day-label" style="min-width:64px">${dn} ${d.getDate()}/${d.getMonth()+1}</div>
         <div class="duty-tutors">${names.map(n=>`<span class="duty-tutor-chip">${_esc(n.split(' ')[0])}</span>`).join('')||'<span style="color:#adb5bd;font-size:11px">Nobody</span>'}</div>
         ${ov?'<span style="font-size:9px;font-weight:700;color:#b45309;background:#fef3c7;border-radius:7px;padding:1px 6px;flex-shrink:0">changed</span>':''}
         <button class="duty-edit-btn" onclick="event.stopPropagation();openDutyDateModal('${ds}')">Change this date</button>
       </div>`;
+      }
     }
   }
   html+='</div>';
@@ -31404,9 +31541,10 @@ function openDutyTutorMeta(name){
     <div style="font-size:11px;color:#868e96;margin-bottom:14px">Night duty frequency and time</div>
     <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:6px">FREQUENCY</div>
     <div style="display:flex;gap:6px;margin-bottom:14px">
-      ${[['weekly','Every week'],['A','A weeks only'],['B','B weeks only']].map(([v,l])=>
+      ${[['weekly','Every week'],['A','Duty week A'],['B','Duty week B']].map(([v,l])=>
         `<button onclick="_dutySetTutorMeta('${e}',{freq:'${v}'});openDutyTutorMeta('${e}');renderDutiesPanel()" style="flex:1;font-size:12px;font-weight:700;padding:9px 4px;border-radius:8px;cursor:pointer;border:1.5px solid ${m.freq===v?'#00205B':'var(--border)'};background:${m.freq===v?'#00205B':'#fff'};color:${m.freq===v?'#fff':'var(--text2)'}">${l}</button>`).join('')}
     </div>
+    <div style="font-size:10.5px;color:#868e96;margin:-8px 0 14px;line-height:1.4">Duty weeks A and B alternate every <b>school</b> week. A week with no school is skipped, so the same group does the next working week. One day off moves nothing.</div>
     <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:6px">TIME WINDOW</div>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:16px">
       <input type="time" id="dm-start" value="${m.start}" style="flex:1;font-size:14px;padding:8px;border:1px solid var(--border);border-radius:8px">
@@ -33756,7 +33894,7 @@ function _amRosterHtml(label){
     return`<div class="am-stu-row">
       <span class="am-stu-name">${_scName(name)}</span>
       <button class="am-stu-hp-btn" onclick="amAddHP('${cls.id}','${name}',event)">+</button>
-      <span class="am-stu-hp-ct">${hpCt>0?hpCt:''}</span>
+      <span class="am-stu-hp-ct" data-hpk="${_hpKey(cls.id,name)}" data-hpm="seat">${hpCt>0?hpCt:''}</span>
       <button class="am-stu-neg-btn" onclick="amOpenNeg('${cls.id}','${name}',event)">−</button>
       <span class="am-stu-neg-ct">${negCt>0?negCt:''}</span>
     </div>`;
@@ -33815,7 +33953,6 @@ function amToggleSeating(classId){
 function amAddHP(classId,studentName,e){
   if(e)e.stopPropagation();
   addPoint(classId,studentName,1,e);
-  _amLastCtxKey='';amRender();
 }
 function amOpenNeg(classId,studentName,e){
   if(e)e.stopPropagation();
@@ -33862,7 +33999,7 @@ function _amClassRosterHtml(cls){
       <div style="flex:1;font-size:12px;color:#ccc;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_esc(s.preferred)} <span style="color:#555;font-size:10px">${_esc(s.surname)}</span></div>
       <div style="width:8px;height:8px;border-radius:50%;background:${lvColors[lv]};flex-shrink:0" title="${lvLabels[lv]}"></div>
       <button onclick="addPoint('${cls.id}','${name.replace(/'/g,"\\'")}',1,event)" style="width:24px;height:24px;border:1px solid #166534;border-radius:50%;background:#052e16;color:#4ade80;font-size:15px;line-height:1;cursor:pointer;flex-shrink:0;padding:0">+</button>
-      ${hp>0?`<span onclick="removeLastHP('${cls.id}','${name.replace(/'/g,"\\'")}',event)" title="Tap to undo" style="font-size:10px;font-weight:700;color:#4ade80;min-width:14px;text-align:center;cursor:pointer">${hp} ✕</span>`:'<span style="min-width:14px"></span>'}
+      <span data-hpk="${_hpKey(cls.id,name)}" data-hpm="live" onclick="removeLastHP('${cls.id}','${name.replace(/'/g,"\\'")}',event)" title="Tap to undo" style="font-size:10px;font-weight:700;color:#4ade80;min-width:14px;text-align:center;cursor:pointer">${hp>0?hp+' ✕':''}</span>
       <button onclick="openNegModal('${cls.id}','${name.replace(/'/g,"\\'")}',event)" style="width:24px;height:24px;border:1px solid #7f1d1d;border-radius:50%;background:#2d0a0a;color:#f87171;font-size:15px;line-height:1;cursor:pointer;flex-shrink:0;padding:0">−</button>
       ${neg>0?`<span onclick="openNegRemoveModal('${cls.id}','${name.replace(/'/g,"\\'")}',event)" title="Tap to remove" style="font-size:10px;font-weight:700;color:#f87171;min-width:14px;text-align:center;cursor:pointer">${neg} ✕</span>`:'<span style="min-width:14px"></span>'}
     </div>`;
@@ -36799,7 +36936,7 @@ function _brTap(name,status,sessionType){
     for(let attempt=0;attempt<3;attempt++){
       try{
         if(cur===status){
-          await supa.from('boarding_registrations').delete().eq('student_name',name).eq('register_date',today);
+          await supa.from('boarding_registrations').delete().eq('student_name',name).eq('register_date',today).eq('session_type',sType);
         } else {
           const existing=(_brStates[sType]||{})[name]||{};
           const rec={student_name:name,register_date:today,status,updated_by:'HSM',session_type:sType,updated_at:new Date().toISOString(),
@@ -37647,6 +37784,15 @@ function _amPeekNav(d){
   _amPeekRender();
   try{_amOmniSync();}catch(e){}
 }
+// From a look-back in live mode: open that register in My House, editable
+function _amPeekEditReg(sess){
+  try{_amPeekClose();}catch(e){}
+  try{amClose();}catch(e){}
+  showTab('lists');
+  setListsTab('hawking',document.querySelector('.lists-stab[onclick*="hawking"]'));
+  setHwkFilter('register',document.getElementById('hwk-stab-register'));
+  _hwkRegSess=null;hwkRegSess(sess);
+}
 function _amPeekClose(){
   _amPeek=null;
   _amLastCtxKey='';
@@ -37664,8 +37810,11 @@ function _amPeekRender(){
   const cust=getCustomForWeek(0,ev.rootIdx,dayName);
   const isBoarding=!!(cust&&(cust.boarding_register||cust.house_register));
   const savedSess=_brCurrentSession,savedState=_brState;
+  const _pSess=getCurrentSession(ev.st);
   let inner='';
   try{
+    // show what was recorded for THAT register, not the one running now
+    _brCurrentSession=_pSess;_brState=_brStates[_pSess]||{};
     if(!ctx.cat.commit&&isBoarding){
       inner=_amBoardingRegisterHtml(cust.boarding_register?'boarding':'house',window._lastExcusedMap||window._cachedExcusedMap||{});
     } else if(!ctx.cat.commit){
@@ -37698,6 +37847,7 @@ function _amPeekRender(){
     +'<button onclick="_amPeekNav(1)" ontouchend="event.preventDefault();event.stopPropagation();if(!this.disabled)_amPeekNav(1)" '+((_amPeek.i===_amPeek.events.length-1&&_amPeek.i>=_amPeek.nowCount)?'disabled':'')+' style="touch-action:manipulation;min-height:36px;font-size:15px;padding:6px 15px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:transparent;color:'+((_amPeek.i===_amPeek.events.length-1&&_amPeek.i>=_amPeek.nowCount)?'#475569':'#cbd5e1')+';cursor:pointer;-webkit-tap-highlight-color:transparent">\u203a</button>'
     +'<button onclick="_amPeekClose()" ontouchend="event.preventDefault();event.stopPropagation();_amPeekClose()" style="touch-action:manipulation;min-height:36px;font-size:13px;font-weight:800;padding:6px 18px;border-radius:14px;border:none;background:#f59f00;color:#111;cursor:pointer;-webkit-tap-highlight-color:transparent">\u25cf Now</button>'
     +'</div>'
+    +(isBoarding&&ev.stM<=(new Date().getHours()*60+new Date().getMinutes())?'<div style="padding:8px 12px 2px"><button onclick="_amPeekEditReg(\''+_pSess+'\')" style="width:100%;padding:11px;border-radius:10px;border:1px solid rgba(245,159,0,.5);background:rgba(245,159,0,.12);color:#f59f00;font-size:13px;font-weight:800;cursor:pointer">✎ Edit this register</button></div>':'')
     +'<div id="am-peek-body" style="pointer-events:none;filter:grayscale(.55) brightness(.85);opacity:.9">'+inner+'</div>';
   // Strip ids inside the preview so no live ticker (timers, counters, register
   // refreshers) can reach into it and animate a moment that hasn\'t happened.
@@ -39052,7 +39202,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v258';
+const APP_BUILD='v265';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
