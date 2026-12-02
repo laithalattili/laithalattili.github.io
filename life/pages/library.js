@@ -498,11 +498,10 @@ PAGES.addBookToPlanFromLibrary = async (bookId, app) => {
       const year = parseInt(document.getElementById('plan-year-select').value);
       try {
         const book = (await DB.query('books', { filter: { id: bookId } }))[0];
-        if (!book || !(await PAGES.addToPlan(book, year, app))) return;
+        if (!book || !(await PAGES.addToPlan(book, year, app, document.getElementById('btn-confirm-add-plan')))) return;
         app.closeModal();
         app.notify(`Added to ${year} plan ✓`, 'success');
-        await app.refreshData();
-        PAGES.library((document.getElementById('module-content') || document.getElementById('main-content')), app);
+        app.loadData();
       } catch(e) { app.notify('Failed: ' + e.message, 'error'); }
     });
   }, 50);
