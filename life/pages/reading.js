@@ -19,8 +19,8 @@ PAGES.reading = async (container, app, weekOffset = 0) => {
 
   // Year stats
   const year = new Date().getFullYear();
-  const yearBookIds = new Set(app.yearQueue.map(q => q.book_id || q.book?.id).filter(Boolean));
-  const yearLogs = app.readingLog.filter(l => l.date >= `${year}-01-01` && !l.is_review && yearBookIds.has(l.book_id));
+  // Every page read this year counts, whichever book and whichever year's list it was in.
+  const yearLogs = app.readingLog.filter(l => l.date >= `${year}-01-01` && l.date <= `${year}-12-31` && !l.is_review);
   const pagesThisYear = yearLogs.reduce((s,l) => s + (l.pages_read||0), 0);
   const streak = SCHEDULER.calculateStreak(app.readingLog);
 
@@ -245,6 +245,18 @@ PAGES.reading = async (container, app, weekOffset = 0) => {
     });
   });
   document.getElementById('btn-undo-replan')?.addEventListener('click', () => app.undoReplan());
+  document.querySelectorAll('.hol-btn').forEach(btn => btn.addEventListener('click', async () => {
+    const id = btn.dataset.id, c = btn.dataset.c;
+    if (c === 'later') {
+      let d = {};
+      try { d = JSON.parse(localStorage.getItem('llm_hol_later') || '{}') || {}; } catch (e) {}
+      d[id] = SCHEDULER.addDays(today, 3);
+      try { localStorage.setItem('llm_hol_later', JSON.stringify(d)); } catch (e) {}
+      PAGES.reading(document.getElementById('main-content'), app, weekOffset);
+      return;
+    }
+    if (await PAGES.decideHoliday(id, c, app)) PAGES.reading(document.getElementById('main-content'), app, weekOffset);
+  }));
   document.querySelectorAll('.replan-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       if (!confirm(btn.dataset.msg)) return;
@@ -281,6 +293,24 @@ PAGES.reading = async (container, app, weekOffset = 0) => {
 PAGES._planNotices = (app, today) => {
   const box = (id, html) => `<div class="card plan-note" ${id ? `id="${id}"` : ''} style="margin-bottom:0.75rem;border-left:3px solid var(--accent);font-size:0.82rem;line-height:1.5;color:var(--text2);">${html}</div>`;
   const out = [];
+  // New Year: books carried over from last year's list
+  const cn = app.plan && app.plan.carryNote;
+  if (cn && cn.day >= SCHEDULER.addDays(today, -6)) {
+    out.push(box('carry-note', `<div><strong>New year.</strong> ${cn.titles.length} unfinished book${cn.titles.length === 1 ? '' : 's'} from ${cn.from} moved to the top of this year: ${cn.titles.map(esc).join(', ')}. Pages you read last year stay in last year's record.</div>`));
+  }
+  // A Work holiday coming up that you have not decided on yet
+  const soon = app.workHolidayState().filter(h => h.state === 'open' && h.start <= SCHEDULER.addDays(today, 14));
+  let dismissed = {};
+  try { dismissed = JSON.parse(localStorage.getItem('llm_hol_later') || '{}') || {}; } catch (e) {}
+  soon.filter(h => !(dismissed[h.id] && dismissed[h.id] >= today)).slice(0, 1).forEach(h => {
+    out.push(box('holiday-note', `<div><strong>${esc(h.name)}</strong> (Work) · ${SCHEDULER.formatDateShort(h.start)} – ${SCHEDULER.formatDateShort(h.end)}. Plan your reading for it?</div>
+      <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem;">
+        <button class="btn btn-secondary btn-sm hol-btn" data-id="${esc(h.id)}" data-c="no-reading" style="min-height:36px;">No reading</button>
+        <button class="btn btn-secondary btn-sm hol-btn" data-id="${esc(h.id)}" data-c="set-pages" style="min-height:36px;">Set pages…</button>
+        <button class="btn btn-secondary btn-sm hol-btn" data-id="${esc(h.id)}" data-c="ignore" style="min-height:36px;">Ignore</button>
+        <button class="btn btn-secondary btn-sm hol-btn" data-id="${esc(h.id)}" data-c="later" style="min-height:36px;">Later</button>
+      </div>`));
+  });
   const waiting = app._queue().length;
   if (waiting) out.push(box('queue-note', `<div><strong>${waiting} reading entr${waiting === 1 ? 'y is' : 'ies are'} waiting</strong> on this device and will be sent when the database can be reached.</div>`));
   const u = app.plan && app.plan.undo;
@@ -305,4 +335,19 @@ PAGES._planNotices = (app, today) => {
     }
   }
   return out.join('');
+};
+
+
+// Decide on a Work holiday: no reading, set pages (asks how many), or ignore. Resolves true when saved.
+PAGES.decideHoliday = async (id, choice, app) => {
+  let pages = null;
+  if (choice === 'set-pages') {
+    const v = prompt('Pages per day during this holiday (rest days included):', '20');
+    if (v === null) return false;
+    pages = parseInt(v);
+    if (!(pages >= 0 && pages <= 1000)) { app.notify('Enter a number of pages', 'error'); return false; }
+  }
+  const ok = await app.decideWorkHoliday(id, choice, pages);
+  if (ok) app.notify(choice === 'ignore' ? 'Ignored. The plan is unchanged.' : 'Added to your calendar rules ✓', 'success');
+  return ok;
 };

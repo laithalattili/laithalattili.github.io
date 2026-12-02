@@ -249,7 +249,8 @@ const SCHEDULER = {
     // Future/past year: first book starts Jan 1 of that year
     let cursor = (isFutureYear || isPastYear) ? `${targetYear}-01-01` : today;
 
-    const sortedQueue = [...queue].sort((a, b) => (a.position||0) - (b.position||0));
+    // One continuous queue: by year, then position within the year.
+    const sortedQueue = [...queue].sort((a, b) => ((a.year||0) - (b.year||0)) || ((a.position||0) - (b.position||0)));
 
     // ctx = { anchors, log } applies to the current year only: each started book has a fixed
     // anchor (date + first page), so the plan stays in place from one day to the next.
@@ -294,6 +295,9 @@ const SCHEDULER = {
         if (!isFutureYear && !isPastYear && startDate < today) startDate = today;
       } else {
         startDate = cursor;
+        // A book listed under a later year never starts before that year begins.
+        const yStart = item.year ? `${item.year}-01-01` : null;
+        if (yStart && startDate < yStart) startDate = yStart;
       }
 
       const itemPhases = (phases || [])
@@ -341,7 +345,8 @@ const SCHEDULER = {
         isMain: !!item.is_main,
         furthest, reviewFurthest,
         anchored: !!a, closed, completedDate: item.completed_date || null,
-        position: item.position || 0
+        position: item.position || 0,
+        year: item.year || targetYear
       });
 
       // Advance cursor: next book starts the day after this book's review ends.
@@ -351,7 +356,7 @@ const SCHEDULER = {
         if (nextStart > cursor) cursor = nextStart;
       }
     }
-    return schedule.sort((x, y) => x.position - y.position);
+    return schedule.sort((x, y) => (x.year - y.year) || (x.position - y.position));
   },
 
   getPlanForDate(schedItem, dateStr) {

@@ -159,6 +159,24 @@ const DB = {
     return this.query('reading_log', options);
   },
 
+  // The live plan: this year and every later year, in queue order.
+  async getQueueFrom(year) {
+    const url = `${this.url}/rest/v1/yearly_queue?year=gte.${year}&order=year.asc,position.asc&select=*,book:books(*)`;
+    const res = await fetch(url, { headers: this.headers() });
+    if (!res.ok) throw new Error('yearly_queue: ' + await res.text());
+    return res.json();
+  },
+
+  // Holidays kept by the Work app (read only; nothing else from that table is read).
+  async getWorkHolidays() {
+    const res = await fetch(`${this.url}/rest/v1/work_app_data?key=eq.holidaysData&select=value`, { headers: this.headers() });
+    if (!res.ok) return [];
+    const rows = await res.json();
+    let v = rows && rows[0] ? rows[0].value : null;
+    for (let i = 0; i < 2 && typeof v === 'string'; i++) { try { v = JSON.parse(v); } catch (e) { return []; } }
+    return Array.isArray(v) ? v.filter(h => h && h.id && h.start && h.end) : [];
+  },
+
   async getYearlyQueue(year) {
     // Errors are thrown, never turned into an empty list: an empty plan must not look like a real one.
     const url = `${this.url}/rest/v1/yearly_queue?year=eq.${year}&order=position.asc&select=*,book:books(*)`;
