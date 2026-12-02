@@ -1,5 +1,6 @@
 // Library Page
 PAGES.library = async (container, app, initialStatus = 'all', initialCategory = 'all') => {
+  if (!container) return;
   container.innerHTML = '<div class="loading"><div class="spinner"></div>Loading library...</div>';
 
   const books = await DB.getBooks();
@@ -383,7 +384,7 @@ PAGES.editBook = async (bookId, app, currentStatus = 'all', currentCategory = 'a
         app.notify('Saved ✓', 'success');
         // Restore filter state
         await app.refreshData();
-        PAGES.library((document.getElementById('module-content') || document.getElementById('main-content')), app, currentStatus, currentCategory);
+        PAGES.library(PAGES._viewEl('library'), app, currentStatus, currentCategory);
       } catch(e) { app.notify('Failed: ' + e.message, 'error'); }
     });
 
@@ -461,7 +462,7 @@ PAGES.deleteBook = async (bookId, app) => {
     await DB.delete('books', bookId);
     app.closeModal();
     app.notify('Book deleted', 'success');
-    PAGES.library((document.getElementById('module-content') || document.getElementById('main-content')), app);
+    PAGES.library(PAGES._viewEl('library'), app);
   } catch (e) {
     app.notify('Failed to delete: ' + e.message, 'error');
   }

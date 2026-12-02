@@ -2,15 +2,17 @@
 // Year Plan Page — one continuous reading queue, shown year by year.
 // Data is loaded once into PAGES._ys and drawn from memory, so moving a book redraws at once
 // and saves in the background: open years, the past fold and the scroll position stay as they were.
-PAGES._yearEl = () => document.getElementById('module-content') || document.getElementById('main-content');
+PAGES._yearEl = () => PAGES._viewEl('plan', 'year');
 
 PAGES.year = async (container, app) => {
+  if (!container) return;
   const redraw = !!container.querySelector('.year-box');
   if (!redraw) container.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
   await app.ensureFresh();
   const st = await PAGES._yearLoad(app);
   if (!st) return;
   PAGES._ys = st;
+  if (!container.isConnected) return;   // you moved on while it loaded
   PAGES._yearRender(container, app);
 };
 
@@ -66,6 +68,7 @@ PAGES._arrows = (s, i, schedule, year) => {
 };
 
 PAGES._yearRender = (container, app) => {
+  if (!container) return;
   const st = PAGES._ys;
   const allQueues = st.allQueues;
   const allPhases = st.phases;
@@ -416,7 +419,7 @@ PAGES._yearRender = (container, app) => {
 
   // Single delegated handler for all main-content clicks (actions + move arrows)
   // Use a named handler stored on the element so re-renders don't stack up listeners
-  const mainContent = (document.getElementById('module-content') || document.getElementById('main-content'));
+  const mainContent = container;
   if (mainContent._yearHandler) mainContent.removeEventListener('click', mainContent._yearHandler);
   let _actionPending = false;
   mainContent._yearHandler = (e) => {

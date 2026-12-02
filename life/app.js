@@ -1,6 +1,14 @@
 // Pages namespace - must be declared before page scripts load
 const PAGES = {};
 
+// Where a sub-tab view may draw: the open sub-tab area if it shows that view, or the main area
+// when the view is open as a page of its own. Anything else gets null (draw nothing).
+PAGES._viewEl = (view, page) => {
+  const m = document.getElementById('module-content');
+  if (m) return m.dataset.view === view ? m : null;
+  return (typeof APP !== 'undefined' && APP.currentPage === (page || view)) ? document.getElementById('main-content') : null;
+};
+
 // Text from the database or from typing goes through esc() before it is put into the page.
 function esc(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -14,7 +14,8 @@ PAGES.films = async (container, app, initialTab = 'library') => {
     `;
     container.querySelector('.module-tabs').addEventListener('click', e => {
       const tab = e.target.dataset.tab;
-      if (!tab || tab === activeTab) return;
+      if (!tab) return;
+      if (tab === activeTab) { loadTab(tab); return; }   // tap the open tab again: reload it
       activeTab = tab;
       app.setSubTab('films', tab);
       container.querySelectorAll('.module-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
@@ -24,8 +25,12 @@ PAGES.films = async (container, app, initialTab = 'library') => {
   };
 
   const loadTab = (tab) => {
-    const inner = document.getElementById('module-content');
-    if (!inner) return;
+    const old = document.getElementById('module-content');
+    if (!old) return;
+    const inner = document.createElement('div');
+    inner.id = 'module-content';
+    inner.dataset.view = tab;
+    old.replaceWith(inner);
     if (tab === 'library') PAGES.filmsLibrary(inner, app);
     else if (tab === 'plan') PAGES.filmsPlan(inner, app);
     else if (tab === 'log') PAGES.filmsLog(inner, app);
