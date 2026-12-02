@@ -6665,7 +6665,6 @@ function lfStamp(o){ if(_hhId)o.household_id=_hhId; if(_meId)o.created_by=_meId;
 async function lfBootAuth(){
   var s=await ensureAuth();
   if(!s){lfShowLogin();return;}
-  _frSessionRestored=true;
   lfHideLogin();
   await lfLoadMembership();
   sbInitSync();
@@ -6803,33 +6802,7 @@ function frHdr(extra){
   if(extra)Object.keys(extra).forEach(function(k){h[k]=extra[k];});
   return h;
 }
-var _frRefreshing=null;
-function frRefreshToken(){
-  // One shared refresh at a time; resolves to true if a fresh token was obtained.
-  if(_frRefreshing)return _frRefreshing;
-  _frRefreshing=SBC.auth.refreshSession().then(function(r){
-    var s=r&&r.data?r.data.session:null;
-    if(s&&s.access_token){_authToken=s.access_token;try{SBC.realtime.setAuth(_authToken);}catch(e){}return true;}
-    return false;
-  }).catch(function(){return false;}).finally(function(){setTimeout(function(){_frRefreshing=null;},0);});
-  return _frRefreshing;
-}
 function frFetch(url,opts,timeoutMs){
-  // 401 = the login token expired (e.g. the Mac slept past its renewal):
-  // renew it once and repeat the same request with the new token.
-  return frFetchOnce(url,opts,timeoutMs).then(function(res){
-    if(res.status!==401||!_authToken||!SBC||(opts&&opts._lfRetried))return res;
-    return frRefreshToken().then(function(ok){
-      if(!ok)return res;
-      var o2={};Object.keys(opts||{}).forEach(function(k){if(k!=='signal')o2[k]=opts[k];});
-      o2._lfRetried=true;
-      o2.headers={};Object.keys((opts&&opts.headers)||{}).forEach(function(k){o2.headers[k]=opts.headers[k];});
-      o2.headers['Authorization']='Bearer '+_authToken;
-      return frFetchOnce(url,o2,timeoutMs);
-    });
-  });
-}
-function frFetchOnce(url,opts,timeoutMs){
   // fetch with a hard timeout: a hung connection (VPN, flaky network) fails
   // fast and the op stays pending for retry, instead of freezing "Syncing...".
   opts=opts||{};
@@ -7023,9 +6996,6 @@ async function frDiscardPending(key){
 }
 async function frPush(){
   if(!_frActive)return false;
-  // No login, or not yet reconciled this session: nothing can be sent safely.
-  // Changes stay queued locally and go out right after the first reconcile.
-  if(!_authToken||!_frReady)return false;
   if(_frPushing){_frQueued=true;return true;}
   _frPushing=true;
   // Only show "Syncing..." if the push actually takes a while — routine
@@ -7061,7 +7031,7 @@ async function frPush(){
         if(!ok)_frSyncErrors[op.key]='write kept failing version checks (retried 4x)';
       }catch(e){console.warn('[FR] write',op.key,e.message);_frSyncErrors[op.key]=e.message;ok=false;}
       if(ok){delete _frPending[op.key];delete _frSyncErrors[op.key];}
-      else{okAll=false;if(/HTTP 40[13]/.test(_frSyncErrors[op.key]||''))break;} // login problem: the rest would fail the same way
+      else okAll=false;
     }
     frSavePending();
     if(okAll){
@@ -7134,17 +7104,8 @@ function frApplyRows(rows){
   if(after!==before){frLocalSave();return true;}
   return false;
 }
-var _frReady=false,_frSessionRestored=false;
 async function frReconcile(){
-  if(!_authToken)return false; // not logged in: never query (it can only fail)
   var rows=await frFetchAllRows();
-  // A browser that has never synced (e.g. one that sat on the login screen)
-  // queued every local record as "new" against an empty base. That queue is a
-  // stale local copy, not real edits: drop it so the server version is adopted.
-  var everSynced=false;try{everSynced=localStorage.getItem('lf_fr_synced')==='1';}catch(e){}
-  if(!everSynced&&!_frSessionRestored){_frPending={};_frShadow={};frSavePending();}
-  try{localStorage.setItem('lf_fr_synced','1');}catch(e){}
-  _frReady=true;
   var changed=frApplyRows(rows.filter(function(r){return !(r.kind==='sing'&&r.rid==='_meta');}));
   var metaRow=rows.find(function(r){return r.kind==='sing'&&r.rid==='_meta';});
   if(metaRow)_frMeta=metaRow.data||{};
