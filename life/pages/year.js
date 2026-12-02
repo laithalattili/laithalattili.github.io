@@ -525,7 +525,7 @@ function bindPick(books, year, app) {
     btn.addEventListener('click', async () => {
       try {
         const bookToAdd = books.find(b => b.id === btn.dataset.bookId);
-        if (!(await PAGES.addToPlan(bookToAdd, year, app))) return;
+        if (!(await PAGES.addToPlan(bookToAdd, year, app, btn))) return;
         // Don't force status='reading' here — _syncBookStatuses will set the correct status
         // based on the actual schedule after refreshData
         const currentYear = new Date().getFullYear();
@@ -539,8 +539,9 @@ function bindPick(books, year, app) {
         }
         app.closeModal();
         app.notify('Book added ✓', 'success');
-        await app.refreshData();
+        // Redraw the plan straight away; the rest of the app (Reading, Omni) catches up behind it.
         PAGES.year(PAGES._yearEl(), app);
+        app.loadData();
       } catch(e) { app.notify('Failed: ' + e.message, 'error'); }
     });
   });
@@ -968,17 +969,31 @@ PAGES.askPages = (book, app) => new Promise(resolve => {
 
 // Put a book on a year's plan: never twice, and never without a page count.
 // Resolves true when it was added.
-PAGES.addToPlan = async (book, year, app) => {
-  const res = await fetch(`${DB.url}/rest/v1/yearly_queue?year=eq.${year}&select=book_id,position&order=position.desc`, { headers: DB.headers() });
-  if (!res.ok) throw new Error(await res.text());
-  const rows = await res.json();
-  if (rows.some(r => r.book_id === book.id)) {
-    app.closeModal();
-    app.notify(`Already in the ${year} plan`, 'warning');
-    return false;
+// Only one add runs at a time: further taps while it is saving are ignored, and the buttons say
+// "Adding…" so it is clear the first tap was taken.
+PAGES.addToPlan = async (book, year, app, btn) => {
+  if (PAGES._adding) return false;
+  PAGES._adding = true;
+  const btns = [...document.querySelectorAll('.add-pick-btn, #btn-confirm-add-plan')];
+  btns.forEach(b => { b.disabled = true; });
+  const label = btn ? btn.textContent : null;
+  if (btn) btn.textContent = 'Adding…';
+  try {
+    const res = await fetch(`${DB.url}/rest/v1/yearly_queue?year=eq.${year}&select=book_id,position&order=position.desc`, { headers: DB.headers() });
+    if (!res.ok) throw new Error(await res.text());
+    const rows = await res.json();
+    if (rows.some(r => r.book_id === book.id)) {
+      app.closeModal();
+      app.notify(`Already in the ${year} plan`, 'warning');
+      return false;
+    }
+    if (!book.pages && !(await PAGES.askPages(book, app))) return false;
+    const maxPos = rows[0]?.position || 0;
+    await DB.insert('yearly_queue', { book_id: book.id, year, position: maxPos + 1, current_page: 1, start_page: 1 });
+    return true;
+  } finally {
+    PAGES._adding = false;
+    btns.forEach(b => { if (b.isConnected) b.disabled = false; });
+    if (btn && btn.isConnected) btn.textContent = label;
   }
-  if (!book.pages && !(await PAGES.askPages(book, app))) return false;
-  const maxPos = rows[0]?.position || 0;
-  await DB.insert('yearly_queue', { book_id: book.id, year, position: maxPos + 1, current_page: 1, start_page: 1 });
-  return true;
 };
