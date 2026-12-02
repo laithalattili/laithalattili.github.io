@@ -421,22 +421,23 @@ const APP = {
     try {
       const year = new Date().getFullYear();
       let settings;
-      [this.routine, this.reviewRoutine, this.calendarRules, this.yearQueue, this.readingLog, settings] = await Promise.all([
+      let workHolidays;
+      [this.routine, this.reviewRoutine, this.calendarRules, this.yearQueue, this.readingLog, settings, workHolidays] = await Promise.all([
         DB.getDefaultRoutine(),
         DB.getReviewRoutine(),
         DB.getCalendarRules(),
-        DB.getYearlyQueue(year),
+        DB.getQueueFrom(year),
         DB.getReadingLog(),
-        DB.query('app_settings')
+        DB.query('app_settings'),
+        DB.getWorkHolidays().catch(() => [])
       ]);
-
-      const queueIds = this.yearQueue.map(q => q.id);
-      this.phases = await DB.getBookPhases(queueIds);
+      this.workHolidays = workHolidays || [];
 
       this.settings = {};
       (settings || []).forEach(r => { this.settings[r.key] = r.value; });
       const ws = parseInt(this.settings.week_start);
       SCHEDULER.weekStart = (ws >= 0 && ws <= 6) ? ws : 1;
+      try { this.holidayChoices = JSON.parse(this.settings.work_holidays || '{}') || {}; } catch (e) { this.holidayChoices = {}; }
 
       // ── The reading plan is fixed in place: each started book has an anchor ──
       let plan = null;
@@ -444,6 +445,17 @@ const APP = {
       const firstRun = !plan || !plan.anchors;
       this.plan = firstRun ? { v: 1, anchors: {}, week: null, undo: null } : plan;
       const before = JSON.stringify(this.plan);
+
+      // New Year: unfinished books of the year just ended move to the top of the new year.
+      // The first time this version runs it only records the year (older lists are left alone).
+      if (this.plan.carriedYear == null) this.plan.carriedYear = year;
+      else if (this.plan.carriedYear < year) {
+        await this._carryOver(year);
+        this.yearQueue = await DB.getQueueFrom(year);
+      }
+
+      const queueIds = this.yearQueue.map(q => q.id);
+      this.phases = await DB.getBookPhases(queueIds);
 
       if (this.yearQueue.length) {
         const live = new Set(queueIds);
@@ -490,7 +502,7 @@ const APP = {
   _healOverlaps() {
     let prevEnd = null, changed = false;
     const queued = this.schedule.filter(s => s.anchored && !s.closed && !s.pinnedStartDate)
-      .sort((x, y) => x.position - y.position);
+      .sort((x, y) => (x.year - y.year) || (x.position - y.position));
     for (const s of queued) {
       const a = this.plan.anchors[s.queueId];
       const untouched = a && s.furthest <= a.page - 1 &&
@@ -503,6 +515,31 @@ const APP = {
       if (!prevEnd || s.reviewEnd > prevEnd) prevEnd = s.reviewEnd;
     }
     return changed;
+  },
+
+  // Move the unfinished books of last year's list to the top of this year's list.
+  async _carryOver(year) {
+    const prev = year - 1;
+    const res = await fetch(`${DB.url}/rest/v1/yearly_queue?year=eq.${prev}&order=position.asc&select=*,book:books(*)`, { headers: DB.headers() });
+    if (!res.ok) throw new Error('carry-over: ' + await res.text());
+    const left = (await res.json()).filter(q => !q.completed_date && q.book && q.book.status !== 'completed');
+    const now = this.yearQueue.filter(q => q.year === year).sort((a, b) => (a.position || 0) - (b.position || 0));
+    const titles = [];
+    let pos = 1;
+    for (const q of left) {
+      const dup = now.find(n => n.book_id === q.book_id);
+      if (dup) {
+        await DB.delete('yearly_queue', dup.id);
+        now.splice(now.indexOf(dup), 1);
+      }
+      await DB.update('yearly_queue', q.id, { year, position: pos++ });
+      this.plan.carried = this.plan.carried || {};
+      this.plan.carried[q.id] = prev;
+      titles.push(q.book.title);
+    }
+    for (const n of now) await DB.update('yearly_queue', n.id, { position: pos++ });
+    this.plan.carriedYear = year;
+    if (titles.length) this.plan.carryNote = { day: SCHEDULER.formatDate(new Date()), from: prev, titles };
   },
 
   planCtx() { return { anchors: (this.plan && this.plan.anchors) || {}, log: this.readingLog }; },
@@ -714,6 +751,48 @@ const APP = {
     return true;
   },
 
+  // ── Holidays from the Work app: suggestions only ───────
+  // Choices are kept in app_settings.work_holidays: { holidayId: { rule, start, end } | { ignored, start, end } }.
+  workHolidayState() {
+    const today = SCHEDULER.formatDate(new Date());
+    const rules = new Map((this.calendarRules || []).map(r => [r.id, r]));
+    return (this.workHolidays || []).filter(h => h.end >= today).map(h => {
+      const c = this.holidayChoices[h.id];
+      let state = 'open';
+      if (c && c.ignored) state = (c.start === h.start && c.end === h.end) ? 'ignored' : 'open';
+      else if (c && c.rule) state = !rules.has(c.rule) ? 'ignored' : ((c.start === h.start && c.end === h.end) ? 'used' : 'changed');
+      return { ...h, state, choice: c || null, rule: c && c.rule ? rules.get(c.rule) : null };
+    }).sort((a, b) => a.start < b.start ? -1 : 1);
+  },
+
+  ruleFromWork(ruleId) {
+    return Object.values(this.holidayChoices || {}).some(c => c && c.rule === ruleId);
+  },
+
+  async decideWorkHoliday(id, choice, pages) {
+    const h = (this.workHolidays || []).find(x => x.id === id);
+    if (!h) return false;
+    const c = this.holidayChoices[id];
+    try {
+      if (choice === 'ignore') {
+        this.holidayChoices[id] = { ignored: true, start: h.start, end: h.end };
+      } else if (choice === 'update' && c && c.rule) {
+        await DB.update('calendar_rules', c.rule, { start_date: h.start, end_date: h.end });
+        this.holidayChoices[id] = { ...c, start: h.start, end: h.end };
+      } else {
+        const data = { name: `${h.name} (Work)`, start_date: h.start, end_date: h.end,
+          rule_type: choice === 'set-pages' ? 'set-pages' : 'no-reading',
+          max_pages_per_day: choice === 'set-pages' ? pages : null };
+        const rows = await DB.insert('calendar_rules', data);
+        const row = Array.isArray(rows) ? rows[0] : rows;
+        this.holidayChoices[id] = { rule: row && row.id, start: h.start, end: h.end };
+      }
+      await DB.setSetting('work_holidays', JSON.stringify(this.holidayChoices));
+      await this.refreshData();
+      return true;
+    } catch (e) { this.notify('Not saved: ' + e.message, 'error'); return false; }
+  },
+
   rerender(weekOffset) {
     const main = document.getElementById('main-content');
     if (!main) return;
@@ -820,6 +899,7 @@ const APP = {
       else if (s.reviewStart <= today && s.reviewEnd >= today)                    correctStatus = 'review';
       else if (s.readStart <= today && s.readEnd >= today)                        correctStatus = 'reading';
       else                                                                        correctStatus = 'to-read';
+      if (book.status === 'completed' && correctStatus === 'to-read') continue;   // a planned re-read
       if (book.status !== correctStatus) updates.set(book.id, correctStatus);
     }
 

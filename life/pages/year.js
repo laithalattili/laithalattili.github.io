@@ -1,139 +1,146 @@
 // Year Plan Page — multi-year, collapsible, past/present/future
+// Year Plan Page — one continuous reading queue, shown year by year.
+// Data is loaded once into PAGES._ys and drawn from memory, so moving a book redraws at once
+// and saves in the background: open years, the past fold and the scroll position stay as they were.
+PAGES._yearEl = () => document.getElementById('module-content') || document.getElementById('main-content');
+
 PAGES.year = async (container, app) => {
-  container.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
+  const redraw = !!container.querySelector('.year-box');
+  if (!redraw) container.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
   await app.ensureFresh();
+  const st = await PAGES._yearLoad(app);
+  if (!st) return;
+  PAGES._ys = st;
+  PAGES._yearRender(container, app);
+};
 
+PAGES._yearLoad = async (app) => {
   const currentYear = new Date().getFullYear();
-  const today = SCHEDULER.formatDate(new Date());
-
-  // Get all years that have queue entries
-  let allQueues = {};
+  const allQueues = {};
   try {
-    const url = `${DB.url}/rest/v1/yearly_queue?select=*,book:books(*)&order=year.asc,position.asc`;
-    const res = await fetch(url, { headers: DB.headers() });
-    const rows = await res.json();
-    rows.forEach(item => {
-      if (!allQueues[item.year]) allQueues[item.year] = [];
-      allQueues[item.year].push(item);
-    });
-  } catch(e) {
-    allQueues[currentYear] = app.yearQueue;
+    const res = await fetch(`${DB.url}/rest/v1/yearly_queue?select=*,book:books(*)&order=year.asc,position.asc`, { headers: DB.headers() });
+    if (!res.ok) throw new Error(await res.text());
+    (await res.json()).forEach(item => { (allQueues[item.year] = allQueues[item.year] || []).push(item); });
+  } catch (e) {
+    allQueues[currentYear] = app.yearQueue.filter(q => q.year === currentYear);
     app.notify('Other years could not be loaded: ' + e.message, 'error');
   }
-
-  // Also find years from completed books notes (historical data)
+  // Older records kept only as "Read YYYY" in a book's notes
   try {
-    const allBooks = await DB.getBooks();
-    allBooks.filter(b => b.status === 'completed' && b.notes).forEach(b => {
-      const match = (b.notes||'').match(/Read (\d{4})/);
-      if (!match) return;
-      const year = parseInt(match[1]);
-      if (!allQueues[year]) allQueues[year] = [];
-      if (!allQueues[year].find(q => (q.book_id || q.book?.id) === b.id)) {
-        allQueues[year].push({ id: 'legacy-'+b.id, book: b, book_id: b.id, year, position: 999 });
-      }
+    (await DB.getBooks()).filter(b => b.status === 'completed' && b.notes).forEach(b => {
+      const m = (b.notes || '').match(/Read (\d{4})/);
+      if (!m) return;
+      const y = parseInt(m[1]);
+      if (y >= currentYear) return;
+      allQueues[y] = allQueues[y] || [];
+      if (!allQueues[y].find(q => (q.book_id || q.book?.id) === b.id))
+        allQueues[y].push({ id: 'legacy-' + b.id, book: b, book_id: b.id, year: y, position: 999 });
     });
-  } catch(e) {}
-
-  // Load extra (empty) years added by user
-  try {
-    const extraYears = JSON.parse(await DB.getSetting('extra_years') || '[]');
-    extraYears.forEach(y => { if (!allQueues[y]) allQueues[y] = []; });
-  } catch(e) {}
-
-  // Ensure current year exists
+  } catch (e) {}
+  let extraYears = [];
+  try { extraYears = JSON.parse(await DB.getSetting('extra_years') || '[]'); } catch (e) {}
+  extraYears.forEach(y => { if (y >= currentYear && !allQueues[y]) allQueues[y] = []; });
   if (!allQueues[currentYear]) allQueues[currentYear] = [];
+  let phases = [];
+  try { phases = await DB.getBookPhases(Object.values(allQueues).flat().map(q => q.id).filter(id => !String(id).startsWith('legacy-'))); }
+  catch (e) { app.notify('Schedules could not be loaded: ' + e.message, 'error'); }
+  return { allQueues, phases };
+};
 
-  const years = Object.keys(allQueues).map(Number).sort((a,b) => a-b);
+// Rows of one year in queue order (older "Read YYYY" records excluded).
+PAGES._rowsOf = (y) => ((PAGES._ys && PAGES._ys.allQueues[y]) || [])
+  .filter(q => !String(q.id).startsWith('legacy-'))
+  .sort((a, b) => (a.position || 0) - (b.position || 0));
+
+// Up/down arrows. At the edge of a year they cross into the year before or after.
+PAGES._arrows = (s, i, schedule, year) => {
+  const cur = new Date().getFullYear();
+  const last = i === schedule.length - 1;
+  const upLabel = i > 0 ? '▲' : (year > cur ? `↑ ${year - 1}` : '');
+  const downLabel = last ? `↓ ${year + 1}` : '▼';
+  const btn = (dir, label, title) => label ? `
+    <button class="move-btn${label.length > 1 ? ' move-cross' : ''}" onclick="event.stopPropagation();PAGES.moveBook('${s.queueId}',${dir},${year})"
+      aria-label="${title}" title="${title}">${label}</button>` : `<span class="move-btn move-off" aria-hidden="true">▲</span>`;
+  return btn(-1, upLabel, i > 0 ? 'Move up' : `Move to ${year - 1}`) +
+         btn(1, downLabel, last ? `Move to ${year + 1}` : 'Move down');
+};
+
+PAGES._yearRender = (container, app) => {
+  const st = PAGES._ys;
+  const allQueues = st.allQueues;
+  const allPhases = st.phases;
+  const currentYear = new Date().getFullYear();
+  const today = SCHEDULER.formatDate(new Date());
+  const keepY = window.scrollY;
+
+  const years = Object.keys(allQueues).map(Number).sort((a, b) => a - b);
   if (!years.includes(currentYear)) years.push(currentYear);
 
-  // Get phases for all queue items
-  const allQueueIds = Object.values(allQueues).flat().map(q => q.id);
-  const allPhases = await DB.getBookPhases(allQueueIds);
-
-  // Build schedule per year
+  // This year and later: one continuous plan. Earlier years: each on its own, as a record.
   const schedulesByYear = {};
-  years.forEach(year => {
-    schedulesByYear[year] = SCHEDULER.buildYearSchedule(
-      allQueues[year] || [],
-      allPhases,
-      app.routine,
-      app.reviewRoutine,
-      app.calendarRules,
-      year,
-      year === currentYear ? app.planCtx() : null
-    );
+  const live = years.filter(y => y >= currentYear).flatMap(y => allQueues[y] || []);
+  const liveSched = SCHEDULER.buildYearSchedule(live, allPhases, app.routine, app.reviewRoutine,
+    app.calendarRules, currentYear, app.planCtx());
+  years.filter(y => y >= currentYear).forEach(y => { schedulesByYear[y] = liveSched.filter(s => s.year === y); });
+  years.filter(y => y < currentYear).forEach(y => {
+    schedulesByYear[y] = SCHEDULER.buildYearSchedule(allQueues[y] || [], allPhases, app.routine,
+      app.reviewRoutine, app.calendarRules, y, null);
   });
 
-  // The plan is handed to Omni by APP.syncOmniFeed(), which runs after every load.
-
-  // Current year stats
+  // Current year stats: every page read this year counts, whatever book it was.
   const curSched = schedulesByYear[currentYear] || [];
-  const curQueueBookIds = new Set((allQueues[currentYear] || []).map(q => q.book_id).filter(Boolean));
   const pagesReadThisYear = app.readingLog
-    .filter(l => l.date >= `${currentYear}-01-01` && l.date <= `${currentYear}-12-31` && !l.is_review && curQueueBookIds.has(l.book_id))
-    .reduce((s,l) => s + (l.pages_read||0), 0);
-  const totalPages = curSched.reduce((s,b) => s + (b.pages||0), 0);
-  const daysElapsed = Math.floor((new Date() - new Date(`${currentYear}-01-01`)) / 86400000);
+    .filter(l => l.date >= `${currentYear}-01-01` && l.date <= `${currentYear}-12-31` && !l.is_review)
+    .reduce((s, l) => s + (l.pages_read || 0), 0);
+  const totalPages = curSched.reduce((s, b) => s + (b.pages || 0), 0);
+  const daysElapsed = Math.floor((new Date() - new Date(`${currentYear}-01-01T00:00:00`)) / 86400000);
   const expectedPct = Math.round((daysElapsed / 365) * 100);
-  const actualPct = totalPages > 0 ? Math.round((pagesReadThisYear / totalPages) * 100) : 0;
+  const actualPct = totalPages > 0 ? Math.min(100, Math.round((pagesReadThisYear / totalPages) * 100)) : 0;
   const onTrack = actualPct >= expectedPct - 5;
   const completed = curSched.filter(s => s.closed || s.reviewEnd < today).length;
 
-  // Collapse state
+  // Which years are open: remembered per year. This year starts open, the others closed.
   const collapseKey = 'llm_year_collapse';
-  let collapsed = JSON.parse(localStorage.getItem(collapseKey) || '{}');
+  let collapsed = {};
+  try { collapsed = JSON.parse(localStorage.getItem(collapseKey) || '{}') || {}; } catch (e) {}
+  const isOpen = (y) => y === currentYear ? collapsed[y] !== true : collapsed[y] === false;
+  const saveCollapse = () => { try { localStorage.setItem(collapseKey, JSON.stringify(collapsed)); } catch (e) {} };
+  let pastOpen = false;
+  try { pastOpen = localStorage.getItem('llm_past_open') === '1'; } catch (e) {}
+
+  const fmtMonth = (d) => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '';
 
   const renderYearSection = (year, schedule, isPast, isFuture) => {
-    const isCollapsed = collapsed[year] !== false && (isPast || isFuture);
-    const yearTotal = schedule.reduce((s,b) => s+(b.pages||0), 0);
-    const yearCompleted = schedule.filter(s => s.reviewEnd < today).length;
-
+    const open = isOpen(year);
+    const yearTotal = schedule.reduce((s, b) => s + (b.pages || 0), 0);
+    const yearCompleted = schedule.filter(s => s.reviewEnd < today || s.closed).length;
+    const lastEnd = schedule.length ? schedule.map(s => s.readEnd).sort().pop() : null;
+    const kind = isPast ? 'past' : isFuture ? 'future' : 'current';
+    const label = isPast ? 'Past' : isFuture ? (year === currentYear + 1 ? 'Next year' : 'Later') : 'This year';
     return `
-      <div class="year-section ${isPast ? 'year-past' : isFuture ? 'year-future' : 'year-current'}"
-           data-year="${year}" style="margin-bottom: 1rem;">
-
-        <!-- Year header -->
-        <div class="year-header" data-year="${year}" style="
-          display:flex; align-items:center; justify-content:space-between;
-          padding: 0.75rem 1rem;
-          background: ${isPast ? 'var(--bg3)' : isFuture ? 'var(--bg2)' : 'var(--bg2)'};
-          border: 1px solid ${isPast ? 'var(--border)' : isFuture ? 'var(--border)' : 'var(--accent)'};
-          border-radius: var(--radius2);
-          cursor: pointer;
-          opacity: ${isPast ? '0.65' : '1'};
-        ">
-          <div style="display:flex;align-items:center;gap:0.75rem;">
-            <span style="font-family:var(--mono);font-size:0.74rem;letter-spacing:0.08em;
-              color:${isPast ? 'var(--text3)' : isFuture ? 'var(--text2)' : 'var(--accent)'};">
-              ${isPast ? '✓ ' : isFuture ? '→ ' : '▶ '}${year}
-            </span>
-            <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">
-              ${schedule.length} book${schedule.length !== 1 ? 's' : ''} · ${yearTotal.toLocaleString()}p
-              ${isPast ? ` · ${yearCompleted} completed` : ''}
-            </span>
+      <section class="year-box year-${kind}${open ? ' open' : ''}" data-year="${year}">
+        <div class="year-header year-head" data-year="${year}">
+          <div class="year-head-main">
+            <span class="year-num">${year}</span>
+            <span class="year-kind">${label}</span>
           </div>
-          <div style="display:flex;align-items:center;gap:0.5rem;">
-            ${!isPast ? `<button class="btn btn-secondary btn-sm add-to-year-btn" data-year="${year}" onclick="event.stopPropagation()">+ Add</button>` : ''}
-            <span style="font-family:var(--mono);font-size:0.75rem;color:var(--text3);">${isCollapsed ? '▼' : '▲'}</span>
+          <div class="year-head-actions">
+            ${!isPast ? `<button class="btn btn-secondary btn-sm add-to-year-btn" data-year="${year}">+ Add</button>` : ''}
+            <span class="year-chev" aria-hidden="true">${open ? '▲' : '▼'}</span>
+          </div>
+          <div class="year-head-meta">
+            ${schedule.length} book${schedule.length !== 1 ? 's' : ''} · ${yearTotal.toLocaleString()}p${isPast ? ` · ${yearCompleted} done` : ''}${!isPast && lastEnd ? ` · reading ends ${fmtMonth(lastEnd)}` : ''}
           </div>
         </div>
-
-        <!-- Year content -->
-        <div class="year-content" data-year="${year}" style="display:${isCollapsed ? 'none' : 'block'};">
+        <div class="year-content" data-year="${year}" style="display:${open ? 'block' : 'none'};">
           ${year === currentYear ? renderCurrentYearStats(pagesReadThisYear, totalPages, actualPct, expectedPct, onTrack, completed, schedule.length) : renderYearProgressBar(year, schedule, app)}
-
-          <div class="card" style="margin-top:0.5rem;">
-            ${schedule.length === 0 ? `
-              <div class="empty">
-                <div class="empty-text">No books planned for ${year}</div>
-              </div>
-            ` : schedule.map((s, i) => renderBookRow(s, i, schedule, today, isPast, year, isFuture)).join('')}
+          <div class="year-books">
+            ${schedule.length === 0 ? `<div class="empty"><div class="empty-text">No books planned for ${year}</div></div>`
+              : schedule.map((s, i) => renderBookRow(s, i, schedule, today, isPast, year, isFuture)).join('')}
           </div>
           ${renderNoPages(year, isPast)}
         </div>
-      </div>
-    `;
+      </section>`;
   };
 
   // Books in this year's list that cannot be planned because they have no page count.
@@ -177,6 +184,8 @@ PAGES.year = async (container, app) => {
   `;
 
   const renderBookRow = (s, i, schedule, today, isPast, year, isFuture = false) => {
+    const carriedFrom = app.plan && app.plan.carried ? app.plan.carried[s.queueId] : null;
+    const runsInto = !isPast && !s.closed && s.reviewEnd && parseInt(s.reviewEnd.slice(0, 4)) > year ? parseInt(s.reviewEnd.slice(0, 4)) : null;
     // For past years, treat all books as done regardless of book.status
     const closedNoReview = !!s.closed && !(s.plan || []).length;
     const isReading = !isPast && !s.closed && s.readStart <= today && s.readEnd >= today;
@@ -200,18 +209,13 @@ PAGES.year = async (container, app) => {
     }
 
     return `
-      <div class="year-book ${isPast ? 'year-book-past' : ''}" data-queue-id="${s.queueId}" data-pos="${i}"
+      <div class="year-book ${isPast ? 'year-book-past' : ''}${PAGES._flash === s.queueId ? ' year-book-flash' : ''}" data-queue-id="${s.queueId}" data-pos="${i}"
         style="${blockStyle}">
-        <div style="display:flex;flex-direction:column;gap:0.2rem;padding-top:0.15rem;flex-shrink:0;align-items:center;width:2rem;">
+        <div style="display:flex;flex-direction:column;gap:0.2rem;padding-top:0.15rem;flex-shrink:0;align-items:center;min-width:2rem;">
           <div class="year-book-pos" style="color:${isReading||isReview ? 'var(--accent)' : isDone ? 'var(--green-light)' : 'var(--text3)'};">
             ${isDone ? '✓' : isReading||isReview ? '▶' : i+1}
           </div>
-          ${!isDone && schedule.length > 1 ? `
-            <button onclick="event.stopPropagation();PAGES.moveBook('${s.queueId}',-1,${year})"
-              style="background:none;border:none;cursor:pointer;padding:4px 6px;font-size:0.75rem;line-height:1;color:var(--text3);display:block;${i===0?'opacity:0.2;pointer-events:none':''}">▲</button>
-            <button onclick="event.stopPropagation();PAGES.moveBook('${s.queueId}',1,${year})"
-              style="background:none;border:none;cursor:pointer;padding:4px 6px;font-size:0.75rem;line-height:1;color:var(--text3);display:block;${i===schedule.length-1?'opacity:0.2;pointer-events:none':''}">▼</button>
-          ` : ''}
+          ${!isDone && !isPast ? PAGES._arrows(s, i, schedule, year) : ''}
         </div>
         <div class="year-book-bar" style="flex:1;">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
@@ -220,6 +224,10 @@ PAGES.year = async (container, app) => {
               ${isActive && !isMain ? `<div style="font-size:0.74rem;font-family:var(--mono);letter-spacing:0.07em;text-transform:uppercase;color:var(--text3);margin-bottom:0.15rem;cursor:pointer;" data-action="set-main" data-queue-id="${s.queueId}">○ Set as Main</div>` : ''}
               <div class="card-title" style="font-size:0.9rem;${isDone ? 'text-decoration:line-through;color:var(--text3);' : ''}">${esc(s.title)}</div>
               <div class="card-meta">${esc(s.author)} · ${s.pages||'?'}p</div>
+              ${carriedFrom || runsInto ? `<div style="display:flex;gap:0.3rem;flex-wrap:wrap;margin-top:0.25rem;">
+                ${carriedFrom ? `<span class="tag gray">carried over from ${carriedFrom}</span>` : ''}
+                ${runsInto && !isDone ? `<span class="tag">runs into ${runsInto}</span>` : ''}
+              </div>` : ''}
             </div>
             <div style="display:flex;gap:0.3rem;flex-shrink:0;align-items:center;">
               ${isReading ? '<div class="tag">Reading</div>' : ''}
@@ -259,8 +267,7 @@ PAGES.year = async (container, app) => {
     `;
   };
 
-  // Render full page
-  const pastYears = years.filter(y => y < currentYear);
+  const pastYears = years.filter(y => y < currentYear).sort((a, b) => b - a);
   const futureYears = years.filter(y => y > currentYear);
 
   container.innerHTML = `
@@ -271,89 +278,76 @@ PAGES.year = async (container, app) => {
         <button class="btn btn-secondary btn-sm" id="btn-add-year">+ Year</button>
       </div>
     </div>
-    <div class="page-subtitle">All years · ${years.length} year${years.length!==1?'s':''}</div>
+    <div class="page-subtitle">One queue · each year starts when the one before runs out</div>
 
-    <!-- Past years — collapsed into one group -->
+    ${renderYearSection(currentYear, schedulesByYear[currentYear] || [], false, false)}
+    ${futureYears.map(y => renderYearSection(y, schedulesByYear[y] || [], false, true)).join('')}
+
     ${pastYears.length ? `
-      <div style="margin-bottom:1rem;">
-        <div id="btn-toggle-past" style="display:flex;align-items:center;justify-content:space-between;
-          padding:0.65rem 1rem;background:var(--bg3);border:1px solid var(--border);
-          border-radius:var(--radius2);cursor:pointer;opacity:0.7;margin-bottom:0.5rem;"
-          onclick="PAGES._togglePastYears()">
-          <div style="display:flex;align-items:center;gap:0.75rem;">
-            <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);letter-spacing:0.08em;">
-              ◂ Past · ${pastYears.length} year${pastYears.length!==1?'s':''}
-            </span>
-            <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">
-              ${pastYears.reduce((s,y) => s+(schedulesByYear[y]||[]).length, 0)} books
-            </span>
-          </div>
-          <span id="past-chevron" style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">▼</span>
+      <div class="past-fold">
+        <button class="past-fold-head" id="btn-toggle-past" aria-expanded="${pastOpen}">
+          <span>Past years · ${pastYears.length}</span>
+          <span>${pastOpen ? '▲' : '▼'}</span>
+        </button>
+        <div id="past-years-content" style="display:${pastOpen ? 'block' : 'none'};">
+          ${pastYears.map(y => renderYearSection(y, schedulesByYear[y] || [], true, false)).join('')}
         </div>
-        <div id="past-years-content" style="display:none;">
-          ${pastYears.map(y => renderYearSection(y, schedulesByYear[y]||[], true, false)).join('')}
-        </div>
-      </div>
-      <div style="height:1px;background:var(--border);margin:0.5rem 0 1rem;"></div>
-    ` : ''}
-
-    <!-- Current year — always visible -->
-    <div style="font-family:var(--mono);font-size:0.74rem;color:var(--accent);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.5rem;">
-      ▶ ${currentYear} · Current
-    </div>
-    ${renderYearSection(currentYear, schedulesByYear[currentYear]||[], false, false)}
-
-    <!-- Future years — collapsed into one group -->
-    ${futureYears.length ? `
-      <div style="height:1px;background:var(--border);margin:1rem 0 0.5rem;"></div>
-      <div style="margin-top:0.5rem;">
-        <div id="btn-toggle-future" style="display:flex;align-items:center;justify-content:space-between;
-          padding:0.65rem 1rem;background:var(--bg2);border:1px solid var(--border);
-          border-radius:var(--radius2);cursor:pointer;margin-bottom:0.5rem;"
-          onclick="PAGES._toggleFutureYears()">
-          <div style="display:flex;align-items:center;gap:0.75rem;">
-            <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text2);letter-spacing:0.08em;">
-              ▸ Future · ${futureYears.length} year${futureYears.length!==1?'s':''}
-            </span>
-            <span style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">
-              ${futureYears.reduce((s,y) => s+(schedulesByYear[y]||[]).length, 0)} books planned
-            </span>
-          </div>
-          <span id="future-chevron" style="font-family:var(--mono);font-size:0.74rem;color:var(--text3);">▼</span>
-        </div>
-        <div id="future-years-content" style="display:none;">
-          ${futureYears.map(y => renderYearSection(y, schedulesByYear[y]||[], false, true)).join('')}
-        </div>
-      </div>
-    ` : ''}
+      </div>` : ''}
   `;
 
-  // Collapse toggle
-  document.querySelectorAll('.year-header').forEach(header => {
+  // Year headers stay pinned under the app bar while their books scroll past.
+  const top = Math.max(52, ...[...document.querySelectorAll('header, #info-bar, .info-bar')]
+    .filter(e => getComputedStyle(e).position === 'sticky' && e.offsetHeight)
+    .map(e => e.getBoundingClientRect().bottom));
+  container.querySelectorAll('.year-head').forEach(h => { h.style.top = Math.round(top) + 'px'; });
+
+  window.scrollTo(0, keepY);
+  if (PAGES._flash) {
+    const el = container.querySelector(`.year-book[data-queue-id="${PAGES._flash}"]`);
+    if (el) {
+      const r = el.getBoundingClientRect();
+      if (r.top < top + 60 || r.bottom > window.innerHeight - 70) el.scrollIntoView({ block: 'center' });
+    }
+    clearTimeout(PAGES._flashT);
+    PAGES._flashT = setTimeout(() => { PAGES._flash = null; document.querySelectorAll('.year-book-flash').forEach(e => e.classList.remove('year-book-flash')); }, 1400);
+  }
+
+  // Open / close a year (remembered)
+  container.querySelectorAll('.year-head').forEach(header => {
     header.addEventListener('click', (e) => {
       if (e.target.closest('button')) return;
       const year = parseInt(header.dataset.year);
-      const content = document.querySelector(`.year-content[data-year="${year}"]`);
-      const isHidden = content.style.display === 'none';
-      content.style.display = isHidden ? 'block' : 'none';
-      collapsed[year] = !isHidden;
-      localStorage.setItem(collapseKey, JSON.stringify(collapsed));
-      header.querySelector('span:last-child').textContent = isHidden ? '▲' : '▼';
+      const box = header.closest('.year-box');
+      const content = box.querySelector('.year-content');
+      const opening = content.style.display === 'none';
+      content.style.display = opening ? 'block' : 'none';
+      box.classList.toggle('open', opening);
+      collapsed[year] = !opening;
+      saveCollapse();
+      header.querySelector('.year-chev').textContent = opening ? '▲' : '▼';
     });
   });
+  document.getElementById('btn-toggle-past')?.addEventListener('click', (e) => {
+    const el = document.getElementById('past-years-content');
+    const opening = el.style.display === 'none';
+    el.style.display = opening ? 'block' : 'none';
+    e.currentTarget.setAttribute('aria-expanded', String(opening));
+    e.currentTarget.lastElementChild.textContent = opening ? '▲' : '▼';
+    try { localStorage.setItem('llm_past_open', opening ? '1' : '0'); } catch (err) {}
+  });
 
-  // Collapse all
+  // Collapse all / expand all (this year and later)
   document.getElementById('btn-collapse-all').addEventListener('click', () => {
-    const allContents = document.querySelectorAll('.year-content');
-    const anyOpen = [...allContents].some(c => c.style.display !== 'none');
-    allContents.forEach(c => {
-      const year = c.dataset.year;
-      c.style.display = anyOpen ? 'none' : 'block';
-      collapsed[year] = anyOpen;
-      const header = document.querySelector(`.year-header[data-year="${year}"] span:last-child`);
-      if (header) header.textContent = anyOpen ? '▼' : '▲';
+    const boxes = [...container.querySelectorAll('.year-box')].filter(b => !b.classList.contains('year-past'));
+    const anyOpen = boxes.some(b => b.classList.contains('open'));
+    boxes.forEach(b => {
+      const y = parseInt(b.dataset.year);
+      b.classList.toggle('open', !anyOpen);
+      b.querySelector('.year-content').style.display = anyOpen ? 'none' : 'block';
+      b.querySelector('.year-chev').textContent = anyOpen ? '▼' : '▲';
+      collapsed[y] = anyOpen;
     });
-    localStorage.setItem(collapseKey, JSON.stringify(collapsed));
+    saveCollapse();
     document.getElementById('btn-collapse-all').textContent = anyOpen ? 'Expand All' : 'Collapse All';
   });
 
@@ -383,7 +377,7 @@ PAGES.year = async (container, app) => {
         }
         app.closeModal();
         app.notify(`${year} added`, 'success');
-        PAGES.year((document.getElementById('module-content') || document.getElementById('main-content')), app);
+        PAGES.year(PAGES._yearEl(), app);
       });
     }, 50);
   });
@@ -394,7 +388,7 @@ PAGES.year = async (container, app) => {
       const book = (all.find(q => q.book && q.book.id === btn.dataset.bookId) || {}).book;
       if (book && await PAGES.askPages(book, app)) {
         await app.refreshData();
-        PAGES.year((document.getElementById('module-content') || document.getElementById('main-content')), app);
+        PAGES.year(PAGES._yearEl(), app);
       }
     });
   });
@@ -406,7 +400,7 @@ PAGES.year = async (container, app) => {
         if (!r.ok) throw new Error(await r.text());
         app.notify('Removed from the plan', 'success');
         await app.refreshData();
-        PAGES.year((document.getElementById('module-content') || document.getElementById('main-content')), app);
+        PAGES.year(PAGES._yearEl(), app);
       } catch (e) { app.notify('Not removed: ' + e.message, 'error'); }
     });
   });
@@ -546,53 +540,122 @@ function bindPick(books, year, app) {
         app.closeModal();
         app.notify('Book added ✓', 'success');
         await app.refreshData();
-        PAGES.year((document.getElementById('module-content') || document.getElementById('main-content')), app);
+        PAGES.year(PAGES._yearEl(), app);
       } catch(e) { app.notify('Failed: ' + e.message, 'error'); }
     });
   });
 }
 
-PAGES.moveBook = async (queueId, direction, year) => {
+// Move a book one step. Within a year it passes the next book; at the edge of a year it crosses
+// into the year before or after. The page redraws from memory at once; saving follows.
+PAGES.moveBook = (queueId, direction, fromYear) => {
   const app = APP;
-  try {
-    const queue = await DB.getYearlyQueue(year || new Date().getFullYear());
-    const sorted = [...queue].sort((a, b) => (a.position || 0) - (b.position || 0));
+  const st = PAGES._ys;
+  if (!st) return;
+  const cur = new Date().getFullYear();
+  const Y = parseInt(fromYear);
+  const list = PAGES._rowsOf(Y);
+  const idx = list.findIndex(q => q.id === queueId);
+  if (idx === -1) return;
+  const item = list[idx];
+  const shown = (q) => q.book && q.book.pages;
+  let j = idx + direction;
+  while (j >= 0 && j < list.length && !shown(list[j])) j += direction;
 
-    // Normalise positions to 1,2,3... — fixes gaps and duplicates (e.g. multiple position=999)
-    for (let i = 0; i < sorted.length; i++) {
-      if (sorted[i].position !== i + 1) {
-        await DB.update('yearly_queue', sorted[i].id, { position: i + 1 });
-        sorted[i].position = i + 1;
-      }
+  const touched = new Set([Y]);
+  let planChanged = false;
+  const fromYearOfItem = item.year;
+  if (j >= 0 && j < list.length) {
+    list.splice(idx, 1);
+    list.splice(j, 0, item);
+    list.forEach((q, k) => { q._order = k; });
+    st.allQueues[Y] = list.concat((st.allQueues[Y] || []).filter(q => String(q.id).startsWith('legacy-')));
+  } else {
+    const T = Y + direction;
+    if (T < cur) return;
+    const target = PAGES._rowsOf(T);
+    if (target.some(q => q.book_id === item.book_id)) {
+      app.notify(`Already in the ${T} plan`, 'warning');
+      return;
     }
-
-    const idx = sorted.findIndex(q => q.id === queueId);
-    if (idx === -1) { app.notify('Book not found in queue', 'error'); return; }
-    const swapIdx = idx + direction;
-    if (swapIdx < 0 || swapIdx >= sorted.length) return;
-
-    const idxPos = sorted[idx].position;
-    const swapPos = sorted[swapIdx].position;
-    await DB.update('yearly_queue', sorted[idx].id, { position: swapPos });
-    await DB.update('yearly_queue', sorted[swapIdx].id, { position: idxPos });
-
-    // A started book that now sits behind a book not yet started is paused: its fixed plan is
-    // dropped (its page is kept), and it is planned again when its turn comes.
-    if ((year || new Date().getFullYear()) === new Date().getFullYear() && app.plan) {
-      [sorted[idx], sorted[swapIdx]] = [sorted[swapIdx], sorted[idx]];
-      let waiting = false, changed = false;
-      for (const q of sorted) {
-        if (q.completed_date) continue;
-        const a = app.plan.anchors[q.id];
-        if (a) { if (waiting && !q.pinned_start_date && !(a.page > (parseInt(q.book?.pages) || 200))) { delete app.plan.anchors[q.id]; changed = true; } }
-        else if (!q.pinned_start_date) waiting = true;
-      }
-      if (changed) { app.plan.undo = null; await app._savePlan(); }
+    const a = app.plan && app.plan.anchors[item.id];
+    if (a && Y === cur && T > cur) {
+      const s = app.schedule.find(x => x.queueId === item.id);
+      const at = s ? s.furthest : 0;
+      if (!confirm(`Move "${item.book.title}" to ${T}? It is paused${at ? ` at page ${at}` : ''} and continues when its turn comes.`)) return;
+      delete app.plan.anchors[item.id];
+      app.plan.undo = null;
+      planChanged = true;
     }
+    list.splice(idx, 1);
+    st.allQueues[Y] = list.concat((st.allQueues[Y] || []).filter(q => String(q.id).startsWith('legacy-')));
+    item.year = T;
+    if (direction > 0) target.unshift(item); else target.push(item);
+    st.allQueues[T] = target;
+    touched.add(T);
+    PAGES._setOpen(T, true);
+  }
 
-    await app.refreshData();
-    PAGES.year((document.getElementById('module-content') || document.getElementById('main-content')), app);
-  } catch(e) { app.notify('Failed to move: ' + e.message, 'error'); }
+  // Renumber the years touched; only rows that changed are saved.
+  const patches = [];
+  touched.forEach(y => {
+    const rows = y === Y && j >= 0 && j < list.length ? list : PAGES._rowsOfOrdered(y, st);
+    rows.forEach((q, k) => {
+      const changes = {};
+      if (q.position !== k + 1) { q.position = k + 1; changes.position = k + 1; }
+      if (q === item && item.year !== fromYearOfItem) changes.year = item.year;
+      if (Object.keys(changes).length) patches.push([q.id, changes]);
+    });
+  });
+
+  // A started book now behind a book not started yet is paused (its page is kept).
+  if (app.plan) {
+    const order = Object.keys(st.allQueues).map(Number).filter(y => y >= cur).sort((a, b) => a - b)
+      .flatMap(y => PAGES._rowsOf(y));
+    let waiting = false;
+    for (const q of order) {
+      if (q.completed_date || !shown(q)) continue;
+      const an = app.plan.anchors[q.id];
+      if (an) {
+        if (waiting && !q.pinned_start_date && !(an.page > (parseInt(q.book?.pages) || 200))) { delete app.plan.anchors[q.id]; planChanged = true; }
+      } else if (!q.pinned_start_date) waiting = true;
+    }
+    if (planChanged) app.plan.undo = null;
+  }
+
+  PAGES._flash = item.id;
+  PAGES._yearRender(PAGES._yearEl(), app);
+  PAGES._saveMove(app, patches, planChanged);
+};
+
+// A year's rows in the order they are held in memory (used right after a cross-year move,
+// before positions are renumbered).
+PAGES._rowsOfOrdered = (y, st) => (st.allQueues[y] || []).filter(q => !String(q.id).startsWith('legacy-'));
+
+PAGES._setOpen = (year, open) => {
+  let c = {};
+  try { c = JSON.parse(localStorage.getItem('llm_year_collapse') || '{}') || {}; } catch (e) {}
+  c[year] = !open;
+  try { localStorage.setItem('llm_year_collapse', JSON.stringify(c)); } catch (e) {}
+};
+
+// Saves run one after another, in the order the moves were made. When they have all gone
+// through, the rest of the app (Reading page, Omni) is brought up to date once.
+PAGES._saveChain = Promise.resolve();
+PAGES._saveMove = (app, patches, planChanged) => {
+  PAGES._pendingSaves = (PAGES._pendingSaves || 0) + 1;
+  PAGES._saveChain = PAGES._saveChain.then(async () => {
+    for (const [id, changes] of patches) await DB.update('yearly_queue', id, changes);
+    if (planChanged) await app._savePlan();
+  }).catch(async (e) => {
+    app.notify('Move not saved: ' + e.message, 'error');
+    const el = PAGES._yearEl();
+    if (el) await PAGES.year(el, app);
+  }).finally(() => {
+    PAGES._pendingSaves--;
+    clearTimeout(PAGES._syncT);
+    PAGES._syncT = setTimeout(() => { if (!PAGES._pendingSaves) app.loadData(); }, 1200);
+  });
 };
 
 PAGES.removeFromYear = async (queueId, app) => {
@@ -615,7 +678,7 @@ PAGES.removeFromYear = async (queueId, app) => {
         await DB.delete('yearly_queue', queueId);
         app.notify('Removed', 'success');
         await app.refreshData();
-        PAGES.year((document.getElementById('module-content') || document.getElementById('main-content')), app);
+        PAGES.year(PAGES._yearEl(), app);
       } catch(e) { app.notify('Failed: ' + e.message, 'error'); }
     });
   }, 50);
@@ -653,7 +716,7 @@ PAGES.markBookComplete = async (bookId, queueId, totalPages, app) => {
   const remaining = Math.max(0, total - furthest);
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const now = new Date();
-  const next = inPlan ? app.schedule.find(x => x.queueId !== queueId && !x.closed && !x.anchored && !x.pinnedStartDate) : null;
+  const next = inPlan ? app.schedule.find(x => x.queueId !== queueId && !x.closed && !x.anchored && !x.pinnedStartDate && x.year === new Date().getFullYear()) : null;
 
   app.showModal(`
     <div class="modal-title">I finished this book</div>
@@ -748,7 +811,7 @@ PAGES.markBookComplete = async (bookId, queueId, totalPages, app) => {
       app.closeModal();
       app.notify('Book finished ✓', 'success');
       await app.refreshData();
-      PAGES.year((document.getElementById('module-content') || document.getElementById('main-content')), app);
+      PAGES.year(PAGES._yearEl(), app);
     } catch(e) { busy = false; app.notify('Failed: ' + e.message, 'error'); }
   });
 };
@@ -803,7 +866,7 @@ PAGES.resetBookToSequential = async (queueId, app) => {
         app.closeModal();
         app.notify('Start date reset — book moved to end of queue ✓', 'success');
         await app.refreshData();
-        PAGES.year((document.getElementById('module-content') || document.getElementById('main-content')), app);
+        PAGES.year(PAGES._yearEl(), app);
       } catch(e) { app.notify('Failed: ' + e.message, 'error'); }
     });
   }, 50);
@@ -824,7 +887,7 @@ PAGES.setMainBook = async (queueId, app) => {
     }
     app.notify('Main book updated ✓', 'success');
     await app.refreshData();
-    PAGES.year((document.getElementById('module-content') || document.getElementById('main-content')), app);
+    PAGES.year(PAGES._yearEl(), app);
   } catch(e) { app.notify('Failed: ' + e.message, 'error'); }
 };
 

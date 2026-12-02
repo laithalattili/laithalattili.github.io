@@ -156,9 +156,10 @@ PAGES.settings = async (container, app) => {
       <div id="rules-list">
         ${rules.length === 0
           ? '<div style="color: var(--text3); font-size: 0.85rem; font-style: italic;">No calendar rules set. Add holidays or restricted periods.</div>'
-          : rules.map(r => renderRule(r)).join('')
+          : rules.map(r => renderRule(r, app)).join('')
         }
       </div>
+      ${renderWorkHolidays(app)}
     </div>
 
     </div><!-- end reading -->
@@ -243,6 +244,7 @@ PAGES.settings = async (container, app) => {
 
   // Bind delete rule buttons
   bindRuleButtons(app);
+  bindWorkHolidays(app);
 
   document.getElementById('pref-week-start')?.addEventListener('change', async (e) => {
     const v = parseInt(e.target.value);
@@ -360,12 +362,57 @@ PAGES.settings = async (container, app) => {
   });
 };
 
-function renderRule(r) {
+// Holidays from the Work app, shown as suggestions. Nothing is applied until you choose.
+function renderWorkHolidays(app) {
+  const list = app.workHolidayState().filter(h => h.state !== 'used');
+  const open = list.filter(h => h.state === 'open' || h.state === 'changed');
+  const ignored = list.filter(h => h.state === 'ignored');
+  if (!open.length && !ignored.length) return '';
+  const btn = (h, c, label) => `<button class="btn btn-secondary btn-sm hol-set-btn" data-id="${esc(h.id)}" data-c="${c}" style="min-height:36px;">${label}</button>`;
+  return `
+    <div class="work-hol" style="margin-top:1rem;padding-top:0.9rem;border-top:1px solid var(--border);">
+      <div class="card-meta" style="margin-bottom:0.3rem;">Suggested from Work</div>
+      <div style="font-size:0.78rem;color:var(--text3);margin-bottom:0.6rem;">Holidays from the Work app. Choose what each one means for your reading; nothing changes until you do.</div>
+      ${open.map(h => `
+        <div class="hol-row" data-id="${esc(h.id)}" style="padding:0.55rem 0;border-top:1px solid var(--border);">
+          <div style="font-size:0.88rem;">${esc(h.name)}</div>
+          <div style="font-family:var(--mono);font-size:0.74rem;color:var(--text2);margin:0.15rem 0 0.45rem;">
+            ${SCHEDULER.formatDateDisplay(h.start)} → ${SCHEDULER.formatDateDisplay(h.end)}${h.state === 'changed' ? ` · <span style="color:var(--red);">dates changed in Work (your rule: ${SCHEDULER.formatDateShort(h.rule.start_date)} – ${SCHEDULER.formatDateShort(h.rule.end_date)})</span>` : ''}
+          </div>
+          <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+            ${h.state === 'changed' ? btn(h, 'update', 'Use new dates') + btn(h, 'keep', 'Keep mine')
+              : btn(h, 'no-reading', 'No reading') + btn(h, 'set-pages', 'Set pages…') + btn(h, 'ignore', 'Ignore')}
+          </div>
+        </div>`).join('')}
+      ${ignored.length ? `<div style="font-size:0.76rem;color:var(--text3);margin-top:0.5rem;">Ignored: ${ignored.map(h => esc(h.name)).join(', ')} · <button class="btn btn-secondary btn-sm" id="hol-unignore" style="min-height:32px;">Show again</button></div>` : ''}
+    </div>`;
+}
+
+function bindWorkHolidays(app) {
+  const redraw = () => PAGES.settings(document.getElementById('main-content'), app);
+  document.querySelectorAll('.hol-set-btn').forEach(btn => btn.addEventListener('click', async () => {
+    const id = btn.dataset.id, c = btn.dataset.c;
+    if (c === 'keep') {
+      const h = app.workHolidays.find(x => x.id === id);
+      app.holidayChoices[id] = { ...app.holidayChoices[id], start: h.start, end: h.end };
+      try { await DB.setSetting('work_holidays', JSON.stringify(app.holidayChoices)); } catch (e) { app.notify('Not saved: ' + e.message, 'error'); return; }
+      redraw(); return;
+    }
+    if (await PAGES.decideHoliday(id, c, app)) redraw();
+  }));
+  document.getElementById('hol-unignore')?.addEventListener('click', async () => {
+    Object.keys(app.holidayChoices).forEach(k => { if (app.holidayChoices[k] && app.holidayChoices[k].ignored) delete app.holidayChoices[k]; });
+    try { await DB.setSetting('work_holidays', JSON.stringify(app.holidayChoices)); } catch (e) { app.notify('Not saved: ' + e.message, 'error'); return; }
+    redraw();
+  });
+}
+
+function renderRule(r, app) {
   const typeLabels = { 'no-reading': 'No Reading', 'max-pages': `Max ${r.max_pages_per_day}p/day`, 'set-pages': `${r.max_pages_per_day}p/day, every day` };
   return `
     <div class="book-item" data-rule-id="${r.id}">
       <div class="book-info">
-        <div class="book-title" style="font-size: 0.9rem;">${r.name}</div>
+        <div class="book-title" style="font-size: 0.9rem;">${esc(r.name)}${app && app.ruleFromWork(r.id) ? ' <span class="tag gray">from Work</span>' : ''}</div>
         <div class="book-author">${SCHEDULER.formatDateDisplay(r.start_date)} → ${SCHEDULER.formatDateDisplay(r.end_date)}</div>
       </div>
       <div class="book-right">
@@ -397,7 +444,7 @@ function showRuleModal(rule, app) {
     <div class="modal-title">${rule ? 'Edit' : 'Add'} Calendar Rule</div>
     <div class="form-group">
       <label>Rule Name</label>
-      <input id="rule-name" placeholder="e.g. Summer Holiday, Ramadan" value="${rule?.name || ''}">
+      <input id="rule-name" placeholder="e.g. Summer Holiday, Ramadan" value="${esc(rule?.name || '')}">
     </div>
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
       <div class="form-group">

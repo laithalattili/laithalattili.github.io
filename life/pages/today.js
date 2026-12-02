@@ -12,10 +12,9 @@ PAGES.today = async (container, app) => {
 
   // Gamification stats
   const year = new Date().getFullYear();
-  // Only count pages for books currently in this year's queue
-  const yearBookIds = new Set(app.yearQueue.map(q => q.book_id || q.book?.id).filter(Boolean));
+  // Every page read this year counts, whichever book it was
   const yearLogs = app.readingLog.filter(l =>
-    l.date >= `${year}-01-01` && !l.is_review && yearBookIds.has(l.book_id)
+    l.date >= `${year}-01-01` && l.date <= `${year}-12-31` && !l.is_review
   );
   const pagesThisYear = yearLogs.reduce((s, l) => s + (l.pages_read || 0), 0);
   const readingDays = new Set(yearLogs.map(l => l.date)).size;

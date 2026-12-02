@@ -939,3 +939,66 @@ html[data-theme="aquatic"] {
 /* 16 px in fields: phones do not zoom the page when a field is tapped */
 @media (pointer: coarse) { input, select, textarea { font-size: 16px !important; } }
 #login-form input { width: 100%; }
+
+/* ── Reading plan: one box per year (Dec 2026) ─────────── */
+.year-box {
+  border: 1px solid var(--border);
+  border-radius: var(--radius2);
+  background: var(--bg2);
+  margin-bottom: 0.9rem;
+}
+.year-box.year-current { border-color: var(--accent); border-width: 1.5px; }
+.year-box.year-past { opacity: 0.8; }
+.year-head {
+  position: sticky;
+  top: 52px;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.15rem 0.75rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--bg3);
+  border-radius: calc(var(--radius2) - 1px);
+  cursor: pointer;
+  user-select: none;
+}
+.year-box.open .year-head {
+  border-bottom: 1px solid var(--border);
+  border-radius: calc(var(--radius2) - 1px) calc(var(--radius2) - 1px) 0 0;
+}
+.year-box.year-current .year-head { background: var(--bg3); background: color-mix(in srgb, var(--accent) 12%, var(--bg2)); }
+.year-head { box-shadow: 0 1px 0 var(--border); }
+.year-head-main { display: flex; align-items: baseline; gap: 0.6rem; min-width: 0; }
+.year-num { font-family: var(--mono); font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }
+.year-box.year-current .year-num { color: var(--accent); }
+.year-kind { font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text2); }
+.year-head-actions { display: flex; align-items: center; gap: 0.5rem; grid-row: 1; grid-column: 2; }
+.year-head-meta { grid-column: 1 / -1; font-family: var(--mono); font-size: 0.74rem; color: var(--text2); }
+.year-chev { font-family: var(--mono); font-size: 0.8rem; color: var(--text2); width: 1.2rem; text-align: center; }
+.year-content { padding: 0.6rem 0.75rem 0.75rem; }
+.move-btn {
+  display: block;
+  min-width: 32px; min-height: 32px;
+  padding: 0 4px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-family: var(--mono); font-size: 0.74rem; line-height: 1;
+  color: var(--text2);
+  cursor: pointer;
+}
+.move-btn:hover { border-color: var(--border); background: var(--bg3); }
+.move-btn.move-cross { color: var(--accent); border-color: var(--border); font-size: 0.74rem; white-space: nowrap; }
+.move-btn.move-off { opacity: 0.2; cursor: default; display: flex; align-items: center; justify-content: center; }
+.year-book-flash { animation: yearFlash 1.3s ease-out; }
+@keyframes yearFlash { 0% { background: rgba(196,98,45,0.28); } 100% { background: transparent; } }
+.past-fold { margin-top: 1.25rem; }
+.past-fold-head {
+  width: 100%; min-height: 40px;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.6rem 0.9rem; margin-bottom: 0.6rem;
+  background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius2);
+  font-family: var(--mono); font-size: 0.76rem; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--text2); cursor: pointer;
+}
