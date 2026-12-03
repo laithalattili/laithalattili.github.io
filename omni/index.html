@@ -546,12 +546,16 @@ input,textarea,select{font-family:var(--font);font-size:14px;color:var(--tx)}
 .gl-unit{min-width:38px;padding:5px 0;border:1px solid #333;border-radius:14px;background:#151515;color:#ccc;font-size:12px;font-weight:600;font-family:var(--mono)}
 .gl-unit:active{transform:scale(.92)}
 .gl-opts{display:flex;align-items:center;gap:6px;padding:.35rem .8rem;background:#0d0d0d;border-top:.5px solid #1a1a1a}
-.gl-seg{display:flex;border:1px solid #2a2a2a;border-radius:14px;overflow:hidden;margin-right:auto}
+.gl-seg{display:flex;border:1px solid #2a2a2a;border-radius:14px;overflow:hidden}
+.gl-reps{margin-right:auto}
 .gl-seg button{padding:4px 9px;font-size:11px;color:#777;background:transparent;border:none}
 .gl-seg button.on{background:#2a2a2a;color:#eee}
-.gl-step{width:48px;font-size:13px;padding:3px 4px;border:1px solid #2a2a2a;border-radius:4px;background:#0a0a0a;color:#ddd;text-align:center;font-family:var(--mono)}
+.gl-step{width:42px;font-size:13px;padding:3px 4px;border:1px solid #2a2a2a;border-radius:4px;background:#0a0a0a;color:#ddd;text-align:center;font-family:var(--mono)}
 .gl-step-l{font-size:11px;color:#666}
 .gl-ready{padding:.25rem .8rem .35rem;font-size:11px;color:#6fbf8a;background:#0d0d0d}
+.gl-hint{padding:.2rem .8rem .35rem;font-size:11px;color:#666;background:#0d0d0d}
+.gl-reps{font-size:11px;padding:4px 4px;border:1px solid #2a2a2a;border-radius:12px;background:#151515;color:#ccc}
+.gl-opts{flex-wrap:wrap;row-gap:6px}
 .gl-conv-btn{padding:3px 10px;border:1px solid #2a2a2a;border-radius:12px;background:#151515;color:#aaa;font-size:11px;font-weight:600}
 .gl-conv-btn.on{background:#2a2a2a;color:#fff}
 .gl-conv{display:flex;align-items:center;gap:12px;padding:.5rem .8rem;background:#101010;border-bottom:.5px solid #1a1a1a}
@@ -559,6 +563,7 @@ input,textarea,select{font-family:var(--font);font-size:14px;color:var(--tx)}
 .gl-conv-out{font-size:13px;color:#aaa;font-family:var(--mono);line-height:1.5}
 .gl-conv-out b{color:#eee;font-weight:600}
 .act-row{border-left:3px solid var(--act)}
+.act-row.act-met{opacity:.6}
 .act-row .habit-name{color:var(--tx)}
 .act-timer{font-size:11px;color:var(--act);background:transparent;border:1px solid var(--act);border-radius:3px;padding:2px 7px;font-weight:600}
 .act-pick{display:flex;gap:6px;padding:.1rem .7rem .45rem 2.6rem;margin-top:-.1rem}
@@ -5171,16 +5176,16 @@ function renderGymToday(){
   }
   const exs=_exForType(type);
   wrap.innerHTML=`<div style="padding:.5rem .6rem .35rem;display:flex;align-items:center;justify-content:space-between">
-    <div><div style="font-size:14px;font-weight:700;color:var(--tx)">${type}</div><div style="font-size:11px;color:var(--tx3)">${exs.length} exercises · ${REPSCHEME.join('/')} reps</div></div>
+    <div><div style="font-size:14px;font-weight:700;color:var(--tx)">${type}</div><div style="font-size:11px;color:var(--tx3)">${exs.length} exercises</div></div>
     <div style="display:flex;gap:7px"><button onclick="openGymLivePicker('${type}')" style="padding:8px 16px;background:var(--acc);color:#fff;border:none;border-radius:var(--r2);font-size:13px;font-weight:700;font-family:var(--font)">⚡ Live</button><button onclick="openSess('${type}')" style="padding:8px 14px;background:var(--bg3);color:var(--tx2);border:1px solid var(--bd);border-radius:var(--r2);font-size:13px;font-weight:500;font-family:var(--font)">Log</button></div>
   </div>
-  ${exs.map(ex=>{const lw=_lastW(ex.id);return`<div class="ex-row">${gymIcon(ex.name)}<div style="flex:1"><div class="ex-name">${ex.name}</div><div class="ex-meta">${ex.sets} sets · ${REPSCHEME.join('/')} reps${lw?' · last: '+lw+_exUnit(ex.id):''}</div></div></div>`;}).join('')}`;
+  ${exs.map(ex=>{const lw=_lastW(ex.id);return`<div class="ex-row">${gymIcon(ex.name)}<div style="flex:1"><div class="ex-name">${ex.name}</div><div class="ex-meta">${_gxRepLabel(ex.id)}${lw?' · last: '+lw+_exUnit(ex.id):''}</div></div></div>`;}).join('')}`;
 }
 
 function openSess(type){
   const exs=_exForType(type);
   el('sess-title').textContent=type+' Session';el('sess-notes').value='';
-  _sessExs=exs.map(ex=>({id:ex.id,name:ex.name,type,sets:REPSCHEME.map((r,i)=>({num:i+1,reps:r,weight:_lastW(ex.id)||'',done:false}))}));
+  _sessExs=exs.map(ex=>{const x=_gxNewEx(ex);x.sets.forEach(s=>{s.weight=_lastW(ex.id)||'';});return x;});
   _renderSessExs();el('sess-md').classList.add('on');
 }
 function closeSessModal(){el('sess-md').classList.remove('on');_sessExs=[];}
@@ -5262,7 +5267,7 @@ function renderGymProg(){
     const exs=_exForType(type);
     h+=`<div class="sec-lbl">${type}</div><div style="margin:0 .6rem .6rem;border:1px solid var(--bd);border-radius:var(--r);overflow:hidden">
       ${exs.map(ex=>`<div onclick="openEditEx('${ex.id}')" class="ex-row" style="cursor:pointer">
-        ${gymIcon(ex.name)}<div style="flex:1"><div class="ex-name">${ex.name}</div><div class="ex-meta">${ex.sets} sets · ${REPSCHEME.join('/')} reps</div></div>
+        ${gymIcon(ex.name)}<div style="flex:1"><div class="ex-name">${ex.name}</div><div class="ex-meta">${_gxRepLabel(ex.id)}</div></div>
         <span style="color:var(--tx4);font-size:13px">›</span>
       </div>`).join('')}
       <div onclick="openAddEx('${type}')" style="padding:.42rem .6rem;font-size:12px;color:var(--acc);font-weight:700;cursor:pointer;text-align:center;border-top:.5px solid var(--bd)">+ Add exercise</div>
@@ -5545,7 +5550,7 @@ async function renderDash(){
       {icon:icn('gym',20),label:'Gym',done:gymDone,skip:!gymType,sub:gymType||'Rest'},
       {icon:icn('book',20),label:'Reading',done:bookDone,skip:false,sub:bookDone?'Done':(HAB_DATA.readingOptionalOnly?'Optional':'Due')},
       {icon:icn('film',20),label:'Film',done:filmDone,skip:!HAB_DATA.film,sub:filmDone?'Watched':'Planned'},
-      ..._actsFor(dateStr).map(a=>{const d=!!_actDone(a,dateStr);return{icon:_actIcon(a,20),label:a.name,done:d,skip:false,sub:d?'Done':(a.kind==='fixed'?(a.time||'Today'):_actCount(a,dateStr)+'/'+(a.times||1))};}),
+      ..._actsFor(dateStr).map(a=>{const d=!!_actDone(a,dateStr);return{icon:_actIcon(a,20),label:a.name,done:d,skip:false,sub:d?'Done':(a.kind==='fixed'?(a.time||'Today'):_actCount(a,dateStr)+'/'+(a.times||1)),met:a.kind==='weekly'&&!d&&_actCount(a,dateStr)>=(+a.times||1)};}).filter(h=>!h.met),
     ];
     habRow.innerHTML=habits.filter(h=>!h.skip).map(h=>`
       <div style="flex:1;min-width:60px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:.4rem .3rem;border-radius:8px;background:${h.done?'rgba(80,160,80,.08)':'var(--bg3)'};border:1px solid ${h.done?'rgba(80,160,80,.2)':'var(--bd)'}">
@@ -8055,7 +8060,15 @@ function _wTxt(w){return String(+(+w).toFixed(2));}
 function _exUnit(exId){const e=GEX.find(x=>x.id===exId);return(e&&e.unit)||unit();}
 function _setUnit(s){return s.unit||_exUnit(s.exercise_id);}
 // Per exercise: same weight every set (default) or go up each set; step = smallest jump the kit allows
-function _gxPref(exId){const p=(S.gym_ex||{})[exId]||{};const u=_exUnit(exId);return{mode:p.mode||'same',step:+p.step||(u==='lb'?5:2.5),stepU:p.stepU||u,custom:!!p.step};}
+// Reps per exercise: a range (3 × 8–12, same weight; go up when every set reaches the top)
+// or fixed reps per set (12/10/8 pyramid; go up when every set hits its number)
+const GX_REP_DEFAULT={kind:'range',n:3,lo:8,hi:12};
+function _gxPref(exId){const p=(S.gym_ex||{})[exId]||{};const u=_exUnit(exId);
+  const r=p.reps&&(p.reps.kind==='fixed'?Array.isArray(p.reps.list)&&p.reps.list.length:p.reps.hi)?p.reps:GX_REP_DEFAULT;
+  return{mode:p.mode||'same',step:+p.step||(u==='lb'?5:2.5),stepU:p.stepU||u,custom:!!p.step,reps:r};}
+function _gxTargets(exId){const r=_gxPref(exId).reps;return r.kind==='fixed'?r.list.map(Number):Array(+r.n||3).fill(+r.hi);}
+function _gxRepLabel(exId){const r=_gxPref(exId).reps;return r.kind==='fixed'?r.list.join(' / ')+' reps':(r.n||3)+' × '+r.lo+'–'+r.hi+' reps';}
+const GX_REP_CHOICES=[{l:'3 × 8–12',r:{kind:'range',n:3,lo:8,hi:12}},{l:'3 × 6–10',r:{kind:'range',n:3,lo:6,hi:10}},{l:'3 × 10–15',r:{kind:'range',n:3,lo:10,hi:15}},{l:'12 / 10 / 8',r:{kind:'fixed',list:[12,10,8]}}];
 async function _gxSetPref(exId,ch){const all={...(S.gym_ex||{})};all[exId]={...(all[exId]||{}),...ch};await saveSetting('gym_ex',all);}
 // The last earlier session that has weights for this exercise
 function _gxPrev(exId){
@@ -8065,11 +8078,17 @@ function _gxPrev(exId){
   return null;
 }
 // Ready to go up: last time every set was done with at least the target reps
-function _gxReady(prev){return!!prev&&prev.length>=REPSCHEME.length&&prev.every(x=>x.completed&&x.weight&&+x.reps>=(REPSCHEME[x.set_number-1]||0));}
+function _gxReady(prev,exId){
+  if(!prev)return false;const tg=_gxTargets(exId);
+  if(prev.filter(x=>x.completed&&x.weight).length<tg.length)return false;
+  return tg.every((t,i)=>{const x=prev.find(y=>y.set_number===i+1);return x&&x.completed&&x.weight&&+x.reps>=t;});
+}
 function _gxNewEx(ex){
   const u=_exUnit(ex.id),prev=_gxPrev(ex.id);
-  return{id:ex.id,name:ex.name,type:ex.session_type,unit:u,prev,ready:_gxReady(prev),
-    sets:REPSCHEME.map((r,i)=>({num:i+1,reps:r,target:r,weight:'',unit:u,done:false}))};
+  const tg=_gxTargets(ex.id);
+  // Reps start from what you did last time on that set (the number to beat), else the target
+  return{id:ex.id,name:ex.name,type:ex.session_type,unit:u,prev,ready:_gxReady(prev,ex.id),
+    sets:tg.map((t,i)=>{const ps=(prev||[]).find(x=>x.set_number===i+1);return{num:i+1,reps:ps&&+ps.reps?+ps.reps:t,target:t,weight:'',unit:u,done:false};})};
 }
 function _gxGhost(ex,si){
   const set=ex.sets[si],u=set.unit,p=_gxPref(ex.id),step=_wConv(p.step,p.stepU,u);
@@ -8098,7 +8117,24 @@ function glUnit(ei,si){
   const g=GEX.find(x=>x.id===ex.id);if(g&&g.unit!==nu){g.unit=nu;supaFrom('omni_gym_exercises').update({unit:nu}).eq('id',ex.id).then(()=>{},()=>{});}
   _gymLiveRender();
 }
-function glMode(ei,mode){const ex=_gymLiveExs[ei];_gxSetPref(ex.id,{mode});_gymLiveRender();}
+async function glReps(ei,v){
+  const ex=_gymLiveExs[ei];let r=null;
+  if(v==='c'){
+    const t=prompt('Reps: a range like 8-12, or reps per set like 12,10,8','8-12');
+    if(t){const m=t.match(/^\s*(\d+)\s*[-–]\s*(\d+)\s*$/);
+      if(m&&+m[1]>0&&+m[2]>=+m[1])r={kind:'range',n:3,lo:+m[1],hi:+m[2]};
+      else{const l=t.split(/[,\/\s]+/).map(Number).filter(x=>x>0);if(l.length)r={kind:'fixed',list:l};}}
+    if(!r){showToast('Not changed');_gymLiveRender();return;}
+  }else r=GX_REP_CHOICES[+v]&&GX_REP_CHOICES[+v].r;
+  if(!r)return;
+  // A pyramid of reps usually climbs in weight; a range keeps one weight
+  const ch={reps:r};if(!(S.gym_ex||{})[ex.id]||!(S.gym_ex||{})[ex.id].modeSet)ch.mode=r.kind==='fixed'&&r.list.length>1&&r.list[0]>r.list[r.list.length-1]?'up':'same';
+  await _gxSetPref(ex.id,ch);
+  if(!ex.sets.some(s=>s.done)){const g=GEX.find(x=>x.id===ex.id);const nx=_gxNewEx(g||{id:ex.id,name:ex.name,session_type:ex.type});nx.sets.forEach(s=>s.unit=ex.unit);nx.unit=ex.unit;_gymLiveExs[ei]=nx;}
+  else{const nx=_gxNewEx({id:ex.id,name:ex.name,session_type:ex.type});ex.ready=nx.ready;ex.sets.forEach((s,i)=>{if(nx.sets[i])s.target=nx.sets[i].target;});}
+  _gymLiveRender();
+}
+function glMode(ei,mode){const ex=_gymLiveExs[ei];_gxSetPref(ex.id,{mode,modeSet:true});_gymLiveRender();}
 function glStep(ei,v){const ex=_gymLiveExs[ei];const n=+v;if(!(n>0))return;_gxSetPref(ex.id,{step:n,stepU:ex.unit});_gymLiveRender();}
 let _glConvOpen=false,_glConvV='';
 function glConvToggle(){_glConvOpen=!_glConvOpen;_gymLiveRender();if(_glConvOpen)setTimeout(()=>{const i=el('gl-conv-in');if(i)i.focus();},30);}
@@ -8114,14 +8150,15 @@ function _glConvHTML(){
 function _glOptsHTML(ex,ei){
   const p=_gxPref(ex.id),u=ex.unit,step=_wRound(_wConv(p.step,p.stepU,u),u)||p.step;
   return`<div class="gl-opts" onclick="event.stopPropagation()">
-    <div class="gl-seg"><button class="${p.mode==='same'?'on':''}" onclick="glMode(${ei},'same')">Same weight</button><button class="${p.mode==='up'?'on':''}" onclick="glMode(${ei},'up')">Up each set</button></div>
+    <div class="gl-seg"><button class="${p.mode==='same'?'on':''}" onclick="glMode(${ei},'same')">Same</button><button class="${p.mode==='up'?'on':''}" onclick="glMode(${ei},'up')">Go up</button></div>
+    <select class="gl-reps" onchange="glReps(${ei},this.value)">${(()=>{const cur=JSON.stringify(p.reps);let f=false;const o=GX_REP_CHOICES.map((c,i)=>{const on=JSON.stringify(c.r)===cur;if(on)f=true;return`<option value="${i}"${on?' selected':''}>${c.l}</option>`;}).join('');return o+(f?'':`<option selected>${_gxRepLabel(ex.id).replace(' reps','')}</option>`)+'<option value="c">Other…</option>';})()}</select>
     <span class="gl-step-l">step</span><input class="gl-step" type="number" inputmode="decimal" step="0.5" value="${_wTxt(step)}" onchange="glStep(${ei},this.value)" onclick="this.select()"><span class="gl-step-l">${u}</span>
-  </div>${ex.ready?`<div class="gl-ready">↑ All reps done last time: suggestions are one step up</div>`:''}`;
+  </div>${ex.ready?`<div class="gl-ready">↑ You reached ${_gxPref(ex.id).reps.kind==='fixed'?'every target':'the top of the range on every set'} last time: suggestions are one step up</div>`:`<div class="gl-hint">${_gxPref(ex.id).reps.kind==='fixed'?'Hit every set\'s reps, then the weight goes up':'Same weight each set · when all reach '+_gxPref(ex.id).reps.hi+', the weight goes up'}</div>`}`;
 }
 function _glSetHTML(ex,ei,set,si){
   const g=_gxGhost(ex,si);
   return`<div class="gl-set-row"><div class="gl-set-dot${set.done?' done':''}" onclick="event.stopPropagation();glTickSet(${ei},${si})">${set.done?'✓':set.num}</div>
-    <input type="number" class="gl-set-r" inputmode="numeric" value="${set.reps}" onchange="glSetR(${ei},${si},this.value)" onclick="event.stopPropagation();this.select()"><span class="gl-set-reps">reps</span>
+    <input type="number" class="gl-set-r" inputmode="numeric" value="${set.reps}" title="Target ${set.target}" onchange="glSetR(${ei},${si},this.value)" onclick="event.stopPropagation();this.select()"><span class="gl-set-reps">reps</span>
     <input type="number" class="gl-set-w" inputmode="decimal" value="${set.weight}" placeholder="${g!=null?_wTxt(g):'0'}" step="0.5" onchange="glSetW(${ei},${si},this.value)" onclick="event.stopPropagation();this.select()">
     <button class="gl-unit" onclick="event.stopPropagation();glUnit(${ei},${si})" title="Switch kg / lb">${set.unit}</button></div>`;
 }
@@ -8190,7 +8227,8 @@ function _actsFor(ds){
     if(_actDone(a,ds))return true;
     const onDay=!(a.days||[]).length||(a.days||[]).includes(dn);
     if(a.kind==='fixed')return(a.days||[]).includes(dn);
-    return onDay&&_actCount(a,ds)<(+a.times||1);
+    // Once the week's number is reached it stays on the list, greyed, as an optional extra
+    return onDay;
   });
 }
 // Time slot it sits in on the timetable: a fixed time, or one you pinned for that day
@@ -8250,11 +8288,13 @@ function _actRowsHTML(ds){
     let sub;
     if(a.kind==='fixed')sub=[a.time,a.dur?a.dur+' min':''].filter(Boolean).join(' · ');
     else{const left=_actLeft(a,ds);sub=`${cnt} of ${times} this week`+(left.length&&!d?' · left: '+left.join(', '):'');}
+    const met=a.kind==='weekly'&&!d&&cnt>=times;
+    if(met)sub=`Week done · ${cnt} of ${times} ✓ · extra is optional`;
     if(d)sub=(d.meta&&d.meta.v?d.meta.v+' · ':'')+'Done ✓'+(a.kind==='weekly'?' · '+cnt+' of '+times+' this week':'');
     const picking=_actPick===a.id+'|'+ds&&!d;
     const left=_actLeft(a,ds);
     const pins=_habSlotTime('act:'+a.id,ds);
-    return`<div class="habit-row act-row${d?' done':''}" style="--act:${a.color||'var(--acc)'}" id="hab-act-${a.id}">
+    return`<div class="habit-row act-row${d?' done':''}${met?' act-met':''}" style="--act:${a.color||'var(--acc)'}" id="hab-act-${a.id}">
       <span class="habit-icon">${_actIcon(a,18)}</span>
       <div class="habit-body"><div class="habit-name">${_esc(a.name)}</div><div class="habit-sub">${_esc(sub)}</div></div>
       <div style="display:flex;gap:6px;align-items:center">
