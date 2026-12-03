@@ -310,10 +310,10 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 #td-sheet .td-who.off{color:#adb5bd}
 .td-in{font-size:13px;padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;background:#fff;min-width:0}
 #mp-sheet{position:fixed;inset:0;z-index:10050;background:#f8f9fa;display:flex;flex-direction:column}
-#mp-sheet .mp-top{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#15803d;color:#fff}
-#mp-sheet .mp-top b{flex:1;font-size:15px;line-height:1.2}
-#mp-sheet .mp-top small{display:block;font-size:11px;font-weight:500;opacity:.8}
-#mp-sheet .mp-x{background:rgba(255,255,255,.18);border:none;color:#fff;font-size:13px;font-weight:700;border-radius:8px;padding:7px 12px;cursor:pointer}
+#mp-sheet .mp-top,#tn-sheet .mp-top{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#15803d;color:#fff}
+#mp-sheet .mp-top b,#tn-sheet .mp-top b{flex:1;font-size:15px;line-height:1.2}
+#mp-sheet .mp-top small,#tn-sheet .mp-top small{display:block;font-size:11px;font-weight:500;opacity:.8}
+#mp-sheet .mp-x,#tn-sheet .mp-x{background:rgba(255,255,255,.18);border:none;color:#fff;font-size:13px;font-weight:700;border-radius:8px;padding:7px 12px;cursor:pointer}
 #mp-list{flex:1;overflow:auto;padding:10px 12px 40px}
 .mp-item{background:#fff;border:1px solid #e9ecef;border-radius:10px;padding:8px 10px 6px;margin-bottom:8px}
 .mp-item.unsorted{border-left:3px solid #f59f00}
@@ -346,6 +346,23 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .mp-sum{display:block;margin-top:4px;font-size:11.5px;font-weight:700;color:#15803d;border:none;background:none;padding:2px 0;cursor:pointer;text-align:left}
 .mp-sbtn{font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:8px;border:1px solid #dee2e6;background:#fff;cursor:pointer;white-space:nowrap}
 .mp-sbtn-p{background:#15803d;border-color:#15803d;color:#fff}
+.mp-cal{font-size:11.5px;font-weight:700;border:1px dashed #ced4da;background:#fff;color:#868e96;border-radius:999px;padding:4px 10px;cursor:pointer}
+.mp-cal.on{border:1.5px solid #1971c2;background:#e7f5ff;color:#1971c2}
+.mp-calbox{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mp-calbox input{font-size:12px;padding:4px 6px;border:1px solid #ced4da;border-radius:7px}
+.mp-task{font-size:11.5px;font-weight:700;border:1px dashed #ced4da;background:#fff;color:#868e96;border-radius:999px;padding:4px 10px;cursor:pointer}
+.mp-task.on{border:1.5px solid #7c3aed;background:#f3f0ff;color:#6d28d9}
+.task-src{display:inline-block;font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:6px;background:#f1f3f5;color:#495057;margin-left:6px;cursor:pointer;vertical-align:1px;white-space:nowrap}
+.task-nc{display:inline-block;font-size:10px;font-weight:700;color:#868e96;margin-left:6px;white-space:nowrap}
+.plan-task-label.tn-tap{cursor:pointer}
+#tn-sheet{position:fixed;inset:0;z-index:10050;background:#f8f9fa;display:flex;flex-direction:column}
+#tn-sheet .mp-top{background:#343a40!important}
+.tn-day{font-size:11px;font-weight:800;color:#868e96;margin:12px 2px 6px;letter-spacing:.04em}
+.tn-row{display:flex;gap:6px;align-items:flex-start;background:#fff;border:1px solid #e9ecef;border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.tn-row textarea{flex:1;border:none;outline:none;resize:none;font-size:15px;line-height:1.35;font-family:inherit;background:transparent;padding:2px 0;min-height:22px;overflow:hidden}
+.tn-row.used textarea{color:#adb5bd;text-decoration:line-through}
+.tn-ic{font-size:12px;border:1px solid #e9ecef;background:#fff;border-radius:7px;padding:4px 7px;cursor:pointer;color:#495057;flex-shrink:0;white-space:nowrap}
+.tn-ic.on{background:#212529;color:#fff;border-color:#212529}
 .mp-live-card{margin:8px 0;padding:12px;border-radius:12px;background:#0f2a1a;border:1px solid #1f5130}
 .mp-live-card button{width:100%;padding:12px;border-radius:10px;border:none;background:#15803d;color:#fff;font-size:14px;font-weight:800;cursor:pointer;margin-top:8px}
 .tt-cell.spd-past{opacity:.5}
@@ -24447,6 +24464,94 @@ function ftCopyLast(){
   _tdPut('freeTimePlan',all);_ftSheet();_tdRepaint();
   try{showToastMsg(n?'↻ Copied '+n+' from last week':'Nothing to copy from last week','#495057');}catch(e){}
 }
+// ── Task notes ───────────────────────────────────────────────────────────────
+// Tap a task's text to open its notes: one running list kept every week,
+// grouped by the day each note was written; a note can be ticked as used.
+// Stored on the task itself (planData), so it syncs with the task.
+let _tnId=null,_tnTimer=null;
+function _tnTask(){return (S.planData||[]).find(x=>x.id===_tnId);}
+function _tnSaveSoon(){clearTimeout(_tnTimer);_tnTimer=setTimeout(_tnFlush,500);}
+function _tnFlush(){clearTimeout(_tnTimer);_tnTimer=null;const tk=_tnTask();if(!tk)return;tk.notes=(tk.notes||[]).filter(n=>(n.t||'').trim());if(!tk.notes.length)delete tk.notes;try{_savePlanNow();}catch(e){}}
+function tnCount(tk){return (tk.notes||[]).filter(n=>(n.t||'').trim()&&!n.used).length;}
+function tnOpen(id,e){
+  if(e){if(typeof _ptLpSuppress!=='undefined'&&_ptLpSuppress)return;e.stopPropagation();}
+  if(_tnTimer)_tnFlush();
+  _tnId=id;const tk=_tnTask();if(!tk)return;
+  tk.notes=tk.notes||[];
+  if(!tk.notes.some(n=>!(n.t||'').trim()))tk.notes.push({id:'tn'+Date.now().toString(36),t:'',d:_todayStr()});
+  let el=document.getElementById('tn-sheet');if(el)el.remove();
+  el=document.createElement('div');el.id='tn-sheet';document.body.appendChild(el);
+  _tnRender();
+  const blank=tk.notes.find(n=>!(n.t||'').trim());if(blank)setTimeout(()=>_tnFocus(blank.id),60);
+}
+function tnClose(){_tnFlush();_tnId=null;document.getElementById('tn-sheet')?.remove();try{renderTimetable();}catch(e){}try{renderWeekTasksView();}catch(e){}}
+function _tnFocus(id){const ta=document.querySelector('#tn-sheet textarea[data-id="'+id+'"]');if(ta){ta.focus();try{ta.setSelectionRange(ta.value.length,ta.value.length);}catch(e){}}}
+// lesson-type events this task could feed (for "→ plan")
+function _tnPlanTargets(){
+  const out=new Set();
+  try{Object.values(ttDefaults||{}).forEach(c=>{if(c&&c.l&&(getCat(c.cat||c.tp)||{}).mode==='lesson')out.add(c.l);});}catch(e){}
+  return [...out].sort();
+}
+function _tnGuessPlan(tk){
+  if(tk.planLabel)return tk.planLabel;
+  const words=String(tk.text||'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>1);
+  return _tnPlanTargets().find(l=>words.some(w=>l.toLowerCase().split(/[^a-z0-9]+/).includes(w)))||'';
+}
+function _tnRowHtml(n,canPlan){
+  return `<div class="tn-row${n.used?' used':''}" data-id="${n.id}">
+    <textarea rows="1" data-id="${n.id}" placeholder="Add a note…" oninput="tnText(this)" onkeydown="tnKey(event,this)">${_esc(n.t||'')}</textarea>
+    ${(n.t||'').trim()?`${canPlan&&!n.used?`<button class="tn-ic" onclick="tnToPlan('${n.id}')" title="Move to the lesson plan">→ plan</button>`:''}<button class="tn-ic${n.used?' on':''}" onclick="tnUsed('${n.id}')" title="Mark as used">✓</button>`:''}
+    <button class="mp-del" onclick="tnDel('${n.id}')" aria-label="Delete note">✕</button></div>`;
+}
+function _tnRender(){
+  const el=document.getElementById('tn-sheet');const tk=_tnTask();if(!el||!tk)return;
+  const plan=_tnGuessPlan(tk);
+  const live=(tk.notes||[]).filter(n=>!n.used),used=(tk.notes||[]).filter(n=>n.used);
+  const days={};live.forEach(n=>{(days[n.d||'']=days[n.d||'']||[]).push(n);});
+  const keys=Object.keys(days).sort().reverse();
+  const nice=d=>d?(d===_todayStr()?'TODAY · ':'')+new Date(d+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).toUpperCase():'EARLIER';
+  const targets=_tnPlanTargets();
+  el.innerHTML=`<div class="mp-top"><b>${awText(tk.text)}<small>Notes · kept every week</small></b>
+      ${tk.mkey?`<button class="mp-x" onclick="tnClose();mpOpenKey('${tk.mkey}',this.dataset.t)" data-t="${_esc(tk.mtitle||'').replace(/"/g,'&quot;')}">${_esc(tk.mtitle||'Meeting')}</button>`:''}
+      <button class="mp-x" onclick="tnClose()">Done</button></div>
+    <div style="padding:10px 12px 0"><button class="mp-add" style="background:#343a40" onclick="tnNew()">＋ New note</button>
+      ${targets.length?`<div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:#868e96">"→ plan" sends a note to the lesson plan of <select onchange="tnSetPlan(this.value)" style="font-size:11.5px;padding:3px 6px;border:1px solid #ced4da;border-radius:7px;background:#fff"><option value="">— none —</option>${targets.map(l=>`<option${l===plan?' selected':''}>${_esc(l)}</option>`).join('')}</select></div>`:''}</div>
+    <div id="mp-list">${keys.map(k=>`<div class="tn-day">${nice(k)}</div>${days[k].map(n=>_tnRowHtml(n,!!plan)).join('')}`).join('')}
+      ${used.length?`<div class="tn-day" style="margin-top:18px">USED · ${used.length}</div>${used.map(n=>_tnRowHtml(n,false)).join('')}`:''}</div>`;
+  el.querySelectorAll('textarea').forEach(_mpGrow);
+}
+function _tnNote(id){const tk=_tnTask();return tk&&(tk.notes||[]).find(n=>n.id===id);}
+function tnText(ta){const n=_tnNote(ta.dataset.id);if(!n)return;const had=!!(n.t||'').trim();n.t=ta.value;_mpGrow(ta);_tnSaveSoon();
+  if(had!==!!(n.t||'').trim()){const r=ta.closest('.tn-row');const tk=_tnTask();const tmp=document.createElement('div');tmp.innerHTML=_tnRowHtml(n,!!_tnGuessPlan(tk));
+    const nb=tmp.firstElementChild;[...r.querySelectorAll('.tn-ic')].forEach(b=>b.remove());[...nb.querySelectorAll('.tn-ic')].forEach(b=>r.insertBefore(b,r.querySelector('.mp-del')));}}
+function tnKey(e,ta){
+  if(e.key==='Enter'&&!e.shiftKey&&!_mpTouch()){e.preventDefault();tnNew();}
+  if(e.key==='Backspace'&&!ta.value){const tk=_tnTask();if(tk&&(tk.notes||[]).length>1){e.preventDefault();tnDel(ta.dataset.id);}}
+}
+function tnNew(){
+  const tk=_tnTask();if(!tk)return;tk.notes=tk.notes||[];
+  const blank=tk.notes.find(n=>!(n.t||'').trim()&&!n.used);if(blank){_tnFocus(blank.id);return;}
+  const n={id:'tn'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),t:'',d:_todayStr()};
+  tk.notes.unshift(n);_tnRender();_tnFocus(n.id);
+}
+function tnDel(id){const tk=_tnTask();if(!tk)return;tk.notes=(tk.notes||[]).filter(n=>n.id!==id);_tnSaveSoon();_tnRender();}
+function tnUsed(id){const n=_tnNote(id);if(!n)return;n.used=!n.used;_tnFlush();_tnRender();}
+function tnSetPlan(v){const tk=_tnTask();if(!tk)return;tk.planLabel=v||undefined;if(!v)delete tk.planLabel;_tnSaveSoon();_tnRender();}
+function tnToPlan(id){
+  const tk=_tnTask(),n=_tnNote(id);if(!tk||!n)return;const label=_tnGuessPlan(tk);if(!label)return;
+  let plan=[];try{const d=localStorage.getItem('lp_'+label);plan=d?JSON.parse(d):[];}catch(e){}
+  plan.push({id:_nid(),text:n.t.trim(),depth:0});
+  try{localStorage.setItem('lp_'+label,JSON.stringify(plan));}catch(e){}
+  n.used=true;n.movedTo=label;_tnFlush();_tnRender();
+  try{showToastMsg('→ Added to the '+label+' plan','#495057');}catch(e){}
+}
+// small extras shown on a task row: meeting pill + notes count
+function _taskExtras(tk){
+  let h='';
+  if(tk.mtitle)h+=`<span class="task-src" data-t="${_esc(tk.mtitle).replace(/"/g,'&quot;')}" onclick="event.stopPropagation();mpOpenKey('${tk.mkey||''}',this.dataset.t)">${_esc(tk.mtitle)}</span>`;
+  const n=tnCount(tk);if(n)h+=`<span class="task-nc">📝 ${n}</span>`;
+  return h;
+}
 // ── Meeting points ───────────────────────────────────────────────────────────
 // Write first, sort later. Each point: FOR (who) + WHAT (Action / Tell tutees /
 // FYI). Choices show under each point and fold into one line once both are
@@ -24472,7 +24577,7 @@ function _mpSaveSoon(){clearTimeout(_mpTimer);_mpTimer=setTimeout(_mpFlush,500);
 function _mpFlush(){
   clearTimeout(_mpTimer);_mpTimer=null;if(!_mpCur)return;
   const all=_mpAll();const m=all[_mpCur.key]||{title:_mpCur.title,date:_mpCur.date,items:[]};
-  m.title=_mpCur.title;m.date=_mpCur.date;m.items=(_mpCur.items||[]).filter(i=>(i.t||'').trim()||i.type||(i.who||[]).length);
+  m.title=_mpCur.title;m.date=_mpCur.date;m.items=(_mpCur.items||[]).filter(i=>(i.t||'').trim()||i.type||(i.who||[]).length).map(i=>{const c={...i};delete c._st;return c;});
   if(m.items.length)all[_mpCur.key]=m;else delete all[_mpCur.key];
   _mpSaveAll(all);
 }
@@ -24491,7 +24596,7 @@ function _mpCarry(){
   if(!_mpCur)return[];
   const all=_mpAll(),out=[];
   Object.entries(all).forEach(([k,m])=>{
-    if(k===_mpCur.key||!m||m.title!==_mpCur.title||!(m.date<_mpCur.date))return;
+    if(k===_mpCur.key||k==='_cats'||!m||m.title!==_mpCur.title||!(m.date<_mpCur.date))return;
     (m.items||[]).forEach(i=>{const ty=MP_OLD[i.type]||i.type;if((ty==='action'||ty==='pass')&&!i.done)out.push({k,i:{...i,type:ty},date:m.date});});
   });
   return out.sort((a,b)=>a.date<b.date?-1:1);
@@ -24515,6 +24620,12 @@ function mpOpen(offset,idx,day,title){
   const last=_mpCur.items[_mpCur.items.length-1];
   if(last&&!last.t)setTimeout(()=>_mpFocus(last.id),60);
 }
+function mpOpenKey(key,title){
+  const m=/^(\d{4}-\d{2}-\d{2})_(\d+)_(\w+)$/.exec(key||'');if(!m)return;
+  const mon0=getWeekMondayFor(0),mon=new Date(m[1]+'T00:00:00');
+  const off=Math.round((mon-new Date(mon0.getFullYear(),mon0.getMonth(),mon0.getDate()))/(7*864e5));
+  mpOpen(off,+m[2],m[3],title);
+}
 function mpClose(){
   _mpFlush();_mpCur=null;document.getElementById('mp-sheet')?.remove();
   try{renderTimetable();}catch(e){}try{_amLastCtxKey='';amRender();}catch(e){}
@@ -24524,13 +24635,63 @@ function _mpGrow(ta){ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'
 function _mpSorted(i){return !!i.type&&(i.who||[]).length>0;}
 function _mpKindsFor(i){const onlyMe=(i.who||[]).length&&(i.who||[]).every(w=>w==='me');
   return onlyMe?[['action','To do'],['fyi','Note']]:[['action','Action'],['pass','Tell tutees'],['fyi','FYI']];}
+function _mpDateTxt(i,long){
+  if(!i.date)return '';
+  const d=new Date(i.date+'T00:00:00');
+  const s=long?d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}):d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+  return (i.dateKind==='on'?'on ':'by ')+s;
+}
 function _mpSummary(i){
   const who=_mpWho().filter(([v])=>(i.who||[]).includes(v)).map(x=>x[1]).join(', ');
   const kind=(_mpKindsFor(i).find(k=>k[0]===i.type)||[])[1]||'';
-  return '→ '+who+' · '+kind;
+  return '→ '+who+' · '+kind+(i.date?' · '+_mpDateTxt(i):'')+(i.taskId?(_mpIsMine(i)?' · in tasks':' · follow-up'):'');
 }
+// A point can become a task: your own to-do as written, or a CHECK follow-up on someone else's action
+function _mpIsMine(i){return (i.who||[]).length&&(i.who||[]).every(w=>w==='me');}
+function _mpCanTask(i){return i.type==='action'&&(i.who||[]).length>0;}
+function _mpCatGet(){const all=_mpAll();return ((all._cats||{})[_mpCur.title])||((S.planCategories||[])[0]||{}).id||null;}
+function mpCatSet(v){const all=_mpAll();all._cats=all._cats||{};all._cats[_mpCur.title]=v;_mpSaveAll(all);}
+function _mpTaskText(i){
+  const first=i.t.trim().split('\n')[0];
+  if(_mpIsMine(i))return first;
+  const who=_mpWho().filter(([v])=>v!=='me'&&(i.who||[]).includes(v)).map(x=>x[1]).join(' + ');
+  return 'CHECK: '+who+': '+first;
+}
+function _mpTaskFields(i){
+  const dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  if(i.date)return {scope:'day',date:i.date,day:dn[new Date(i.date+'T00:00:00').getDay()]};
+  return {scope:'sticky',date:null,day:null}; // no date: stays until ticked
+}
+function _mpSyncTask(i){
+  if(!i.taskId)return;
+  const tk=(S.planData||[]).find(x=>x.id===i.taskId);if(!tk)return;
+  Object.assign(tk,{text:_mpTaskText(i)},_mpTaskFields(i));
+  const extra=i.t.trim().split('\n').slice(1).join('\n').trim();
+  if(extra&&!(tk.notes||[]).some(n=>n.fromPoint)){tk.notes=tk.notes||[];tk.notes.push({id:'tn'+Date.now().toString(36),t:extra,d:_todayStr(),fromPoint:true});}
+  try{_savePlanNow();}catch(e){}
+}
+function mpTaskToggle(id){
+  const i=_mpItem(id);if(!i||!_mpCanTask(i))return;
+  S.planData=S.planData||[];
+  if(i.taskId){
+    // remove the task again (only if not ticked yet)
+    S.planData=S.planData.filter(x=>x.id!==i.taskId);delete i.taskId;
+  }else{
+    const tk={id:'mpt'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:_mpTaskText(i),cat:_mpCatGet(),
+      src:'meeting',mkey:_mpCur.key,mtitle:_mpCur.title,mpid:i.id,..._mpTaskFields(i)};
+    const extra=i.t.trim().split('\n').slice(1).join('\n').trim();
+    if(extra)tk.notes=[{id:'tn'+Date.now().toString(36),t:extra,d:_todayStr(),fromPoint:true}];
+    S.planData.push(tk);i.taskId=tk.id;if(_mpIsMine(i))i.toTask=true;
+    try{showToastMsg(_mpIsMine(i)?'✓ Added to your tasks':'↻ Follow-up added: '+tk.text.slice(0,40),'#7c3aed');}catch(e){}
+  }
+  try{_savePlanNow();}catch(e){try{saveSettings();}catch(_){}}
+  _mpSaveSoon();_mpRepaint(id);
+}
+function mpCalOpen(id){const box=document.querySelector('#mp-list .mp-item[data-id="'+id+'"] .mp-calbox');if(box){box.style.display='flex';const inp=box.querySelector('input');if(inp){try{inp.showPicker();}catch(e){inp.focus();}}}}
+function mpSetDate(id,v){const i=_mpItem(id);if(!i)return;if(v){i.date=v;i.dateKind=i.dateKind||'by';}else{delete i.date;delete i.dateKind;}_mpSyncTask(i);_mpSaveSoon();_mpRepaint(id);}
+function mpSetDateKind(id,k){const i=_mpItem(id);if(!i)return;i.dateKind=k;_mpSaveSoon();_mpRepaint(id);}
 function _mpItemHtml(i){
-  const open=!_mpSorted(i)||_mpOpenIds.has(i.id);
+  const open=!_mpSorted(i)||_mpOpenIds.has(i.id)||(_mpCanTask(i)&&!i._folded&&!i.taskId);
   const who=_mpWho().map(([v,l])=>{const on=(i.who||[]).includes(v);return `<button class="mp-who${on?' on':''}" onclick="mpToggleWho('${i.id}','${v}')">${on?'→ ':''}${_esc(l)}</button>`;}).join('');
   const kinds=_mpKindsFor(i).map(([v,l])=>`<button class="mp-seg${i.type===v?' on':''}" onclick="mpSetType('${i.id}','${v}')">${l}</button>`).join('');
   return `<div class="mp-item${_mpSorted(i)?'':' unsorted'}" data-id="${i.id}">
@@ -24538,6 +24699,11 @@ function _mpItemHtml(i){
     ${open?`<div class="mp-sort">
       <div class="mp-line"><span class="mp-lbl">For</span><div class="mp-whos">${who}</div></div>
       <div class="mp-line"><span class="mp-lbl">What</span><div class="mp-segs">${kinds}</div></div>
+      <div class="mp-line"><span class="mp-lbl"></span><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:1">
+        ${i.date?`<span class="mp-calbox"><span class="mp-segs" style="flex:0 0 auto"><button class="mp-seg${i.dateKind==='on'?' on':''}" onclick="mpSetDateKind('${i.id}','on')">On</button><button class="mp-seg${i.dateKind!=='on'?' on':''}" onclick="mpSetDateKind('${i.id}','by')">By</button></span><input type="date" value="${i.date}" onchange="mpSetDate('${i.id}',this.value)"><button class="mp-del" onclick="mpSetDate('${i.id}','')" aria-label="Remove date">✕</button></span>`
+          :`<button class="mp-cal" onclick="mpCalOpen('${i.id}')">📅 Date</button><span class="mp-calbox" style="display:none"><input type="date" onchange="mpSetDate('${i.id}',this.value)"></span>`}
+        ${_mpCanTask(i)?`<button class="mp-task${i.taskId?' on':''}" onclick="mpTaskToggle('${i.id}')">${_mpIsMine(i)?(i.taskId?'✓ In my tasks':'＋ My tasks'):(i.taskId?'✓ Follow-up':'＋ Follow up')}</button>`:''}
+      </div></div>
       ${_mpSorted(i)?`<button class="mp-fold" onclick="mpFold('${i.id}')">Done ✓</button>`:''}
     </div>`:`<button class="mp-sum" onclick="mpUnfold('${i.id}')">${_esc(_mpSummary(i))} <span style="opacity:.6">✎</span></button>`}
   </div>`;
@@ -24551,13 +24717,14 @@ function _mpRender(){
   el.innerHTML=`<div class="mp-top"><b>${_esc(_mpCur.title)}<small>Meeting points · ${_mpNice(_mpCur.date)}</small></b>
       <button class="mp-x mp-send" onclick="mpSendOpen()">Send →</button><button class="mp-x" onclick="mpClose()">Done</button></div>
     <div style="padding:10px 12px 0"><button class="mp-add" onclick="mpNew()">＋ New point</button>
+      ${(S.planCategories||[]).length?`<div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:#868e96">Tasks from this meeting go to <select onchange="mpCatSet(this.value)" style="font-size:11.5px;padding:3px 6px;border:1px solid #ced4da;border-radius:7px;background:#fff">${(S.planCategories||[]).map(c=>`<option value="${c.id}"${c.id===_mpCatGet()?' selected':''}>${_esc(c.name)}</option>`).join('')}</select></div>`:''}
       ${unsorted?`<div style="font-size:11px;color:#b45309;margin-top:6px">${unsorted} point${unsorted>1?'s':''} not sorted yet</div>`:''}</div>
     <div id="mp-list">${carry.length?`<div class="mp-carry"><div class="mp-carry-h">OPEN FROM LAST TIME (${carry.length})</div>${carry.map(c=>`<label class="mp-carry-row"><input type="checkbox" onchange="mpCarryDone('${c.k}','${c.i.id}',this.checked)"><span>${_esc(c.i.t)} <span style="font-size:10px;color:#868e96">${_esc(_mpSummary(c.i))}</span></span></label>`).join('')}</div>`:''}
       ${_mpCur.items.slice().reverse().map(_mpItemHtml).join('')}</div>`;
   el.querySelectorAll('#mp-list textarea').forEach(_mpGrow);
 }
 function _mpItem(id){return _mpCur&&_mpCur.items.find(i=>i.id===id);}
-function mpText(ta){const i=_mpItem(ta.dataset.id);if(!i)return;i.t=ta.value;_mpGrow(ta);_mpSaveSoon();}
+function mpText(ta){const i=_mpItem(ta.dataset.id);if(!i)return;i.t=ta.value;_mpGrow(ta);_mpSaveSoon();if(i.taskId){clearTimeout(i._st);i._st=setTimeout(()=>_mpSyncTask(i),800);}}
 function _mpTouch(){try{return matchMedia('(pointer:coarse)').matches;}catch(e){return false;}}
 function mpKey(e,ta){
   // Laptop: Enter = new point, Shift+Enter = new line. Phone: Enter = new line (use the button).
@@ -24587,17 +24754,16 @@ function _mpRepaint(id){
   const note=document.querySelector('#mp-sheet .mp-add + div');
   if(note)note.textContent=u?u+' point'+(u>1?'s':'')+' not sorted yet':'';
 }
-function mpSetType(id,v){const i=_mpItem(id);if(!i)return;i.type=i.type===v?null:v;if(_mpSorted(i))_mpOpenIds.delete(id);_mpSaveSoon();_mpRepaint(id);}
+function mpSetType(id,v){const i=_mpItem(id);if(!i)return;i.type=i.type===v?null:v;if(_mpSorted(i)&&!i.taskId&&!_mpCanTask(i))_mpOpenIds.delete(id);_mpSyncTask(i);_mpSaveSoon();_mpRepaint(id);}
 function mpToggleWho(id,v){
   const i=_mpItem(id);if(!i)return;i.who=i.who||[];const k=i.who.indexOf(v);if(k<0)i.who.push(v);else i.who.splice(k,1);
   if(i.type==='pass'&&i.who.length&&i.who.every(w=>w==='me'))i.type=null; // "tell tutees" makes no sense for yourself
-  if(_mpSorted(i)&&!_mpOpenIds.has(id)){/* first time complete: fold */}
-  _mpSaveSoon();_mpRepaint(id);
+  _mpSyncTask(i);_mpSaveSoon();_mpRepaint(id);
 }
-function mpFold(id){_mpOpenIds.delete(id);_mpRepaint(id);}
+function mpFold(id){_mpOpenIds.delete(id);const i=_mpItem(id);if(i)i._folded=true;_mpRepaint(id);}
 function mpUnfold(id){_mpOpenIds.add(id);_mpRepaint(id);}
 // ── Emails: written as a short professional message per person ──
-function _mpBullets(list){return list.map(i=>'• '+i.t.trim().replace(/\n/g,'\n  ')).join('\n');}
+function _mpBullets(list){return list.map(i=>'• '+i.t.trim().replace(/\n/g,'\n  ')+(i.date?' ('+_mpDateTxt(i,true)+')':'')).join('\n');}
 function _mpGroupItems(g){return _mpCur.items.filter(i=>(i.t||'').trim()&&(i.who||[]).includes(g)).sort((a,b)=>(a.at||0)-(b.at||0));}
 function _mpEmail(g){
   const p=people(),its=_mpGroupItems(g),nice=_mpNice(_mpCur.date);
@@ -24621,7 +24787,7 @@ function _mpEmail(g){
 function _mpSendHtml(){
   const groups=_mpWho().filter(([v])=>_mpGroupItems(v).length);
   const un=_mpCur.items.filter(i=>(i.t||'').trim()&&!(i.who||[]).length);
-  const myTodos=_mpGroupItems('me').filter(i=>i.type==='action'&&!i.toTask).length;
+  const myTodos=_mpGroupItems('me').filter(i=>i.type==='action'&&!i.taskId&&_mpIsMine(i)).length;
   const lbl={action:'Action',pass:'Tell tutees',fyi:'FYI'};
   return `<div class="mp-top"><button class="mp-x" onclick="mpSendClose()">← Back</button><b style="margin-left:4px">Send<small>${_esc(_mpCur.title)} · ${_mpNice(_mpCur.date)}</small></b></div>
     <div id="mp-list">${groups.length?groups.map(([g,l])=>{const its=_mpGroupItems(g);const e=_mpEmail(g);
@@ -24655,19 +24821,9 @@ function mpEmail(g){
 }
 function mpEmailTutors(){mpEmail('tutors');}
 function mpToTasks(){
-  if(!_mpCur)return;
-  const cats=S.planCategories||[];const cat=(cats[0]||{}).id||null;
-  const dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];let n=0;
-  _mpCur.items.forEach(i=>{
-    if(i.type!=='action'||!(i.who||[]).includes('me')||i.toTask||!(i.t||'').trim())return;
-    S.planData=S.planData||[];
-    S.planData.push({id:'mpt'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:i.t.trim().split('\n')[0],cat,scope:'day',date:_todayStr(),day:dn[new Date().getDay()],src:'meeting'});
-    i.toTask=true;n++;
-  });
-  if(!n)return;
-  try{_savePlanNow();}catch(e){try{saveSettings();}catch(_){}}
-  _mpSaveSoon();_mpRender();
-  try{showToastMsg('✓ '+n+' added to today\'s tasks','#15803d');}catch(e){}
+  if(!_mpCur)return;let n=0;
+  _mpCur.items.forEach(i=>{if(_mpIsMine(i)&&i.type==='action'&&!i.taskId&&(i.t||'').trim()){mpTaskToggle(i.id);n++;}});
+  _mpRender();
 }
 // ── Settings: people + signature (nothing hard-coded) ──
 function renderPeopleSettings(){
@@ -26226,8 +26382,8 @@ function renderTodayView(){
       return`<div class="plan-task-row${planPrioEff(t)?' p'+planPrioEff(t):''}" data-task-id="${t.id}" style="background:#fff;border-radius:8px;margin-bottom:3px;border:1px solid #e9ecef">
         <div class="plan-task-cat-dot" style="background:${_cat.color}"></div>
         <input type="checkbox" ${_done?'checked':''} onchange="planToggleDone('${t.id}')">
-        <div class="plan-task-label${_done?' done':''}">
-          ${awText(t.text)}${t.time?` <span style="font-size:10px;color:${_done?'#adb5bd':_cat.color};margin-left:4px">⏱${t.time}</span>`:''}
+        <div class="plan-task-label tn-tap${_done?' done':''}" onclick="tnOpen('${t.id}',event)">
+          ${awText(t.text)}${t.time?` <span style="font-size:10px;color:${_done?'#adb5bd':_cat.color};margin-left:4px">⏱${t.time}</span>`:''}${_taskExtras(t)}
         </div>
         ${_prioDotsHtml(t)}
       </div>`;
@@ -27232,7 +27388,7 @@ function renderWeekTasksView(){
       <div class="plan-task-cat-dot" style="background:${cat.color}"></div>
       <input type="checkbox" ${done?'checked':''} onchange="planToggleDone('${t.id}')">
       <div style="flex:1">
-        <div class="plan-task-label${done?' done':''}">${awText(t.text)}</div>
+        <div class="plan-task-label tn-tap${done?' done':''}" onclick="tnOpen('${t.id}',event)">${awText(t.text)}${_taskExtras(t)}</div>
         ${metaParts.length?`<div class="plan-task-meta">${metaParts.join(' · ')}</div>`:''}
       </div>
       ${_prioDotsHtml(t)}
@@ -39747,7 +39903,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v270';
+const APP_BUILD='v271';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
