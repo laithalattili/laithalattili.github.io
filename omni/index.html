@@ -563,6 +563,7 @@ input,textarea,select{font-family:var(--font);font-size:14px;color:var(--tx)}
 .gl-conv-out{font-size:13px;color:#aaa;font-family:var(--mono);line-height:1.5}
 .gl-conv-out b{color:#eee;font-weight:600}
 .act-row{border-left:3px solid var(--act)}
+.act-row.act-met{opacity:.6}
 .act-row .habit-name{color:var(--tx)}
 .act-timer{font-size:11px;color:var(--act);background:transparent;border:1px solid var(--act);border-radius:3px;padding:2px 7px;font-weight:600}
 .act-pick{display:flex;gap:6px;padding:.1rem .7rem .45rem 2.6rem;margin-top:-.1rem}
@@ -5549,7 +5550,7 @@ async function renderDash(){
       {icon:icn('gym',20),label:'Gym',done:gymDone,skip:!gymType,sub:gymType||'Rest'},
       {icon:icn('book',20),label:'Reading',done:bookDone,skip:false,sub:bookDone?'Done':(HAB_DATA.readingOptionalOnly?'Optional':'Due')},
       {icon:icn('film',20),label:'Film',done:filmDone,skip:!HAB_DATA.film,sub:filmDone?'Watched':'Planned'},
-      ..._actsFor(dateStr).map(a=>{const d=!!_actDone(a,dateStr);return{icon:_actIcon(a,20),label:a.name,done:d,skip:false,sub:d?'Done':(a.kind==='fixed'?(a.time||'Today'):_actCount(a,dateStr)+'/'+(a.times||1))};}),
+      ..._actsFor(dateStr).map(a=>{const d=!!_actDone(a,dateStr);return{icon:_actIcon(a,20),label:a.name,done:d,skip:false,sub:d?'Done':(a.kind==='fixed'?(a.time||'Today'):_actCount(a,dateStr)+'/'+(a.times||1)),met:a.kind==='weekly'&&!d&&_actCount(a,dateStr)>=(+a.times||1)};}).filter(h=>!h.met),
     ];
     habRow.innerHTML=habits.filter(h=>!h.skip).map(h=>`
       <div style="flex:1;min-width:60px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:.4rem .3rem;border-radius:8px;background:${h.done?'rgba(80,160,80,.08)':'var(--bg3)'};border:1px solid ${h.done?'rgba(80,160,80,.2)':'var(--bd)'}">
@@ -8226,7 +8227,8 @@ function _actsFor(ds){
     if(_actDone(a,ds))return true;
     const onDay=!(a.days||[]).length||(a.days||[]).includes(dn);
     if(a.kind==='fixed')return(a.days||[]).includes(dn);
-    return onDay&&_actCount(a,ds)<(+a.times||1);
+    // Once the week's number is reached it stays on the list, greyed, as an optional extra
+    return onDay;
   });
 }
 // Time slot it sits in on the timetable: a fixed time, or one you pinned for that day
@@ -8286,11 +8288,13 @@ function _actRowsHTML(ds){
     let sub;
     if(a.kind==='fixed')sub=[a.time,a.dur?a.dur+' min':''].filter(Boolean).join(' · ');
     else{const left=_actLeft(a,ds);sub=`${cnt} of ${times} this week`+(left.length&&!d?' · left: '+left.join(', '):'');}
+    const met=a.kind==='weekly'&&!d&&cnt>=times;
+    if(met)sub=`Week done · ${cnt} of ${times} ✓ · extra is optional`;
     if(d)sub=(d.meta&&d.meta.v?d.meta.v+' · ':'')+'Done ✓'+(a.kind==='weekly'?' · '+cnt+' of '+times+' this week':'');
     const picking=_actPick===a.id+'|'+ds&&!d;
     const left=_actLeft(a,ds);
     const pins=_habSlotTime('act:'+a.id,ds);
-    return`<div class="habit-row act-row${d?' done':''}" style="--act:${a.color||'var(--acc)'}" id="hab-act-${a.id}">
+    return`<div class="habit-row act-row${d?' done':''}${met?' act-met':''}" style="--act:${a.color||'var(--acc)'}" id="hab-act-${a.id}">
       <span class="habit-icon">${_actIcon(a,18)}</span>
       <div class="habit-body"><div class="habit-name">${_esc(a.name)}</div><div class="habit-sub">${_esc(sub)}</div></div>
       <div style="display:flex;gap:6px;align-items:center">
