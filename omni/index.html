@@ -540,6 +540,51 @@ input,textarea,select{font-family:var(--font);font-size:14px;color:var(--tx)}
 .gl-sess-info{display:flex;align-items:center;justify-content:space-between;padding:.3rem .8rem;background:#0d0d0d;border-bottom:.5px solid #1a1a1a;flex-shrink:0}
 .gl-sess-type{font-size:11px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.1em}
 .gl-sess-prog{font-size:11px;color:#333;font-family:var(--mono)}
+.gl-set-r{font-size:14px;padding:4px 2px;border:1px solid #2a2a2a;border-radius:4px;background:#0a0a0a;color:#bbb;text-align:center;font-family:var(--mono);width:40px}
+.gl-set-reps{width:auto!important;margin-right:2px}
+.gl-set-w::placeholder{color:#5c5c5c}
+.gl-unit{min-width:38px;padding:5px 0;border:1px solid #333;border-radius:14px;background:#151515;color:#ccc;font-size:12px;font-weight:600;font-family:var(--mono)}
+.gl-unit:active{transform:scale(.92)}
+.gl-opts{display:flex;align-items:center;gap:6px;padding:.35rem .8rem;background:#0d0d0d;border-top:.5px solid #1a1a1a}
+.gl-seg{display:flex;border:1px solid #2a2a2a;border-radius:14px;overflow:hidden;margin-right:auto}
+.gl-seg button{padding:4px 9px;font-size:11px;color:#777;background:transparent;border:none}
+.gl-seg button.on{background:#2a2a2a;color:#eee}
+.gl-step{width:48px;font-size:13px;padding:3px 4px;border:1px solid #2a2a2a;border-radius:4px;background:#0a0a0a;color:#ddd;text-align:center;font-family:var(--mono)}
+.gl-step-l{font-size:11px;color:#666}
+.gl-ready{padding:.25rem .8rem .35rem;font-size:11px;color:#6fbf8a;background:#0d0d0d}
+.gl-conv-btn{padding:3px 10px;border:1px solid #2a2a2a;border-radius:12px;background:#151515;color:#aaa;font-size:11px;font-weight:600}
+.gl-conv-btn.on{background:#2a2a2a;color:#fff}
+.gl-conv{display:flex;align-items:center;gap:12px;padding:.5rem .8rem;background:#101010;border-bottom:.5px solid #1a1a1a}
+.gl-conv input{width:90px;font-size:18px;padding:6px 8px;border:1px solid #333;border-radius:6px;background:#0a0a0a;color:#fff;text-align:center;font-family:var(--mono)}
+.gl-conv-out{font-size:13px;color:#aaa;font-family:var(--mono);line-height:1.5}
+.gl-conv-out b{color:#eee;font-weight:600}
+.act-row{border-left:3px solid var(--act)}
+.act-row .habit-name{color:var(--tx)}
+.act-timer{font-size:11px;color:var(--act);background:transparent;border:1px solid var(--act);border-radius:3px;padding:2px 7px;font-weight:600}
+.act-pick{display:flex;gap:6px;padding:.1rem .7rem .45rem 2.6rem;margin-top:-.1rem}
+.act-v{flex:1;padding:7px 8px;border:1px solid var(--bd2);border-radius:16px;background:var(--sur);color:var(--tx);font-size:12px;font-weight:600}
+.act-v.used{color:var(--tx4)}
+.act-mh{font-size:15px;font-weight:700;color:var(--tx);margin-bottom:.5rem}
+.act-note{font-size:12px;color:var(--tx3);margin-bottom:.7rem;line-height:1.4}
+.act-li{display:flex;align-items:center;gap:10px;padding:.55rem .2rem;border-bottom:.5px solid var(--bd);cursor:pointer}
+.act-li-n{font-size:14px;font-weight:600;color:var(--tx)}
+.act-li-s{font-size:11px;color:var(--tx4);margin-top:1px}
+.act-lab{font-size:11px;font-weight:700;color:var(--tx4);text-transform:uppercase;letter-spacing:.06em;margin:.7rem 0 .3rem}
+.act-in{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid var(--bd2);border-radius:6px;background:var(--sur);color:var(--tx);font-size:14px}
+.act-row2{display:flex;gap:6px;flex-wrap:wrap}
+.act-ic{width:36px;height:36px;border:1px solid var(--bd2);border-radius:8px;background:var(--sur);color:var(--tx2);display:flex;align-items:center;justify-content:center}
+.act-ic.on{border-color:var(--acc);color:var(--acc);background:var(--sur2)}
+.act-col{width:28px;height:28px;border-radius:50%;border:2px solid transparent}
+.act-col.on{border-color:var(--tx)}
+.act-seg{display:flex;border:1px solid var(--bd2);border-radius:8px;overflow:hidden}
+.act-seg button{flex:1;padding:8px 6px;font-size:12px;background:var(--sur);color:var(--tx3);border:none}
+.act-seg button.on{background:var(--acc);color:#fff;font-weight:600}
+.act-day{padding:6px 9px;font-size:12px;border:1px solid var(--bd2);border-radius:6px;background:var(--sur);color:var(--tx2)}
+.act-day.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.act-chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--tx2);margin-top:.7rem}
+.act-b1{flex:2;padding:11px;background:var(--acc);color:#fff;border-radius:8px;font-size:13px;font-weight:700;border:none}
+.act-b2{flex:1;padding:10px;background:var(--sur);color:var(--tx2);border:1px solid var(--bd2);border-radius:8px;font-size:13px}
+
 
 /* ── AUDIO PLAYER BAR ── */
 #audio-bar{
@@ -869,31 +914,9 @@ body.audio-on #toast{bottom:calc(var(--nav) + var(--audio-bar-h,54px) + 10px + e
 
   </div><!-- /scr -->
 
-<!-- GUITAR CONFIG MODAL -->
-<div class="md-wrap" id="guitar-cfg-modal" style="position:fixed;inset:0;z-index:600;display:none;align-items:center;justify-content:center;padding:1rem;background:rgba(0,0,0,.45)">
-  <div class="md" style="background:var(--sur);border-radius:14px;width:100%;max-width:380px;padding:1.1rem;max-height:82vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.18)">
-    <div style="font-size:15px;font-weight:700;color:var(--tx);margin-bottom:.9rem;display:flex;align-items:center;gap:7px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-6.5 6.5a4.5 4.5 0 11-4-4L17 3zm2 0l2 2M9 15l.01.01"/></svg> Guitar Practice</div>
-    <div class="inp" style="display:flex;flex-direction:column;gap:4px;margin-bottom:.65rem">
-      <label style="font-size:11px;font-weight:700;color:var(--tx4);text-transform:uppercase;letter-spacing:.08em">Sessions per week</label>
-      <input type="number" id="gtr-freq" min="1" max="7" value="3" style="padding:9px 10px;border:1px solid var(--bd2);border-radius:5px;background:var(--sur);color:var(--tx);font-size:14px">
-    </div>
-    <div class="inp" style="display:flex;flex-direction:column;gap:4px;margin-bottom:.65rem">
-      <label style="font-size:11px;font-weight:700;color:var(--tx4);text-transform:uppercase;letter-spacing:.08em">Preferred days</label>
-      <div id="gtr-days" style="display:flex;gap:5px;flex-wrap:wrap;margin-top:2px"></div>
-    </div>
-    <div class="inp" style="display:flex;flex-direction:column;gap:4px;margin-bottom:.65rem">
-      <label style="font-size:11px;font-weight:700;color:var(--tx4);text-transform:uppercase;letter-spacing:.08em">Preferred time</label>
-      <input type="time" id="gtr-time" value="21:00" style="padding:9px 10px;border:1px solid var(--bd2);border-radius:5px;background:var(--sur);color:var(--tx);font-size:14px">
-    </div>
-    <div class="inp" style="display:flex;flex-direction:column;gap:4px;margin-bottom:.85rem">
-      <label style="font-size:11px;font-weight:700;color:var(--tx4);text-transform:uppercase;letter-spacing:.08em">Session duration (minutes)</label>
-      <input type="number" id="gtr-dur" min="5" max="120" value="20" style="padding:9px 10px;border:1px solid var(--bd2);border-radius:5px;background:var(--sur);color:var(--tx);font-size:14px">
-    </div>
-    <div style="display:flex;gap:8px">
-      <button onclick="closeGuitarCfg()" style="flex:1;padding:10px;background:var(--sur);color:var(--tx2);border:1px solid var(--bd2);border-radius:8px;font-size:13px;font-weight:500">Cancel</button>
-      <button onclick="saveGuitarCfg()" style="flex:2;padding:11px;background:var(--acc);color:#fff;border-radius:8px;font-size:13px;font-weight:700;border:none">Save</button>
-    </div>
-  </div>
+<!-- ACTIVITIES MODAL -->
+<div class="md-wrap" id="act-modal" style="position:fixed;inset:0;z-index:600;display:none;align-items:center;justify-content:center;padding:1rem;background:rgba(0,0,0,.45)" onclick="if(event.target===this)closeActivities()">
+  <div class="md" style="background:var(--sur);border-radius:14px;width:100%;max-width:400px;padding:1.1rem;max-height:86vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.18)"><div id="act-modal-body"></div></div>
 </div>
 
 
@@ -3817,7 +3840,7 @@ const _ESC_CLOSE={
   'combo-md':()=>closeComboModal(),'laundry-md':()=>closeLaundryCheck(),'sess-md':()=>closeSessModal(),
   'ex-md':()=>closeExModal(),'prog-md':()=>closeProgModal(),'rh-md':()=>closeRhModal(),
   'slot-picker-sh':()=>closeSlotPicker(),'hab-time-sh':()=>closeSheet('hab-time-sh'),
-  'guitar-cfg-modal':()=>closeGuitarCfg(),'personal-slot-modal':()=>closePersonalSlotModal(),
+  'act-modal':()=>closeActivities(),'personal-slot-modal':()=>closePersonalSlotModal(),
   'live-overlay':()=>{if(typeof _gymLiveOpen!=='undefined'&&_gymLiveOpen)closeGymLive();else closeLive();},
   'pkcat-md':()=>closePKCatModal(),'pkitem-md':()=>closePKItemModal(),'pklist-md':()=>closePKListModal(),
   'pkper-md':()=>closePKPerModal(),'pklitem-md':()=>closePKLItemModal(),'pklcat-md':()=>closePKLCatModal(),
@@ -3986,11 +4009,12 @@ function _slotTasks(tasks,time,dateStr){
   });
   // Add habits assigned to this slot
   const ds=dateStr||_dayDate();
-  const habTypes=['gym','book','film','course','guitar'];
+  const habTypes=['gym','book','film','course'];
+  _actsFor(ds).forEach(a=>{if(_actSlot(a,ds)===time)taskRows.push({id:'__hab_act_'+a.id,text:a.name,src:'habit',habType:'act:'+a.id,done:!!_actDone(a,ds),dk:'__hab_act_'+a.id+'_'+ds,_t:{taskTime:time}});});
   habTypes.forEach(type=>{
     if(_habSlotTime(type,ds)===time){
       const gymType2=typeof _todayType==='function'?_todayType():null;
-  const labels={gym:gymType2?'Gym: '+gymType2+' Session':'Gym session',book:'Reading',film:'Film',course:'Course',guitar:'Guitar Practice'};
+  const labels={gym:gymType2?'Gym: '+gymType2+' Session':'Gym session',book:'Reading',film:'Film',course:'Course'};
       const done=type==='gym'?!!HAB_DATA.gym:_habDone(type,ds);
       taskRows.push({id:'__hab_'+type,text:labels[type],src:'habit',habType:type,done,dk:'__hab_'+type+'_'+ds,_t:{taskTime:time}});
     }
@@ -4235,7 +4259,7 @@ function _renderDayNow(){
           ? `<button onclick="_habSetSlotTime('${t.habType}','${dateStr||_dayDate()}','');renderDay()" style="font-size:11px;color:var(--tx4);background:none;border:none;padding:0 2px">×</button>`
           : `<button onclick="unassignTask('${t.id}','${dateStr}');renderDay()" style="font-size:11px;color:var(--tx4);background:none;border:none;padding:0 2px">×</button>`;
     const gymHabLogged=isHabit&&t.habType==='gym'?!!HAB_DATA.gym:false;
-    const slotCbClick=isGym2?`switchTab('gym')`:isHabit&&t.habType==='gym'?(gymHabLogged?`unlogGymQuick()`:`logGymQuick()`):isHabit?`_tickHabitAndRefresh('${t.habType}','${dateStr}')`:`toggleDone('${t.dk}',this);setTimeout(renderDay,50)`;
+    const slotCbClick=isGym2?`switchTab('gym')`:isHabit&&t.habType==='gym'?(gymHabLogged?`unlogGymQuick()`:`logGymQuick()`):isHabit&&String(t.habType).startsWith('act:')?`actTick('${t.habType.slice(4)}','${dateStr||_dayDate()}')`:isHabit?`_tickHabitAndRefresh('${t.habType}','${dateStr}')`:`toggleDone('${t.dk}',this);setTimeout(renderDay,50)`;
     const gymHabDone=isHabit&&t.habType==='gym'?!!HAB_DATA.gym:false;
     const slotCbInner=isGym2?(t.gymDone?'<span style="color:var(--ok);font-size:11px">✓</span>':'🏋️'):isHabit&&t.habType==='gym'?(gymHabDone?'<span style="color:var(--ok);font-size:11px">✓</span>':'🏋️'):((t.done||t.gymDone)?'<span style="color:var(--ok);font-size:11px">✓</span>':'');
     return`<div class="slot-task-row"><div class="slot-task-cb${(t.done||t.gymDone)?' on':''}" onclick="${slotCbClick}">${slotCbInner}</div><div class="slot-task-tx${t.done?' done':''}">${t.text}</div>${removeBtn}</div>`;
@@ -5124,7 +5148,6 @@ async function switchGV(v){
 }
 
 function _exForType(type){return GEX.filter(e=>e.session_type===type).sort((a,b)=>a.position-b.position);}
-function _lastW(exId){const s=GSETS.filter(x=>x.exercise_id===exId&&x.weight);return s.length?Math.max(...s.map(x=>+x.weight)):null;}
 function _todayType(){if(!GPROG)return null;const days=GPROG.days||{};const dk=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'][new Date().getDay()];const t=days[dk]||null;return t;}
 function _hasSessToday(){return GSESS.some(s=>s.date===todayStr());}
 function _nextType(){const order=['Push','Pull','Legs'];const last=GSESS[0];if(!last)return order[0];return order[(order.indexOf(last.session_type)+1)%order.length];}
@@ -5140,7 +5163,7 @@ function renderGymToday(){
       <div><div style="font-size:14px;font-weight:700;color:var(--tx)">${sess?.session_type} <span style="font-size:11px;font-weight:400;color:var(--tx3)">· done</span></div></div>
       <div style="display:flex;gap:7px"><span class="pill pill-ok">Done ✓</span><button onclick="undoSess()" style="font-size:11px;color:var(--tx3);background:none;border:none">undo</button></div>
     </div>
-    ${exs.map(ex=>{const w=sets.filter(s=>s.exercise_id===ex.id&&s.weight).map(s=>s.weight+unit());return`<div class="ex-row">${gymIcon(ex.name)}<div style="flex:1"><div class="ex-name">${ex.name}</div>${w.length?`<div class="ex-meta">${w.join(' / ')}</div>`:''}</div><span style="color:var(--ok);font-size:12px">✓</span></div>`;}).join('')}`;return;
+    ${exs.map(ex=>{const w=sets.filter(s=>s.exercise_id===ex.id&&s.weight).map(s=>_wTxt(s.weight)+_setUnit(s));return`<div class="ex-row">${gymIcon(ex.name)}<div style="flex:1"><div class="ex-name">${ex.name}</div>${w.length?`<div class="ex-meta">${w.join(' / ')}</div>`:''}</div><span style="color:var(--ok);font-size:12px">✓</span></div>`;}).join('')}`;return;
   }
   if(!type){
     const next=_nextType();
@@ -5151,7 +5174,7 @@ function renderGymToday(){
     <div><div style="font-size:14px;font-weight:700;color:var(--tx)">${type}</div><div style="font-size:11px;color:var(--tx3)">${exs.length} exercises · ${REPSCHEME.join('/')} reps</div></div>
     <div style="display:flex;gap:7px"><button onclick="openGymLivePicker('${type}')" style="padding:8px 16px;background:var(--acc);color:#fff;border:none;border-radius:var(--r2);font-size:13px;font-weight:700;font-family:var(--font)">⚡ Live</button><button onclick="openSess('${type}')" style="padding:8px 14px;background:var(--bg3);color:var(--tx2);border:1px solid var(--bd);border-radius:var(--r2);font-size:13px;font-weight:500;font-family:var(--font)">Log</button></div>
   </div>
-  ${exs.map(ex=>{const lw=_lastW(ex.id);return`<div class="ex-row">${gymIcon(ex.name)}<div style="flex:1"><div class="ex-name">${ex.name}</div><div class="ex-meta">${ex.sets} sets · ${REPSCHEME.join('/')} reps${lw?' · last: '+lw+unit():''}</div></div></div>`;}).join('')}`;
+  ${exs.map(ex=>{const lw=_lastW(ex.id);return`<div class="ex-row">${gymIcon(ex.name)}<div style="flex:1"><div class="ex-name">${ex.name}</div><div class="ex-meta">${ex.sets} sets · ${REPSCHEME.join('/')} reps${lw?' · last: '+lw+_exUnit(ex.id):''}</div></div></div>`;}).join('')}`;
 }
 
 function openSess(type){
@@ -5167,7 +5190,7 @@ function _renderSessExs(){
       <div style="padding:.42rem .7rem;background:var(--bg2);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:7px">
         ${gymIcon(ex.name)}
         <div style="flex:1"><div style="font-size:13px;font-weight:700;color:var(--tx)">${ex.name}</div>
-        ${(()=>{const lw=_lastW(ex.id);return lw?`<div style="font-size:11px;color:var(--tx3)">Last: ${lw}${unit()} — beat it!</div>`:''})()}</div>
+        ${(()=>{const lw=_lastW(ex.id);return lw?`<div style="font-size:11px;color:var(--tx3)">Last: ${lw}${_exUnit(ex.id)} — beat it!</div>`:''})()}</div>
       </div>
       ${ex.sets.map((set,si)=>`<div style="display:flex;align-items:center;gap:7px;padding:.38rem .7rem;border-bottom:.5px solid var(--bd)">
         <div class="sdot${set.done?' done':''}" onclick="toggleSet(${ei},${si})">${set.done?'✓':set.num}</div>
@@ -5175,7 +5198,7 @@ function _renderSessExs(){
         <input type="number" value="${set.weight}" placeholder="0" min="0" step="0.5"
           style="flex:1;font-size:14px;padding:4px 7px;border:1px solid var(--bd2);border-radius:var(--r3);background:var(--sur);color:var(--tx);text-align:center;font-family:var(--mono)"
           onchange="updateSetW(${ei},${si},this.value)">
-        <span style="font-size:11px;color:var(--tx4)">${unit()}</span>
+        <span style="font-size:11px;color:var(--tx4)">${_exUnit(ex.id)}</span>
       </div>`).join('')}
     </div>`).join('');
 }
@@ -5187,8 +5210,8 @@ async function saveSession(){
   const{data:sess,error}=await supaFrom('omni_gym_sessions').insert({date:todayStr(),session_type:type,programme_id:GPROG?.id||null,notes}).select().single();
   if(error){showToast('Error saving');return;}
   GSESS.unshift(sess);
-  const rows=[];_sessExs.forEach(ex=>ex.sets.forEach(s=>rows.push({session_id:sess.id,exercise_id:ex.id,set_number:s.num,reps:s.reps,weight:s.weight?+s.weight:null,completed:s.done})));
-  const{data:sets}=await supaFrom('omni_gym_sets').insert(rows).select();if(sets)GSETS.push(...sets);
+  const rows=[];_sessExs.forEach(ex=>ex.sets.forEach(s=>rows.push({session_id:sess.id,exercise_id:ex.id,set_number:s.num,reps:s.reps,weight:s.weight?+s.weight:null,unit:_exUnit(ex.id),completed:s.done})));
+  const{data:sets}=await _gymInsertSets(rows);if(sets)GSETS.push(...sets);
   closeSessModal();showToast(type+' saved ✓');renderGymToday();
 }
 async function undoSess(){
@@ -5216,7 +5239,7 @@ function renderGymHistory(){
       <div class="sess-hdr"><div><div class="sess-type">${sess.session_type}</div><div style="font-size:11px;color:rgba(255,255,255,.45)">${ds}</div></div>
         <span class="pill pill-ok" style="font-size:11px">${sets.filter(s=>s.completed).length} sets</span>
       </div>
-      ${exs.slice(0,3).map(ex=>{const mw=GSETS.filter(s=>s.exercise_id===ex.id&&s.weight&&s.session_id===sess.id).map(s=>+s.weight);const max=mw.length?Math.max(...mw):null;return`<div class="ex-row" style="padding:.3rem .6rem">${gymIcon(ex.name)}<span style="flex:1;font-size:12px;color:var(--tx)">${ex.name}</span>${max?`<span style="font-size:11px;color:var(--tx3);font-family:var(--mono)">${max}${unit()}</span>`:''}</div>`;}).join('')}
+      ${exs.slice(0,3).map(ex=>{const _u=_exUnit(ex.id);const mw=GSETS.filter(s=>s.exercise_id===ex.id&&s.weight&&s.session_id===sess.id).map(s=>_wConv(s.weight,_setUnit(s),_u));const max=mw.length?_wRound(Math.max(...mw),_u):null;return`<div class="ex-row" style="padding:.3rem .6rem">${gymIcon(ex.name)}<span style="flex:1;font-size:12px;color:var(--tx)">${ex.name}</span>${max?`<span style="font-size:11px;color:var(--tx3);font-family:var(--mono)">${max}${_u}</span>`:''}</div>`;}).join('')}
       ${exs.length>3?`<div style="padding:.2rem .6rem;font-size:11px;color:var(--tx4)">+${exs.length-3} more</div>`:''}
     </div>`;
   }).join('');
@@ -5518,12 +5541,11 @@ async function renderDash(){
     const gymDone=typeof _hasSessToday==='function'?_hasSessToday():false;const gymType=typeof _todayType==='function'?_todayType():null;
     const bookDone=HAB_DATA.bookDone; // source of truth: reading_log via HAB_DATA
     const filmDone=HAB_DATA.filmDone; // watch_log is source of truth
-    const guitarDone=_habDone('guitar',dateStr);
     const habits=[
       {icon:icn('gym',20),label:'Gym',done:gymDone,skip:!gymType,sub:gymType||'Rest'},
       {icon:icn('book',20),label:'Reading',done:bookDone,skip:false,sub:bookDone?'Done':(HAB_DATA.readingOptionalOnly?'Optional':'Due')},
       {icon:icn('film',20),label:'Film',done:filmDone,skip:!HAB_DATA.film,sub:filmDone?'Watched':'Planned'},
-      {icon:icn('guitar',20),label:'Guitar',done:guitarDone,skip:false,sub:guitarDone?'Done':'Due'},
+      ..._actsFor(dateStr).map(a=>{const d=!!_actDone(a,dateStr);return{icon:_actIcon(a,20),label:a.name,done:d,skip:false,sub:d?'Done':(a.kind==='fixed'?(a.time||'Today'):_actCount(a,dateStr)+'/'+(a.times||1))};}),
     ];
     habRow.innerHTML=habits.filter(h=>!h.skip).map(h=>`
       <div style="flex:1;min-width:60px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:.4rem .3rem;border-radius:8px;background:${h.done?'rgba(80,160,80,.08)':'var(--bg3)'};border:1px solid ${h.done?'rgba(80,160,80,.2)':'var(--bd)'}">
@@ -5773,15 +5795,15 @@ function openSlotTaskPicker(time,dateStr){
     html+=`<div class="sec-lbl" style="padding:.2rem .8rem .05rem;font-size:11px">TAP TO ASSIGN</div>`;
     const pGrp=others.filter(t=>t.src==='omni'||t.src==='gym');
     // Build habits group — show all habits not yet assigned to this slot
-    const habTypes2=['gym','book','film','course','guitar'];
-    const habLabels2={gym:'Gym session',book:'Reading',film:'Film',course:'Course',guitar:'Guitar Practice'};
+    const habTypes2=['gym','book','film','course'];
+    const habLabels2={gym:'Gym session',book:'Reading',film:'Film',course:'Course'};
     const habTasks2=habTypes2
       .filter(type=>{
         // Only show if: habit is relevant today AND not already at this slot
         if(type==='gym')return typeof _todayType==='function'&&_todayType();
         if(type==='film')return!!HAB_DATA.film;
         if(type==='course')return!!HAB_DATA.course;
-        return true; // book and guitar always show
+        return true; // reading always shows
       })
       .map(type=>({
         id:'__hab2_'+type,text:habLabels2[type],src:'habit',habType:type,
@@ -5789,6 +5811,7 @@ function openSlotTaskPicker(time,dateStr){
         alreadyHere:_habSlotTime(type,dateStr)===time,
         currentSlot:_habSlotTime(type,dateStr)||''
       }));
+    _actsFor(dateStr).forEach(a=>{const cs=_actSlot(a,dateStr);habTasks2.push({id:'__hab2_act_'+a.id,text:a.name,src:'habit',habType:'act:'+a.id,done:!!_actDone(a,dateStr),alreadyHere:cs===time,currentSlot:cs||''});});
     const grps=[
       {key:'hab',label:'Habits',color:'#9060c0',tasks:habTasks2},
       {key:'pg',label:'Personal',color:'var(--acc)',tasks:pGrp},
@@ -6171,11 +6194,9 @@ async function _logHabit(type,dateStr,meta={}){
 async function renderHabits(dateStr,dayName,noLoad){
   const el=document.getElementById('day-habits');
   if(!el)return;
-  const gtrCfg=_getGuitarCfg();
-  const isGtrDay=gtrCfg.days.includes(dayName)||gtrCfg.days.length===0;
 
   // Load data (noLoad: redraw from what is already here, e.g. right after a tick)
-  if(!noLoad)await loadHabitsFor(dateStr);
+  if(!noLoad)await Promise.all([loadHabitsFor(dateStr),_actLoad(dateStr).catch(()=>{})]);
 
   let h=`<div class="habit-sec-lbl"><span>Today's Habits</span><span id="hab-edit-lnk"></span></div>`;
 
@@ -6252,26 +6273,10 @@ async function renderHabits(dateStr,dayName,noLoad){
     </div>`;
   }
 
-  // ── GUITAR ────────────────────────────────────────────────────────────────
-  if(isGtrDay&&gtrCfg.freq>0){
-    const gtrDone=_habDone('guitar',dateStr);
-    const timeStr=gtrCfg.time?` · ${gtrCfg.time}`:'';
-    const durStr=gtrCfg.dur?` · ${gtrCfg.dur}min`:'';
-    h+=`<div class="habit-row${gtrDone?' done':''}" id="hab-guitar">
-      <span class="habit-icon" style="color:var(--tx3)">${icn('guitar',18)}</span>
-      <div class="habit-body">
-        <div class="habit-name">Guitar Practice</div>
-        <div class="habit-sub">${gtrCfg.dur}min${timeStr}${gtrDone?' — Done ✓':''}</div>
-      </div>
-      <div style="display:flex;gap:6px;align-items:center">
-        ${gtrDone?'':`<button onclick="openGuitarTimer()" style="font-size:11px;color:var(--acc);background:rgba(184,88,40,.08);border:1px solid rgba(184,88,40,.2);border-radius:3px;padding:2px 7px;font-weight:600">▶ Timer</button>`}
-        <div class="habit-tick${gtrDone?' on':''}" onclick="_tickHabit('guitar','${dateStr}',{})">${gtrDone?'✓':''}</div>
-      </div>
-    </div>`;
-  }
-
+  // ── ACTIVITIES (guitar, pool, rugby…) ─────────────────────────────────────
+  h+=_actRowsHTML(dateStr);
   h+=`<div style="display:flex;justify-content:flex-end;padding:.15rem .6rem .3rem">
-    <button onclick="openGuitarCfg()" style="font-size:11px;color:var(--tx4);background:none;border:none;padding:0">⚙ Guitar config</button>
+    <button onclick="openActivities()" style="font-size:11px;color:var(--tx4);background:none;border:none;padding:0">⚙ Activities</button>
   </div>`;
 
   el.innerHTML=h;
@@ -6407,54 +6412,8 @@ async function _tickHabit(type,dateStr,metaJson){
   await renderHabits(dateStr,dayName);
 }
 
-// ── Guitar config ─────────────────────────────────────────────────────────────
-function _getGuitarCfg(){
-  try{return JSON.parse(localStorage.getItem('omni_guitar_cfg')||'{"freq":3,"days":[],"time":"21:00","dur":20}');}
-  catch(e){return{freq:3,days:[],time:'21:00',dur:20};}
-}
-function openGuitarCfg(){
-  const cfg=_getGuitarCfg();
-  document.getElementById('gtr-freq').value=cfg.freq||3;
-  // Populate day checkboxes
-  const daysEl=document.getElementById('gtr-days');
-  if(daysEl){
-    const activeDays=cfg.days||[];
-    daysEl.innerHTML=DS.slice(1).concat(DS[0]).map((d,i)=>{
-      const dn=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i];
-      const on=activeDays.includes(dn);
-      return`<label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;padding:4px 8px;border-radius:6px;background:${on?'var(--acc)':'var(--bg3)'};color:${on?'#fff':'var(--tx2)'};border:1px solid ${on?'var(--acc)':'var(--bd)'}"><input type="checkbox" value="${dn}" ${on?'checked':''} style="display:none" onchange="this.parentElement.style.background=this.checked?'var(--acc)':'var(--bg3)';this.parentElement.style.color=this.checked?'#fff':'var(--tx2)';this.parentElement.style.borderColor=this.checked?'var(--acc)':'var(--bd)'">${dn}</label>`;
-    }).join('');
-  }
-  document.getElementById('gtr-time').value=cfg.time||'21:00';
-  document.getElementById('gtr-dur').value=cfg.dur||20;
-  const daysDiv=document.getElementById('gtr-days');
-  const allDays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-  daysDiv.innerHTML=allDays.map(d=>`<button onclick="this.classList.toggle('on')" class="ab-btn${cfg.days.includes(d)?' on':''}" data-d="${d}" style="padding:4px 10px;font-size:11px">${d}</button>`).join('');
-  document.getElementById('guitar-cfg-modal').style.display='flex';
-}
-function closeGuitarCfg(){document.getElementById('guitar-cfg-modal').style.display='none';}
-function saveGuitarCfg(){
-  const freq=+document.getElementById('gtr-freq').value||3;
-  const time=document.getElementById('gtr-time').value||'21:00';
-  const dur=+document.getElementById('gtr-dur').value||20;
-  const days=Array.from(document.querySelectorAll('#gtr-days input[type=checkbox]:checked')).map(c=>c.value);
-  const cfg={freq,days,time,dur};
-  localStorage.setItem('omni_guitar_cfg',JSON.stringify(cfg));
-  closeGuitarCfg();
-  showToast('Guitar config saved ✓');
-  renderDay();
-}
-
 // ── Guitar timer in live view ─────────────────────────────────────────────────
 let _gtrTimerMs=0,_gtrTimerEnd=0,_gtrTimerInt=null;
-function openGuitarTimer(){
-  const cfg=_getGuitarCfg();
-  const durMs=(cfg.dur||20)*60*1000;
-  _gtrTimerEnd=Date.now()+durMs;
-  _gtrTimerMs=durMs;
-  // Show a simple overlay timer
-  _showGtrTimerOverlay(cfg.dur||20);
-}
 function _showGtrTimerOverlay(totalMin){
   let ov=document.getElementById('gtr-timer-ov');
   if(!ov){
@@ -6472,7 +6431,7 @@ function _gtrTick(){
   const ov=document.getElementById('gtr-timer-ov');if(!ov)return;
   const pct=Math.min(100,(1-(rem/_gtrTimerMs))*100);
   ov.innerHTML=`
-    <div style="font-size:11px;font-weight:700;color:#6a5a48;letter-spacing:.2em;text-transform:uppercase">Guitar Practice</div>
+    <div style="font-size:11px;font-weight:700;color:#6a5a48;letter-spacing:.2em;text-transform:uppercase">${_esc((_actById(_actTimerId)||{name:'Practice'}).name)}</div>
     <div style="font-size:72px;font-weight:200;color:#fff;font-family:var(--mono);letter-spacing:.04em">${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}</div>
     <div style="width:220px;height:3px;background:rgba(255,255,255,.12);border-radius:2px">
       <div style="height:100%;width:${pct}%;background:var(--acc3);border-radius:2px;transition:width .5s"></div>
@@ -6490,10 +6449,10 @@ async function _gtrFinish(done){
   if(done){
     const d=new Date();d.setDate(d.getDate()+_dayOff);
     const dateStr=_ld(d);
-    _habSetDone('guitar',dateStr,true);
-    await _logHabit('guitar',dateStr,{dur_min:_getGuitarCfg().dur});
-    renderDay();
-    showToast('Guitar session logged ✓');
+    const a=_actById(_actTimerId);if(!a)return;
+    if((a.variants||[]).length){_actPick=a.id+'|'+dateStr;_actRedraw(dateStr);return;}
+    if(!_actDone(a,dateStr))await _actLog(a,dateStr,{dur_min:a.dur});
+    showToast(a.name+' logged ✓');
   }
 }
 
@@ -6618,6 +6577,11 @@ const I_PATHS={
   book:'M12 6.5C10.6 5.4 8.6 4.8 6 4.8c-.9 0-1.7.1-2.4.2v13c.7-.1 1.5-.2 2.4-.2 2.6 0 4.6.6 6 1.7m0-13c1.4-1.1 3.4-1.7 6-1.7.9 0 1.7.1 2.4.2v13c-.7-.1-1.5-.2-2.4-.2-2.6 0-4.6.6-6 1.7m0-13v13',
   film:'M4 4h16v16H4V4zm0 4h16M4 12h16M4 16h16M8 4v16m8-16v16',
   cap:'M2 9l10-5 10 5-10 5L2 9zm4 3v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5M22 9v6',
+  pool:'M12 3a9 9 0 110 18 9 9 0 010-18zm0 5.5a2.5 2.5 0 110 5 2.5 2.5 0 010-5z',
+  ball:'M4 20C4 11 11 4 20 4c0 9-7 16-16 16zm4-4l8-8m-6 2l2 2m0-4l2 2m-6 2l2 2',
+  brush:'M18 3l3 3-9 9-3-3 9-9zM9 12c-3 0-4 2-4 4s-1 3-3 3c2 2 8 2 9-2 .4-1.6-.4-3.4-2-5z',
+  music:'M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zm11-2a3 3 0 11-6 0 3 3 0 016 0z',
+  spark:'M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3z',
   guitar:'M15 9l4.2-4.2a1.6 1.6 0 012.2 2.2L17.2 11.2M17 5.5l1.5 1.5M6.6 14.4a5 5 0 107.1 7.1 5 5 0 00-7.1-7.1zm3 3a1.5 1.5 0 102.1 2.1 1.5 1.5 0 00-2.1-2.1z',
   repeat:'M4 8h12l-3-3m3 11H4l3 3M4 8v3m16 2v3',
   pin:'M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6zm3 11v5',
@@ -7940,7 +7904,7 @@ function openGymLivePicker(type){
 }
 function openGymLive(type){
   _gymLiveSessType=type;const exs=_exForType(type);
-  _gymLiveExs=exs.map(ex=>({id:ex.id,name:ex.name,type,sets:REPSCHEME.map((r,i)=>({num:i+1,reps:r,weight:_lastW(ex.id)||'',done:false}))}));
+  _gymLiveExs=exs.map(ex=>_gxNewEx(ex));
   _gymLiveRestType=null;_gymLiveRestEndMs=0;_gymLiveRestBeepDone=false;_gymLiveStartMs=Date.now();_gymLiveExpandedEx=-1;
   _gymLiveOpen=true;el('live-overlay').classList.add('on');el('btn-live-main')?.classList.add('active');
   _showLiveAudioBar(true);
@@ -7965,15 +7929,16 @@ function _gymLiveRender(){
   const now=new Date();const nt=el('live-now-t');if(nt)nt.textContent=_p(now.getHours())+':'+_p(now.getMinutes())+':'+_p(now.getSeconds());
   const endT=new Date(_gymLiveStartMs+_gymLiveDurMins*60000);const ne=el('live-now-end');if(ne)ne.textContent='→ '+_p(endT.getHours())+':'+_p(endT.getMinutes());
   const firstIncompleteIdx=_gymLiveExs.findIndex(ex=>ex.sets.some(s=>!s.done));
-  let body=`<div class="gl-sess-info"><span class="gl-sess-type">${_gymLiveSessType}</span><span class="gl-sess-prog">${_gymLiveExs.filter(ex=>ex.sets.every(s=>s.done)).length}/${_gymLiveExs.length} exercises</span></div>`;
+  let body=`<div class="gl-sess-info"><span class="gl-sess-type">${_gymLiveSessType}</span><button class="gl-conv-btn${_glConvOpen?' on':''}" onclick="glConvToggle()">kg ⇄ lb</button><span class="gl-sess-prog">${_gymLiveExs.filter(ex=>ex.sets.every(s=>s.done)).length}/${_gymLiveExs.length} exercises</span></div>`+_glConvHTML();
   _gymLiveExs.forEach((ex,ei)=>{
     const allDone=ex.sets.every(s=>s.done);
     const isActive=ei===firstIncompleteIdx;
     const isExpanded=_gymLiveExpandedEx===ei||(isActive&&_gymLiveExpandedEx===-1);
     const isHighlighted=isExpanded&&!allDone; // orange border follows selection
     const showSets=isExpanded||allDone;
-    body+=`<div class="gl-ex-block${isHighlighted?' active':''}${allDone?' done-ex':''}" id="glex-${ei}" onclick="glToggleEx(${ei})"><div class="gl-ex-hdr">${gymIcon(ex.name)}<div class="gl-ex-name${allDone?' done-name':''}">${ex.name}</div>${allDone?'<span style="color:var(--ok);font-size:14px">✓</span>':'<span style="font-size:11px;color:#444;margin-left:auto">${isExpanded?"▾":"›"}</span>'}</div>`;
-    if(showSets){ex.sets.forEach((set,si)=>{body+=`<div class="gl-set-row"><div class="gl-set-dot${set.done?' done':''}" onclick="event.stopPropagation();glTickSet(${ei},${si})">${set.done?'✓':set.num}</div><span class="gl-set-reps">${set.reps} rep</span><input type="number" class="gl-set-w" value="${set.weight}" placeholder="0" step="0.5" onchange="glSetW(${ei},${si},this.value)" onclick="event.stopPropagation();this.select()"><span class="gl-set-unit">${unit()}</span></div>`;});}
+    body+=`<div class="gl-ex-block${isHighlighted?' active':''}${allDone?' done-ex':''}" id="glex-${ei}" onclick="glToggleEx(${ei})"><div class="gl-ex-hdr">${gymIcon(ex.name)}<div class="gl-ex-name${allDone?' done-name':''}">${ex.name}</div>${allDone?'<span style="color:var(--ok);font-size:14px">✓</span>':`<span style="font-size:11px;color:#666;margin-left:auto">${isExpanded?'▾':'›'}</span>`}</div>`;
+    if(isExpanded&&!allDone)body+=_glOptsHTML(ex,ei);
+    if(showSets){ex.sets.forEach((set,si)=>{body+=_glSetHTML(ex,ei,set,si);});}
     else{body+=`<div style="padding:.28rem .8rem;font-size:11px;color:#333">${ex.sets.length} sets</div>`;}
     if(isExpanded&&_gymLiveRestType){const restLeft=Math.max(0,(_gymLiveRestEndMs-Date.now())/1000);const total=_gymLiveRestType==='set'?_gymSetRestMs()/1000:_gymExRestMs()/1000;const pct2=Math.max(0,Math.min(100,(1-restLeft/total)*100));const done2=restLeft<=0;const cls=done2?'done-rest':_gymLiveRestType==='set'?'set-rest':'ex-rest';const m2=Math.floor(restLeft/60),s2=Math.round(restLeft%60);const tStr=done2?'Go!':`${m2>0?m2+'m ':''}${String(s2).padStart(2,'0')}s`;body+=`<div class="gl-rest"><span class="gl-rest-lbl">${_gymLiveRestType==='set'?'Set rest':'Exercise rest'}</span><span class="gl-rest-val ${cls}" id="gl-rest-val">${tStr}</span><div class="gl-rest-bg"><div class="gl-rest-fill" id="gl-rest-fill" style="width:${pct2}%"></div></div><button class="gl-rest-skip" onclick="glSkipRest()">Skip ›</button></div>`;}
     body+=`</div>`;
@@ -7981,6 +7946,7 @@ function _gymLiveRender(){
   if(firstIncompleteIdx===-1){body+=`<div style="margin:.5rem .8rem;background:#0d0d0d;border:1px solid #1a1a1a;border-radius:10px;padding:1.25rem;text-align:center"><div style="font-size:28px;margin-bottom:8px">💪</div><div style="font-size:15px;font-weight:700;color:#e0e0e0;margin-bottom:4px">Session complete!</div><div style="font-size:12px;color:#555;margin-bottom:1rem">${_gymLiveExs.length} exercises · ${Math.round(elapsed)} min</div><button onclick="glSaveAndClose()" style="padding:10px 24px;background:var(--acc);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;font-family:var(--font)">Save & Exit</button></div>`;}
   else{body+=`<div style="margin:.5rem .8rem"><div style="display:flex;gap:8px"><button onclick="glSaveAndClose()" style="flex:1;padding:9px;background:#1a1a1a;color:#666;border:1px solid #2a2a2a;border-radius:8px;font-size:12px;font-family:var(--font)">Save & Exit</button><button onclick="closeGymLive()" style="flex:1;padding:9px;background:transparent;color:#444;border:1px solid #1a1a1a;border-radius:8px;font-size:12px;font-family:var(--font)">Exit without saving</button></div></div>`;}
   el('live-body').innerHTML=body;
+  if(_glConvOpen)glConvCalc(_glConvV);
 }
 function _gymLiveTick(){
   if(!_gymLiveOpen)return;
@@ -7994,10 +7960,11 @@ function _gymLiveTick(){
 }
 function glTickSet(ei,si){
   const ex=_gymLiveExs[ei];const set=ex.sets[si];set.done=!set.done;beepSetDone();
+  // Ticking a set you didn't type a weight for takes the suggested one
+  if(set.done&&(set.weight===''||set.weight==null)){const g=_gxGhost(ex,si);if(g!=null)set.weight=_wTxt(g);}
   if(set.done){const allDone=ex.sets.every(s=>s.done);const isLast=_gymLiveExs.slice(ei+1).every(e=>e.sets.every(s=>s.done));if(allDone&&!isLast){_gymLiveRestType='ex';_gymLiveRestEndMs=Date.now()+_gymExRestMs();_gymLiveRestBeepDone=false;}else if(!allDone){_gymLiveRestType='set';_gymLiveRestEndMs=Date.now()+_gymSetRestMs();_gymLiveRestBeepDone=false;}else{_gymLiveRestType=null;}}else{_gymLiveRestType=null;}
   _gymLiveRender();
 }
-function glSetW(ei,si,v){_gymLiveExs[ei].sets[si].weight=v;const sets=_gymLiveExs[ei].sets;for(let i=si+1;i<sets.length;i++){if(!sets[i].done)sets[i].weight=v;}}
 function glSkipRest(){_gymLiveRestType=null;_gymLiveRestBeepDone=true;_gymLiveRender();}
 // ── Gym tick from the planner or the habits list ──
 // These two were lost in an upload in June, so the gym tick did nothing since then.
@@ -8075,10 +8042,314 @@ async function unlogGymQuick(){
 async function glSaveAndClose(){
   const type=_gymLiveSessType;
   const{data:sess,error}=await supaFrom('omni_gym_sessions').insert({date:todayStr(),session_type:type,programme_id:GPROG?.id||null,notes:''}).select().single();
-  if(!error&&sess){GSESS.unshift(sess);const rows=[];_gymLiveExs.forEach(ex=>ex.sets.forEach(s=>rows.push({session_id:sess.id,exercise_id:ex.id,set_number:s.num,reps:s.reps,weight:s.weight?+s.weight:null,completed:s.done})));const{data:sets}=await supaFrom('omni_gym_sets').insert(rows).select();if(sets)GSETS.push(...sets);}
+  if(!error&&sess){GSESS.unshift(sess);const rows=[];_gymLiveExs.forEach(ex=>ex.sets.forEach(s=>rows.push({session_id:sess.id,exercise_id:ex.id,set_number:s.num,reps:s.reps,weight:s.weight!==''&&s.weight!=null?+s.weight:null,unit:s.unit,completed:s.done})));const{data:sets}=await _gymInsertSets(rows);if(sets)GSETS.push(...sets);}
   closeGymLive();showToast(type+' saved ✓');if(_curTab==='gym')renderGymToday();
 }
 
+
+// ── Weights: each set keeps its own unit (machines differ), with suggested "ghost" weights ──
+const _LB=2.20462;
+function _wConv(w,from,to){w=+w;if(isNaN(w))return null;if(!from||!to||from===to)return w;return from==='kg'?w*_LB:w/_LB;}
+function _wRound(w,u){if(w==null||isNaN(w))return null;const q=u==='lb'?1:0.5;return Math.round(w/q)*q;}
+function _wTxt(w){return String(+(+w).toFixed(2));}
+function _exUnit(exId){const e=GEX.find(x=>x.id===exId);return(e&&e.unit)||unit();}
+function _setUnit(s){return s.unit||_exUnit(s.exercise_id);}
+// Per exercise: same weight every set (default) or go up each set; step = smallest jump the kit allows
+function _gxPref(exId){const p=(S.gym_ex||{})[exId]||{};const u=_exUnit(exId);return{mode:p.mode||'same',step:+p.step||(u==='lb'?5:2.5),stepU:p.stepU||u,custom:!!p.step};}
+async function _gxSetPref(exId,ch){const all={...(S.gym_ex||{})};all[exId]={...(all[exId]||{}),...ch};await saveSetting('gym_ex',all);}
+// The last earlier session that has weights for this exercise
+function _gxPrev(exId){
+  for(const ss of GSESS){if(ss.date===todayStr())continue;
+    const sets=GSETS.filter(x=>x.session_id===ss.id&&x.exercise_id===exId&&x.weight);
+    if(sets.length)return GSETS.filter(x=>x.session_id===ss.id&&x.exercise_id===exId).sort((a,b)=>a.set_number-b.set_number);}
+  return null;
+}
+// Ready to go up: last time every set was done with at least the target reps
+function _gxReady(prev){return!!prev&&prev.length>=REPSCHEME.length&&prev.every(x=>x.completed&&x.weight&&+x.reps>=(REPSCHEME[x.set_number-1]||0));}
+function _gxNewEx(ex){
+  const u=_exUnit(ex.id),prev=_gxPrev(ex.id);
+  return{id:ex.id,name:ex.name,type:ex.session_type,unit:u,prev,ready:_gxReady(prev),
+    sets:REPSCHEME.map((r,i)=>({num:i+1,reps:r,target:r,weight:'',unit:u,done:false}))};
+}
+function _gxGhost(ex,si){
+  const set=ex.sets[si],u=set.unit,p=_gxPref(ex.id),step=_wConv(p.step,p.stepU,u);
+  for(let j=si-1;j>=0;j--){const o=ex.sets[j];
+    if(o.weight!==''&&o.weight!=null){const b=_wConv(o.weight,o.unit,u);return _wRound(p.mode==='up'?b+step*(si-j):b,u);}}
+  const pw=(ex.prev||[]).filter(x=>x.weight);
+  if(pw.length){const ps=pw.find(x=>x.set_number===set.num)||pw[pw.length-1];const b=_wConv(ps.weight,_setUnit(ps),u);return _wRound(ex.ready?b+step:b,u);}
+  return null;
+}
+function _lastW(exId){const u=_exUnit(exId);const s=GSETS.filter(x=>x.exercise_id===exId&&x.weight);return s.length?_wRound(Math.max(...s.map(x=>_wConv(x.weight,_setUnit(x),u))),u):null;}
+// Saving sets: if the database has no unit column yet, save without it rather than lose the session
+async function _gymInsertSets(rows){
+  let r=await supaFrom('omni_gym_sets').insert(rows).select();
+  if(r&&r.error&&/unit/i.test((r.error.message||'')+(r.error.details||''))){
+    r=await supaFrom('omni_gym_sets').insert(rows.map(({unit,...x})=>x)).select();
+  }
+  return r;
+}
+// ── Live mode controls ──
+function glSetW(ei,si,v){const s=_gymLiveExs[ei].sets[si];s.weight=v===''?'':_wTxt(v);_gymLiveRender();}
+function glSetR(ei,si,v){const s=_gymLiveExs[ei].sets[si];s.reps=Math.max(0,parseInt(v)||0);}
+function glUnit(ei,si){
+  const ex=_gymLiveExs[ei],nu=ex.sets[si].unit==='kg'?'lb':'kg';
+  ex.sets.forEach((s,k)=>{if(k===si||(k>si&&!s.done))s.unit=nu;});
+  ex.unit=nu;
+  const g=GEX.find(x=>x.id===ex.id);if(g&&g.unit!==nu){g.unit=nu;supaFrom('omni_gym_exercises').update({unit:nu}).eq('id',ex.id).then(()=>{},()=>{});}
+  _gymLiveRender();
+}
+function glMode(ei,mode){const ex=_gymLiveExs[ei];_gxSetPref(ex.id,{mode});_gymLiveRender();}
+function glStep(ei,v){const ex=_gymLiveExs[ei];const n=+v;if(!(n>0))return;_gxSetPref(ex.id,{step:n,stepU:ex.unit});_gymLiveRender();}
+let _glConvOpen=false,_glConvV='';
+function glConvToggle(){_glConvOpen=!_glConvOpen;_gymLiveRender();if(_glConvOpen)setTimeout(()=>{const i=el('gl-conv-in');if(i)i.focus();},30);}
+function glConvCalc(v){
+  _glConvV=v;const o=el('gl-conv-out');if(!o)return;const n=+v;
+  if(!v||isNaN(n)){o.innerHTML='<span style="color:#555">type a weight</span>';return;}
+  o.innerHTML=`<div><b>${_wTxt(n)} lb</b> = ${_wTxt(Math.round(n/_LB*10)/10)} kg</div><div><b>${_wTxt(n)} kg</b> = ${_wTxt(Math.round(n*_LB*10)/10)} lb</div>`;
+}
+function _glConvHTML(){
+  if(!_glConvOpen)return'';
+  return`<div class="gl-conv" onclick="event.stopPropagation()"><input id="gl-conv-in" type="number" inputmode="decimal" step="0.5" placeholder="Weight" value="${_glConvV}" oninput="glConvCalc(this.value)"><div id="gl-conv-out" class="gl-conv-out"></div></div>`;
+}
+function _glOptsHTML(ex,ei){
+  const p=_gxPref(ex.id),u=ex.unit,step=_wRound(_wConv(p.step,p.stepU,u),u)||p.step;
+  return`<div class="gl-opts" onclick="event.stopPropagation()">
+    <div class="gl-seg"><button class="${p.mode==='same'?'on':''}" onclick="glMode(${ei},'same')">Same weight</button><button class="${p.mode==='up'?'on':''}" onclick="glMode(${ei},'up')">Up each set</button></div>
+    <span class="gl-step-l">step</span><input class="gl-step" type="number" inputmode="decimal" step="0.5" value="${_wTxt(step)}" onchange="glStep(${ei},this.value)" onclick="this.select()"><span class="gl-step-l">${u}</span>
+  </div>${ex.ready?`<div class="gl-ready">↑ All reps done last time: suggestions are one step up</div>`:''}`;
+}
+function _glSetHTML(ex,ei,set,si){
+  const g=_gxGhost(ex,si);
+  return`<div class="gl-set-row"><div class="gl-set-dot${set.done?' done':''}" onclick="event.stopPropagation();glTickSet(${ei},${si})">${set.done?'✓':set.num}</div>
+    <input type="number" class="gl-set-r" inputmode="numeric" value="${set.reps}" onchange="glSetR(${ei},${si},this.value)" onclick="event.stopPropagation();this.select()"><span class="gl-set-reps">reps</span>
+    <input type="number" class="gl-set-w" inputmode="decimal" value="${set.weight}" placeholder="${g!=null?_wTxt(g):'0'}" step="0.5" onchange="glSetW(${ei},${si},this.value)" onclick="event.stopPropagation();this.select()">
+    <button class="gl-unit" onclick="event.stopPropagation();glUnit(${ei},${si})" title="Switch kg / lb">${set.unit}</button></div>`;
+}
+
+// ═══════════════════════════════════════════════════
+// ACTIVITIES — guitar, pool, rugby, drawing… one shared way to schedule and tick them
+// ═══════════════════════════════════════════════════
+// Kept in omni_settings 'activities' as a list of
+//   {id,name,icon,color,kind:'fixed'|'weekly',days:['Mon',…],time:'19:00',dur:90,times:2,variants:['With friend','Solo'],timer:true}
+// fixed  = set days and time (shows in the timetable too)
+// weekly = so many times a week, any day you choose (optionally only on some days)
+// Each tick is one row in omni_habit_log: type 'act_<id>' (guitar keeps its old type 'guitar'),
+// meta {v:'With friend'} when the activity has kinds.
+const ACT_ICONS=['guitar','pool','ball','brush','music','walk','spark'];
+const ACT_COLORS=['#b85828','#2f7d5b','#3a6ea5','#8a4fb0','#b0892a','#a33d4f'];
+const _AWK=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function _actList(){
+  if(Array.isArray(S.activities))return S.activities;
+  // First run: guitar's old settings become the first activity (its history keeps type 'guitar')
+  let g={};try{g=JSON.parse(localStorage.getItem('omni_guitar_cfg')||'{}');}catch(e){}
+  return[{id:'guitar',name:'Guitar practice',icon:'guitar',color:ACT_COLORS[0],kind:'weekly',times:+g.freq||3,days:Array.isArray(g.days)?g.days:[],time:g.time||'21:00',dur:+g.dur||20,variants:[],timer:true}];
+}
+function _actType(a){return a.id==='guitar'?'guitar':'act_'+a.id;}
+function _actById(id){return _actList().find(a=>a.id===id);}
+function _actWeekStart(ds){const d=new Date(ds+'T12:00:00');const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return _ld(d);}
+function _actWeekEnd(ws){const d=new Date(ws+'T12:00:00');d.setDate(d.getDate()+6);return _ld(d);}
+function _actDayName(ds){return DS[new Date(ds+'T12:00:00').getDay()];}
+// Week's ticks: kept in memory and on the device so the list draws at once
+let ACT_LOG=[],_actWk=null,_actP=null,_actAt=0,_actDirty=false;
+try{const c=JSON.parse(localStorage.getItem('omni_act_log')||'null');if(c&&c.wk){ACT_LOG=c.rows||[];_actWk=c.wk;}}catch(e){}
+function _actSaveLocal(){try{localStorage.setItem('omni_act_log',JSON.stringify({wk:_actWk,rows:ACT_LOG}));}catch(e){}}
+async function _actLoad(ds,force){
+  const ws=_actWeekStart(ds);
+  if(!force&&_actWk===ws&&!_actDirty&&Date.now()-_actAt<20000)return;
+  if(_actP&&_actP.ws===ws)return _actP.p;
+  if(!_OK){if(_actWk!==ws){_actWk=ws;ACT_LOG=[];}return;}
+  const p=(async()=>{
+    const types=_actList().map(_actType);
+    const{data,error}=await supaFrom('omni_habit_log').select('id,date,type,meta').gte('date',ws).lte('date',_actWeekEnd(ws)).in('type',types.length?types:['-']);
+    if(error||!data)return;
+    // Keep ticks still on their way to the database
+    const pend=ACT_LOG.filter(r=>r._pending&&_actWk===ws);
+    ACT_LOG=data.map(r=>{let m=r.meta;try{if(typeof m==='string')m=JSON.parse(m);}catch(e){m={};}return{date:r.date,type:r.type,meta:m||{}};});
+    pend.forEach(r=>{if(!ACT_LOG.some(x=>x.date===r.date&&x.type===r.type))ACT_LOG.push(r);});
+    ACT_LOG=ACT_LOG.filter(r=>!(_actGone[r.type+'|'+r.date]));
+    _actWk=ws;_actAt=Date.now();_actDirty=false;_actSaveLocal();
+  })();
+  _actP={ws,p};
+  try{await p;}finally{if(_actP&&_actP.p===p)_actP=null;}
+}
+const _actGone={};   // unticks still being deleted
+function _actDone(a,ds){return ACT_LOG.find(r=>r.type===_actType(a)&&r.date===ds)||null;}
+function _actCount(a,ds){const ws=_actWeekStart(ds),we=_actWeekEnd(ws);return ACT_LOG.filter(r=>r.type===_actType(a)&&r.date>=ws&&r.date<=we).length;}
+function _actLeft(a,ds){
+  // Kinds not used yet this week (e.g. "Solo" when "With friend" is done)
+  const v=a.variants||[];if(!v.length)return[];
+  const ws=_actWeekStart(ds),we=_actWeekEnd(ws);
+  const used=ACT_LOG.filter(r=>r.type===_actType(a)&&r.date>=ws&&r.date<=we).map(r=>r.meta&&r.meta.v);
+  const left=v.slice();used.forEach(u=>{const i=left.indexOf(u);if(i>=0)left.splice(i,1);});
+  return left;
+}
+// Which activities belong on a day
+function _actsFor(ds){
+  const dn=_actDayName(ds);
+  return _actList().filter(a=>{
+    if(_actDone(a,ds))return true;
+    const onDay=!(a.days||[]).length||(a.days||[]).includes(dn);
+    if(a.kind==='fixed')return(a.days||[]).includes(dn);
+    return onDay&&_actCount(a,ds)<(+a.times||1);
+  });
+}
+// Time slot it sits in on the timetable: a fixed time, or one you pinned for that day
+function _actSlot(a,ds){
+  const pin=_habSlotTime('act:'+a.id,ds);if(pin)return pin;
+  if(a.kind!=='fixed'||!a.time||typeof WSLOTS==='undefined')return'';
+  let best='';WSLOTS.forEach(s=>{if(s.t<=a.time)best=s.t;});return best;
+}
+let _actPick=null; // activity waiting for "which kind?"
+function actTick(id,ds){
+  const a=_actById(id);if(!a)return;
+  const done=_actDone(a,ds);
+  if(done){_actUnlog(a,ds);return;}
+  if((a.variants||[]).length){_actPick=_actPick===id+'|'+ds?null:id+'|'+ds;_actRedraw(ds);return;}
+  _actLog(a,ds,{});
+}
+function actPickV(id,ds,i){const a=_actById(id);if(!a)return;_actPick=null;_actLog(a,ds,{v:a.variants[i]});}
+async function _actLog(a,ds,meta){
+  const type=_actType(a);
+  const row={date:ds,type,meta,_pending:true};
+  delete _actGone[type+'|'+ds];
+  ACT_LOG=ACT_LOG.filter(r=>!(r.type===type&&r.date===ds));ACT_LOG.push(row);_actSaveLocal();
+  if(type==='guitar')_habSetDone('guitar',ds,true);
+  _actRedraw(ds);
+  try{
+    const r=await supaFrom('omni_habit_log').upsert({date:ds,type,meta:JSON.stringify(meta),logged_at:new Date().toISOString()},{onConflict:'date,type'});
+    if(r&&r.error)throw r.error;
+    delete row._pending;_actSaveLocal();
+  }catch(e){
+    ACT_LOG=ACT_LOG.filter(r=>r!==row);_actSaveLocal();if(type==='guitar')_habSetDone('guitar',ds,false);
+    showToast(a.name+' not saved: '+((e&&e.message)||e),3800);_actRedraw(ds);
+  }
+}
+async function _actUnlog(a,ds){
+  const type=_actType(a),k=type+'|'+ds;
+  const before=ACT_LOG.slice();
+  _actGone[k]=1;ACT_LOG=ACT_LOG.filter(r=>!(r.type===type&&r.date===ds));_actSaveLocal();
+  if(type==='guitar')_habSetDone('guitar',ds,false);
+  _actRedraw(ds);
+  try{
+    const r=await supaFrom('omni_habit_log').delete().eq('date',ds).eq('type',type);
+    if(r&&r.error)throw r.error;
+  }catch(e){
+    ACT_LOG=before;_actSaveLocal();if(type==='guitar')_habSetDone('guitar',ds,true);
+    showToast('Not removed: '+((e&&e.message)||e),3800);_actRedraw(ds);
+  }finally{delete _actGone[k];}
+}
+function _actRedraw(ds){
+  // The habits list redraws at once; the timetable and dashboard follow a moment later
+  try{const d=new Date(ds+'T12:00:00');renderHabits(ds,DS[d.getDay()],true).catch(()=>{});}catch(e){}
+  clearTimeout(_actRedraw._t);_actRedraw._t=setTimeout(()=>{try{renderDay();}catch(e){}},350);
+}
+function _actIcon(a,sz){return`<span style="color:${a.color||'var(--tx3)'}">${icn(a.icon||'spark',sz)}</span>`;}
+function _actRowsHTML(ds){
+  return _actsFor(ds).map(a=>{
+    const d=_actDone(a,ds),cnt=_actCount(a,ds),times=+a.times||1;
+    let sub;
+    if(a.kind==='fixed')sub=[a.time,a.dur?a.dur+' min':''].filter(Boolean).join(' · ');
+    else{const left=_actLeft(a,ds);sub=`${cnt} of ${times} this week`+(left.length&&!d?' · left: '+left.join(', '):'');}
+    if(d)sub=(d.meta&&d.meta.v?d.meta.v+' · ':'')+'Done ✓'+(a.kind==='weekly'?' · '+cnt+' of '+times+' this week':'');
+    const picking=_actPick===a.id+'|'+ds&&!d;
+    const left=_actLeft(a,ds);
+    const pins=_habSlotTime('act:'+a.id,ds);
+    return`<div class="habit-row act-row${d?' done':''}" style="--act:${a.color||'var(--acc)'}" id="hab-act-${a.id}">
+      <span class="habit-icon">${_actIcon(a,18)}</span>
+      <div class="habit-body"><div class="habit-name">${_esc(a.name)}</div><div class="habit-sub">${_esc(sub)}</div></div>
+      <div style="display:flex;gap:6px;align-items:center">
+        ${!d&&a.timer&&a.dur?`<button class="act-timer" onclick="openActTimer('${a.id}')">▶ Timer</button>`:''}
+        ${a.kind==='weekly'&&!d?`<button onclick="_habPickTime('act:${a.id}','${ds}')" style="font-size:11px;background:none;border:none;padding:0 4px;color:${pins?'var(--acc)':'var(--tx4)'}">${icn('pin',13)}</button>`:''}
+        <div class="habit-tick${d?' on':''}" onclick="actTick('${a.id}','${ds}')">${d?'✓':''}</div>
+      </div>
+    </div>${picking?`<div class="act-pick">${(a.variants||[]).map((v,i)=>`<button class="act-v${left.includes(v)?'':' used'}" onclick="actPickV('${a.id}','${ds}',${i})">${_esc(v)}</button>`).join('')}</div>`:''}`;
+  }).join('');
+}
+function _esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+// ── Timer (was guitar-only) ──
+let _actTimerId=null;
+function openActTimer(id){
+  const a=_actById(id);if(!a)return;_actTimerId=id;
+  const dur=+a.dur||20;_gtrTimerMs=dur*60000;_gtrTimerEnd=Date.now()+_gtrTimerMs;
+  _showGtrTimerOverlay(dur);
+}
+function openGuitarTimer(){openActTimer('guitar');}
+
+// ── Manage activities ──
+let _actEdit=null;
+function openActivities(){_actEdit=null;_actMgrRender();el('act-modal').style.display='flex';}
+function closeActivities(){el('act-modal').style.display='none';_actEdit=null;}
+function openGuitarCfg(){openActivities();}
+function closeGuitarCfg(){closeActivities();}
+function _actMgrRender(){
+  const b=el('act-modal-body');if(!b)return;
+  if(_actEdit){b.innerHTML=_actFormHTML(_actEdit);return;}
+  const L=_actList();
+  b.innerHTML=`<div class="act-mh">Activities</div>
+    <div class="act-note">Things you do on a schedule, like guitar, pool or rugby. Set days and a time, or a number of times a week that you fit in when you like.</div>
+    ${L.map(a=>`<div class="act-li" onclick="actEditOpen('${a.id}')">${_actIcon(a,18)}<div style="flex:1;min-width:0"><div class="act-li-n">${_esc(a.name)}</div><div class="act-li-s">${_esc(_actDesc(a))}</div></div><span style="color:var(--tx4)">›</span></div>`).join('')||'<div class="act-note">None yet.</div>'}
+    <div style="display:flex;gap:8px;margin-top:.8rem"><button class="act-b2" onclick="closeActivities()">Close</button><button class="act-b1" onclick="actEditOpen(null)">+ Add activity</button></div>`;
+}
+function _actDesc(a){
+  const days=(a.days||[]).length?(a.days||[]).join(' '):'any day';
+  if(a.kind==='fixed')return`${days} · ${a.time||'no time'}${a.dur?' · '+a.dur+' min':''}`;
+  return`${a.times||1}× a week · ${days}${(a.variants||[]).length?' · '+a.variants.join(' / '):''}`;
+}
+function actEditOpen(id){
+  const a=id?_actById(id):null;
+  _actEdit=a?JSON.parse(JSON.stringify(a)):{id:null,name:'',icon:'spark',color:ACT_COLORS[1],kind:'weekly',times:1,days:[],time:'',dur:60,variants:[],timer:false};
+  _actMgrRender();
+}
+function _actFormHTML(a){
+  const lab=t=>`<div class="act-lab">${t}</div>`;
+  return`<div class="act-mh">${a.id?'Edit':'New'} activity</div>
+    ${lab('Name')}<input id="af-name" class="act-in" value="${_esc(a.name)}" placeholder="Pool, Rugby, Drawing…">
+    ${lab('Icon and colour')}<div class="act-row2">${ACT_ICONS.map(i=>`<button class="act-ic${a.icon===i?' on':''}" onclick="_actF('icon','${i}')">${icn(i,18)}</button>`).join('')}</div>
+    <div class="act-row2" style="margin-top:6px">${ACT_COLORS.map(c=>`<button class="act-col${a.color===c?' on':''}" style="background:${c}" onclick="_actF('color','${c}')"></button>`).join('')}</div>
+    ${lab('When')}<div class="act-seg"><button class="${a.kind==='fixed'?'on':''}" onclick="_actF('kind','fixed')">Set days and time</button><button class="${a.kind==='weekly'?'on':''}" onclick="_actF('kind','weekly')">Times a week</button></div>
+    ${a.kind==='weekly'?`${lab('How many times a week')}<input id="af-times" class="act-in" type="number" min="1" max="14" value="${a.times||1}" style="width:90px">`:''}
+    ${lab(a.kind==='fixed'?'Days':'Only on these days (leave empty for any day)')}<div class="act-row2">${_AWK.map(d=>`<button class="act-day${(a.days||[]).includes(d)?' on':''}" onclick="_actDay('${d}')">${d}</button>`).join('')}</div>
+    <div style="display:flex;gap:10px"><div style="flex:1">${lab(a.kind==='fixed'?'Time':'Usual time (optional)')}<input id="af-time" class="act-in" type="time" value="${a.time||''}"></div>
+    <div style="flex:1">${lab('Minutes')}<input id="af-dur" class="act-in" type="number" min="0" max="600" value="${a.dur||''}"></div></div>
+    ${lab('Kinds (optional, comma between)')}<input id="af-var" class="act-in" value="${_esc((a.variants||[]).join(', '))}" placeholder="With friend, Solo">
+    <label class="act-chk"><input type="checkbox" id="af-timer" ${a.timer?'checked':''}> Show a timer button</label>
+    <div style="display:flex;gap:8px;margin-top:.8rem">
+      ${a.id?`<button class="act-b2" style="color:var(--err,#b33)" onclick="actDelete('${a.id}')">Delete</button>`:''}
+      <button class="act-b2" onclick="_actEdit=null;_actMgrRender()">Cancel</button>
+      <button class="act-b1" onclick="actSave()">Save</button></div>`;
+}
+function _actGrab(){
+  const a=_actEdit;if(!a)return;
+  const v=id=>{const e=el(id);return e?e.value:null;};
+  if(v('af-name')!=null)a.name=v('af-name').trim();
+  if(v('af-times')!=null)a.times=Math.max(1,+v('af-times')||1);
+  if(v('af-time')!=null)a.time=v('af-time');
+  if(v('af-dur')!=null)a.dur=+v('af-dur')||0;
+  if(v('af-var')!=null)a.variants=v('af-var').split(',').map(x=>x.trim()).filter(Boolean);
+  const t=el('af-timer');if(t)a.timer=t.checked;
+}
+function _actF(k,val){_actGrab();_actEdit[k]=val;_actMgrRender();}
+function _actDay(d){_actGrab();const s=_actEdit.days||(_actEdit.days=[]);const i=s.indexOf(d);if(i>=0)s.splice(i,1);else s.push(d);s.sort((x,y)=>_AWK.indexOf(x)-_AWK.indexOf(y));_actMgrRender();}
+async function actSave(){
+  _actGrab();const a=_actEdit;
+  if(!a.name){showToast('Give it a name');return;}
+  if(a.kind==='fixed'&&!(a.days||[]).length){showToast('Pick at least one day');return;}
+  if(a.kind==='fixed'&&!a.time){showToast('Pick a time');return;}
+  const L=_actList().slice();
+  if(!a.id){a.id=Math.random().toString(36).slice(2,9);L.push(a);}
+  else{const i=L.findIndex(x=>x.id===a.id);if(i>=0)L[i]=a;else L.push(a);}
+  _actEdit=null;_actMgrRender();
+  await saveSetting('activities',L);
+  _actDirty=true;showToast('Saved ✓');renderDay();
+}
+async function actDelete(id){
+  const a=_actById(id);if(!a)return;
+  if(!confirm('Delete "'+a.name+'"? Past ticks are kept.'))return;
+  _actEdit=null;
+  await saveSetting('activities',_actList().filter(x=>x.id!==id));
+  _actMgrRender();renderDay();
+}
 
 // ── SERVICE WORKER (network-first; safe to keep — never serves stale pages) ──
 if('serviceWorker' in navigator){
