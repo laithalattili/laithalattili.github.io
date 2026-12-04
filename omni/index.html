@@ -6024,6 +6024,9 @@ function _habPrefetch(k){
 async function _loadHabitsNet(dateStr){
   const HD={gym:null,book:null,books:[],film:null,course:null,bookDone:false,bookLogId:null,filmDone:false,filmLogId:null,courseDone:false,courseLogId:null,readingBehind:0,readingOptionalOnly:false};
   if(!_OK)return HD;
+  // Life Manager's tables answer only a signed-in user: without a session, ask nothing and
+  // keep showing the copy on the device (_failed keeps the cached day).
+  if(!(await _qHasSession())){HD._failed=true;return HD;}
   const localDateStr=dateStr||_ld(new Date());
   HD._date=localDateStr;
   const todayStr=_ld(new Date()),isToday=localDateStr===todayStr;
