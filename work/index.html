@@ -34239,6 +34239,22 @@ function amGetCtx(){
     if(nm>=eff&&eff>=_ciEff){ci=i;_ciEff=eff;}
   }
   if(ci<0)return null;
+  // An EMPTY grid slot must not cut short an event that is still running: a
+  // 15:00 duty with a custom end of 15:30 stays current through the empty
+  // 15:15 slot (it used to vanish from live mode at 15:15).
+  {
+    const ch=getCustomForWeek(offset,ci,dayName)||getBaseCell(ci,dayName);
+    if(!ch||!String(ch.l||'').trim()){
+      for(let i=ci-1;i>=0;i--){
+        const c=getCustomForWeek(offset,i,dayName)||getBaseCell(i,dayName);
+        if(!c||!String(c.l||'').trim())continue;
+        const s=c.customStartTime?t2m(c.customStartTime):t2m(getSlotTime(i));
+        const e=c.customEndTime?t2m(c.customEndTime):t2m(slotEndTime(i));
+        if(s<=nm&&nm<e){ci=i;}
+        break; // only the nearest labelled event before the gap can still be running
+      }
+    }
+  }
   const cell=getCustomForWeek(offset,ci,dayName)||getBaseCell(ci,dayName);if(!cell)return null;
   // Back-to-back slots with the same label+type are ONE commitment (e.g. a double
   // lesson). Scan BOTH ways: forward for the true end, backward for the true start.
@@ -40132,7 +40148,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v274';
+const APP_BUILD='v275';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
