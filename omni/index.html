@@ -5061,7 +5061,13 @@ function closeLaundryCheck(){el('laundry-md').classList.remove('on');}
 // ── DASHBOARD OUTFIT ───────────────────────────────────────────────────────────
 async function renderDashOutfit(){
   const wrap=el('dc-outfit');if(!wrap)return;
-  if(!_wLoaded){wrap.innerHTML='<div style="font-size:12px;color:var(--tx4)">Loading…</div>';return;}
+  // Wardrobe data used to load only when the Wardrobe tab was opened, so this card said
+  // "Loading…" until then. It now loads here (once) and the card draws when it arrives.
+  if(!_wLoaded){
+    wrap.innerHTML='<div style="font-size:12px;color:var(--tx4)">Loading…</div>';
+    if(!renderDashOutfit._p)renderDashOutfit._p=loadWardrobe().finally(()=>{renderDashOutfit._p=null;if(_wLoaded&&_curTab==='dashboard')renderDashOutfit();});
+    return;
+  }
   if(!WCOMBOS.length){wrap.innerHTML=`<div style="font-size:12px;color:var(--tx4)">Set up Wardrobe to get outfit suggestions.</div><button onclick="switchTab('wardrobe')" style="font-size:11px;color:var(--acc);background:none;border:none;padding:0;font-weight:700;margin-top:3px">Go to Wardrobe →</button>`;return;}
   const ds=todayStr();const dayName=DS[new Date().getDay()];
   const todayLog=WLOG.find(l=>l.date===ds);
@@ -5490,8 +5496,13 @@ async function deleteRhythm(){if(!_editRhId||!confirm('Delete?'))return;await su
 async function renderDash(){
   const now=new Date();const nowM=now.getHours()*60+now.getMinutes();
   const dateStr=todayStr();const dayName=DS[now.getDay()];
-  // Load today's habits data first
-  await loadHabitsFor(dateStr);
+  // Packing starts loading now, alongside everything else
+  const _pkP=(!_pkLoaded&&typeof loadPacking==='function')?loadPacking().catch(()=>{}):null;
+  // Today's habits: drawn at once from the copy on this device when there is one, checked behind
+  if(_habUseCached(dateStr)){
+    const before=JSON.stringify(HAB_DATA);
+    loadHabitsFor(dateStr).then(()=>{if(JSON.stringify(HAB_DATA)!==before&&_curTab==='dashboard')renderDash();}).catch(()=>{});
+  }else await loadHabitsFor(dateStr);
 
   // ── NOW block ──────────────────────────────────────────────────────────────
   const _ds=(typeof _daySlots!=='undefined'&&_daySlots?.length)?_daySlots:WSLOTS.filter(s=>t2m(s.t)>=420);
@@ -5654,17 +5665,9 @@ async function renderDash(){
   // (numbers worked out by _finMonth below, the same way Finance does)
   const fc2=el('dc-finance-main');
   if(fc2&&_OK){
-    try{
-      const now2=new Date();
-      const monthStr=now2.getFullYear()+'-'+String(now2.getMonth()+1).padStart(2,'0');
-      const[{data:fin0},mine]=await Promise.all([
-        supaFrom('omni_finance_summary').select('*').eq('month',monthStr).maybeSingle(),
-        _finMonth(now2.getFullYear(),now2.getMonth()+1).catch(e=>{console.warn('Budget',e);return null;})
-      ]);
-      // This month's budget and spending come straight from Finance's records; the summary
-      // (written by whichever device synced last) is kept only for the holiday budget and dates
-      const fin=fin0?{...fin0}:(mine?{currency:'RMB',holiday_budget:0,holiday_spent:0}:null);
-      if(fin&&mine){fin.budget_total=mine.budget;fin.spent_total=mine.spent;fin.currency='RMB';fin._note=mine.note;}
+    const now2=new Date();
+    const monthStr=now2.getFullYear()+'-'+String(now2.getMonth()+1).padStart(2,'0');
+    const _finDraw=fin=>{try{
       // Cache holiday dates for auto holiday-mode + the holiday countdown card
       if(fin?.holiday_start&&fin?.holiday_end){
         const changed=HOL_DATES?.start!==fin.holiday_start||HOL_DATES?.end!==fin.holiday_end;
@@ -5731,13 +5734,28 @@ async function renderDash(){
       }else{
         fc2.innerHTML='<span style="color:var(--tx4);font-size:12px">No budget data yet</span>';
       }
-    }catch(e){fc2.innerHTML='<span style="color:var(--tx4);font-size:12px">–</span>';}
+    }catch(e){fc2.innerHTML='<span style="color:var(--tx4);font-size:12px">–</span>';}};
+    let saved=null;try{saved=JSON.parse(localStorage.getItem('omni_fin_cache')||'null');}catch(e){}
+    if(saved&&saved.month===monthStr&&saved.fin)_finDraw(saved.fin);
+    (async()=>{
+      const[{data:fin0},mine]=await Promise.all([
+        supaFrom('omni_finance_summary').select('*').eq('month',monthStr).maybeSingle(),
+        _finMonth(now2.getFullYear(),now2.getMonth()+1).catch(e=>{console.warn('Budget',e);return null;})
+      ]);
+      // This month's budget and spending come straight from Finance's records; the summary
+      // (written by whichever device synced last) is kept only for the holiday budget and dates
+      const fin=fin0?{...fin0}:(mine?{currency:'RMB',holiday_budget:0,holiday_spent:0}:null);
+      if(fin&&mine){fin.budget_total=mine.budget;fin.spent_total=mine.spent;fin.currency='RMB';fin._note=mine.note;}
+      if(!fin0&&!mine&&saved&&saved.month===monthStr)return;   // nothing came back: keep the saved copy
+      try{localStorage.setItem('omni_fin_cache',JSON.stringify({month:monthStr,fin}));}catch(e){}
+      _finDraw(fin);
+    })().catch(e=>{if(!(saved&&saved.month===monthStr))fc2.innerHTML='<span style="color:var(--tx4);font-size:12px">–</span>';});
   }
 
   // ── PACKING progress ───────────────────────────────────────────────────────
   const pkCard=el('dc-pack-card');const pkMain=el('dc-pack-main');
   if(pkCard&&pkMain){
-    if(!_pkLoaded)await loadPacking();
+    if(!_pkLoaded)await(_pkP||loadPacking());
     const actives=typeof _pkActiveLists==='function'?_pkActiveLists():[];
     if(actives.length){
       pkCard.style.display='';
@@ -5956,6 +5974,8 @@ let HAB_LOADED=false;
 // in the background (the screen updates if anything changed). After a tick the day is loaded
 // fresh before drawing, so a tick never flickers back. The days either side are fetched ahead.
 const _habCache=new Map();   // date → {at, data, p, dirty}
+// Today's copy from the last visit: drawn at once on opening, refreshed straight after
+try{const c=JSON.parse(localStorage.getItem('omni_hab_today')||'null');if(c&&c.k===_ld(new Date())&&c.data)_habCache.set(c.k,{at:0,data:c.data,p:null,dirty:false});}catch(e){}
 let _habMemo=null;           // kept for older callers
 function _habDirty(){_habCache.forEach(c=>{c.dirty=true;});}
 function _habFetch(k){
@@ -5964,6 +5984,7 @@ function _habFetch(k){
   const p=_loadHabitsNet(k).then(d=>{
     if(d._failed){const cc=_habCache.get(k);if(cc)cc.p=null;return cc&&cc.data||d;}
     _habCache.set(k,{at:Date.now(),data:d,p:null,dirty:false});
+    if(k===_ld(new Date()))try{localStorage.setItem('omni_hab_today',JSON.stringify({k,data:d}));}catch(e){}
     if(_habCache.size>14){const old=[..._habCache.keys()].sort().filter(x=>x!==k&&x!==_ld(new Date()));while(_habCache.size>14&&old.length)_habCache.delete(old.shift());}
     return d;
   });
