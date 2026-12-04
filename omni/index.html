@@ -5586,34 +5586,39 @@ async function renderDash(){
       </div>`).join('');
   }
 
-  // ── READING card — load async ──────────────────────────────────────────────
+  // ── READING card: logged pages read (orange) and revised (green) on one bar ──
   const rc=el('dc-reading-main');
   if(rc){
-    const feed=HAB_DATA.book;
-    if(feed){
-      const m=typeof feed.meta==='string'?JSON.parse(feed.meta||'{}'):feed.meta||{};
-      const title=feed.title||'Book';
-      const from=+(m.fromPage||m.from_page||0);
-      const to=+(m.toPage||m.to_page||0);
-      const total=+(m.totalPages||m.total_pages||0);
-      const cur=+(m.currentPage||m.current_page||from||0);
-      const reviewAt=+(m.reviewStart||m.review_start||0);
-      const done=_habDone('book',dateStr);
-      const pct=total>0?Math.min(100,Math.round(cur/total*100)):0;
-      const rPct=total>0&&reviewAt>0?Math.round(reviewAt/total*100):0;
-      const barHtml=total>0?`<div style="margin:.45rem 0 .3rem">
-        <div style="height:8px;background:var(--bd);border-radius:4px;overflow:hidden;position:relative">
-          <div style="height:100%;width:${pct}%;background:var(--acc);border-radius:3px"></div>
-          ${rPct>0&&rPct<100?`<div style="position:absolute;top:0;left:${rPct}%;width:1.5px;height:100%;background:rgba(255,255,255,.7)"></div>`:''}
-        </div>
-        <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--tx4);margin-top:3px">
-          <span>p.${cur} / ${total}</span><span>${pct}%${rPct>0?' · review at p.'+reviewAt:''}</span>
-        </div>
-      </div>`:''; 
-      rc.innerHTML=`<div style="font-size:13px;font-weight:600;color:var(--tx);margin-bottom:2px">${title}</div>
-        ${from&&to?`<div style="font-family:var(--mono);font-size:11px;color:var(--tx4)">Today: pp.${from}–${to}</div>`:''}
-        ${barHtml}
-        <div style="font-size:11px;font-weight:700;color:${done?'var(--ok)':'var(--acc)'}">${done?'✓ Done today':'Not logged yet'}</div>`;
+    const list=(HAB_DATA.books||[]).length?HAB_DATA.books:(HAB_DATA.book?[HAB_DATA.book]:[]);
+    if(list.length){
+      rc.innerHTML=list.map(feed=>{
+        const m=typeof feed.meta==='string'?JSON.parse(feed.meta||'{}'):feed.meta||{};
+        const title=feed.title||'Book';
+        const from=+(m.fromPage||m.from_page||0),to=+(m.toPage||m.to_page||0);
+        const total=+(m.totalPages||m.total_pages||0);
+        const isRev=_bkIsRev(feed);
+        // furthest logged page from reading_log (falls back to the plan's page for older rows)
+        const furthest=feed._furthest!=null?+feed._furthest:+(m.currentPage||m.current_page||0);
+        const readTo=isRev?total:Math.min(total||furthest,furthest);
+        const revTo=isRev?Math.min(total||furthest,furthest):0;
+        const done=feed._done!=null?!!feed._done:_habDone('book',dateStr);
+        const P=n=>total>0?Math.max(0,Math.min(100,n/total*100)):0;
+        const bar=total>0?`<div style="margin:.45rem 0 .3rem">
+          <div style="height:9px;background:var(--bd);border-radius:5px;overflow:hidden;position:relative">
+            <div style="position:absolute;left:0;top:0;height:100%;width:${P(readTo)}%;background:var(--acc);opacity:${isRev?.45:1}"></div>
+            ${revTo>0?`<div style="position:absolute;left:0;top:0;height:100%;width:${P(revTo)}%;background:var(--ok,#3a8)"></div>`:''}
+            ${from&&to&&!done?`<div style="position:absolute;top:0;height:100%;left:${P(from-1)}%;width:${Math.max(1.5,P(to)-P(from-1))}%;border:1.5px dashed var(--tx2);box-sizing:border-box;border-radius:3px"></div>`:''}
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--tx4);margin-top:4px">
+            <span><span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--acc);opacity:${isRev?.45:1};margin-right:4px"></span>Read ${readTo}/${total}</span>
+            ${isRev?`<span><span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--ok,#3a8);margin-right:4px"></span>Revised ${revTo}/${total}</span>`:''}
+            ${from&&to&&!done?`<span>┆ today ${from}–${to}</span>`:''}
+          </div></div>`:'';
+        return`<div style="margin-bottom:.5rem">
+          <div style="font-size:13px;font-weight:600;color:var(--tx);margin-bottom:2px">${title}${isRev?' <span style="font-size:11px;color:var(--ok,#3a8);font-weight:700">· revision</span>':''}${feed._optional?' <span style="font-size:11px;color:var(--tx4)">· optional</span>':''}</div>
+          ${bar}
+          <div style="font-size:11px;font-weight:700;color:${done?'var(--ok)':'var(--acc)'}">${done?'✓ Done today':(from&&to?'Today: pp.'+from+'–'+to:'Not logged yet')}</div></div>`;
+      }).join('');
     }else{
       rc.innerHTML='<span style="color:var(--tx4);font-size:12px">No reading scheduled today</span>';
     }
@@ -5636,12 +5641,20 @@ async function renderDash(){
   }
 
   // ── FINANCE budget bar ────────────────────────────────────────────────────
+  // (numbers worked out by _finMonth below, the same way Finance does)
   const fc2=el('dc-finance-main');
   if(fc2&&_OK){
     try{
       const now2=new Date();
       const monthStr=now2.getFullYear()+'-'+String(now2.getMonth()+1).padStart(2,'0');
-      const{data:fin}=await supaFrom('omni_finance_summary').select('*').eq('month',monthStr).maybeSingle();
+      const[{data:fin0},mine]=await Promise.all([
+        supaFrom('omni_finance_summary').select('*').eq('month',monthStr).maybeSingle(),
+        _finMonth(now2.getFullYear(),now2.getMonth()+1).catch(e=>{console.warn('Budget',e);return null;})
+      ]);
+      // This month's budget and spending come straight from Finance's records; the summary
+      // (written by whichever device synced last) is kept only for the holiday budget and dates
+      const fin=fin0?{...fin0}:(mine?{currency:'RMB',holiday_budget:0,holiday_spent:0}:null);
+      if(fin&&mine){fin.budget_total=mine.budget;fin.spent_total=mine.spent;fin.currency='RMB';fin._note=mine.note;}
       // Cache holiday dates for auto holiday-mode + the holiday countdown card
       if(fin?.holiday_start&&fin?.holiday_end){
         const changed=HOL_DATES?.start!==fin.holiday_start||HOL_DATES?.end!==fin.holiday_end;
@@ -5680,7 +5693,7 @@ async function renderDash(){
             <div style="height:11px;background:var(--bd);border-radius:6px;overflow:hidden">
               <div style="height:100%;width:${p}%;background:${bcol};border-radius:6px;transition:width .5s"></div>
             </div>
-            <div style="font-family:var(--mono);font-size:11px;color:var(--tx3);margin-top:4px">${p}% of ${curr} ${total?.toLocaleString()}</div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--tx3);margin-top:4px">${p}% of ${curr} ${total?.toLocaleString()}${label==='This month'&&fin._note?' · '+fin._note:''}</div>
           </div>`;
         const smallBar=(label,curr,spent,total,p,surp,ov,bcol)=>`
           <div style="padding-top:.45rem;${hasHoliday?'border-top:1px solid var(--bd)':''}">
@@ -5692,7 +5705,7 @@ async function renderDash(){
             <div style="height:7px;background:var(--bd);border-radius:4px;overflow:hidden">
               <div style="height:100%;width:${p}%;background:${bcol};border-radius:4px"></div>
             </div>
-            <div style="font-family:var(--mono);font-size:11px;color:var(--tx4);margin-top:3px">${p}% of ${curr} ${total?.toLocaleString()}</div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--tx4);margin-top:3px">${p}% of ${curr} ${total?.toLocaleString()}${label==='This month'&&fin._note?' · '+fin._note:''}</div>
           </div>`;
         const monthlyZero=!(fin.budget_total>0);
         if(holidayActive||monthlyZero){
@@ -6120,6 +6133,39 @@ async function _bookPointer(bk){
   if(r&&r.error)throw r.error;
 }
 
+
+// This month's budget and spending, worked out from Finance's own records the way Finance does:
+// budget = the budget categories (in RMB), less the days of the month on holiday;
+// spent = expenses this month in those categories (holiday spending is counted separately).
+async function _finMonth(yr,mo){
+  if(!_OK)return null;
+  const[sR,rR]=await Promise.all([
+    supaFrom('finance_records').select('data').eq('kind','sing').eq('rid','S').maybeSingle(),
+    supaFrom('finance_records').select('kind,data').in('kind',['exp','hol']).eq('deleted',false)
+  ]);
+  if(sR.error||rR.error||!sR.data)return null;
+  const S2=typeof sR.data.data==='string'?JSON.parse(sR.data.data):sR.data.data;
+  const budgets=S2&&S2.budgets||{};
+  const j2r=+S2.jod2rmb||9.73,g2j=+S2.gbp2jod||1.78;
+  const toJOD=(n,c)=>c==='JOD'?n:c==='RMB'?n/j2r:c==='GBP'?n*g2j:(()=>{const cc=(S2.customCurrencies||[]).find(x=>x.code===c);return n*(cc?+cc.rateToJOD:1);})();
+  const toRMB=(n,c)=>toJOD(+n||0,c||'RMB')*j2r;
+  const cats=Object.keys(budgets).filter(c=>c!=='__surplus__'&&c.indexOf('__hol-')!==0);
+  const bAmt=c=>{const b=budgets[c];return typeof b==='number'?b:(b&&+b.amount)||0;};
+  const bCur=c=>{const b=budgets[c];return typeof b==='number'?'RMB':(b&&b.currency)||'RMB';};
+  const full=cats.reduce((a,c)=>a+toRMB(bAmt(c),bCur(c)),0);
+  // days of this month inside a holiday
+  const dim=new Date(yr,mo,0).getDate(),cov={};
+  const rows=(rR.data||[]).map(r=>({kind:r.kind,d:typeof r.data==='string'?JSON.parse(r.data):r.data}));
+  rows.filter(r=>r.kind==='hol'&&r.d&&!r.d.archived&&r.d.start&&r.d.end).forEach(r=>{
+    for(let day=1;day<=dim;day++){const ds=yr+'-'+String(mo).padStart(2,'0')+'-'+String(day).padStart(2,'0');if(ds>=r.d.start&&ds<=r.d.end)cov[day]=1;}
+  });
+  const hd=Object.keys(cov).length,frac=(dim-hd)/dim;
+  const ms=yr+'-'+String(mo).padStart(2,'0');
+  const spent=rows.filter(r=>r.kind==='exp'&&r.d&&String(r.d.date||'').slice(0,7)===ms&&cats.includes(r.d.category))
+    .reduce((a,r)=>a+toRMB(r.d.amount,r.d.currency),0);
+  const r2=n=>Math.round(n*100)/100;
+  return{budget:r2(full*frac),spent:r2(spent),note:hd?`${hd} holiday day${hd>1?'s':''} taken off ${Math.round(full).toLocaleString()}`:''};
+}
 // ── Habit log helpers ─────────────────────────────────────────────────────────
 function _habKey(type,dateStr){return'omni_hab_'+type+'_'+dateStr;}
 
