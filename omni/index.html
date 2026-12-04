@@ -559,6 +559,9 @@ input,textarea,select{font-family:var(--font);font-size:14px;color:var(--tx)}
 .gl-hint{padding:.2rem .8rem .35rem;font-size:11px;color:#666;background:#0d0d0d}
 .gl-reps{font-size:11px;padding:4px 4px;border:1px solid #2a2a2a;border-radius:12px;background:#151515;color:#ccc}
 .gl-opts{flex-wrap:wrap;row-gap:6px}
+.gl-save-st{margin-right:8px;font-size:11px;color:#555}
+.gl-save-st.saved{color:#5a9a6e}
+.gl-save-st.error{color:#c0763a}
 .gl-conv-btn{padding:3px 10px;border:1px solid #2a2a2a;border-radius:12px;background:#151515;color:#aaa;font-size:11px;font-weight:600}
 .gl-conv-btn.on{background:#2a2a2a;color:#fff}
 .gl-conv{display:flex;align-items:center;gap:12px;padding:.5rem .8rem;background:#101010;border-bottom:.5px solid #1a1a1a}
@@ -7941,31 +7944,35 @@ function openGymLivePicker(type){
 function openGymLive(type){
   _gymLiveSessType=type;const exs=_exForType(type);
   _gymLiveExs=exs.map(ex=>_gxNewEx(ex));
-  _gymLiveRestType=null;_gymLiveRestEndMs=0;_gymLiveRestBeepDone=false;_gymLiveStartMs=Date.now();_gymLiveExpandedEx=-1;
+  _gymLiveRestType=null;_gymLiveRestEndMs=0;_gymLiveRestBeepDone=false;_gymLiveStartMs=0;_gymLiveExpandedEx=-1;_glSessId=null;
+  _glResume(type);
   _gymLiveOpen=true;el('live-overlay').classList.add('on');el('btn-live-main')?.classList.add('active');
   _showLiveAudioBar(true);
   if(_pkLoaded){try{_renderLivePackCard();}catch(e){}}
   _gymLiveRender();if(_gymLiveInterval)clearInterval(_gymLiveInterval);_gymLiveInterval=setInterval(_gymLiveTick,500);
 }
 function closeGymLive(){
+  if(_glSyncT){clearTimeout(_glSyncT);_glSyncT=null;_glSync();}
   _gymLiveOpen=false;el('live-overlay').classList.remove('on');el('btn-live-main')?.classList.remove('active');_showLiveAudioBar(false);
   if(_gymLiveInterval){clearInterval(_gymLiveInterval);_gymLiveInterval=null;}
 }
 function glToggleEx(ei){_gymLiveExpandedEx=(_gymLiveExpandedEx===ei)?-1:ei;_gymLiveRender();}
+// Minutes since the first set was ticked (the countdown waits for it)
+function _glElapsed(){return _gymLiveStartMs?(Date.now()-_gymLiveStartMs)/60000:0;}
 function _gymLiveRender(){
-  const elapsed=(Date.now()-_gymLiveStartMs)/60000;const rem=_gymLiveDurMins-elapsed;
+  const elapsed=_glElapsed();const rem=_gymLiveDurMins-elapsed;
   const{str,ot}=_fmtCd(rem);
   const cdEl=el('live-cd-val');if(cdEl){cdEl.textContent=str;cdEl.className='live-cd-val'+(ot?' ot':'');}
-  const lbl=el('live-cd-lbl');if(lbl)lbl.textContent=ot?'Overtime':'Remaining';
+  const lbl=el('live-cd-lbl');if(lbl)lbl.textContent=!_gymLiveStartMs?'Starts with your first set':ot?'Overtime':'Remaining';
   el('live-title').textContent=_gymLiveSessType+' Session';
   el('live-subtitle').textContent='Fixed · '+_gymLiveDurMins+' min';
   el('live-prog-st').textContent='';el('live-prog-et').textContent='';
   const pct=Math.min(100,Math.max(0,(elapsed/_gymLiveDurMins)*100));
   const pf=el('live-prog-fill');if(pf){pf.style.width=pct+'%';pf.className='live-prog-fill '+(pct<50?'ahead':pct<90?'':'behind');}
   const now=new Date();const nt=el('live-now-t');if(nt)nt.textContent=_p(now.getHours())+':'+_p(now.getMinutes())+':'+_p(now.getSeconds());
-  const endT=new Date(_gymLiveStartMs+_gymLiveDurMins*60000);const ne=el('live-now-end');if(ne)ne.textContent='→ '+_p(endT.getHours())+':'+_p(endT.getMinutes());
+  const endT=new Date((_gymLiveStartMs||Date.now())+_gymLiveDurMins*60000);const ne=el('live-now-end');if(ne)ne.textContent=(_gymLiveStartMs?'→ ':'→ ~')+_p(endT.getHours())+':'+_p(endT.getMinutes());
   const firstIncompleteIdx=_gymLiveExs.findIndex(ex=>ex.sets.some(s=>!s.done));
-  let body=`<div class="gl-sess-info"><span class="gl-sess-type">${_gymLiveSessType}</span><button class="gl-conv-btn${_glConvOpen?' on':''}" onclick="glConvToggle()">kg ⇄ lb</button><span class="gl-sess-prog">${_gymLiveExs.filter(ex=>ex.sets.every(s=>s.done)).length}/${_gymLiveExs.length} exercises</span></div>`+_glConvHTML();
+  let body=`<div class="gl-sess-info"><span class="gl-sess-type">${_gymLiveSessType}</span><button class="gl-conv-btn${_glConvOpen?' on':''}" onclick="glConvToggle()">kg ⇄ lb</button><span class="gl-sess-prog"><span id="gl-save-st" class="gl-save-st">${_glStatusTxt()}</span>${_gymLiveExs.filter(ex=>ex.sets.every(s=>s.done)).length}/${_gymLiveExs.length}</span></div>`+_glConvHTML();
   _gymLiveExs.forEach((ex,ei)=>{
     const allDone=ex.sets.every(s=>s.done);
     const isActive=ei===firstIncompleteIdx;
@@ -7980,25 +7987,27 @@ function _gymLiveRender(){
     body+=`</div>`;
   });
   if(firstIncompleteIdx===-1){body+=`<div style="margin:.5rem .8rem;background:#0d0d0d;border:1px solid #1a1a1a;border-radius:10px;padding:1.25rem;text-align:center"><div style="font-size:28px;margin-bottom:8px">💪</div><div style="font-size:15px;font-weight:700;color:#e0e0e0;margin-bottom:4px">Session complete!</div><div style="font-size:12px;color:#555;margin-bottom:1rem">${_gymLiveExs.length} exercises · ${Math.round(elapsed)} min</div><button onclick="glSaveAndClose()" style="padding:10px 24px;background:var(--acc);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;font-family:var(--font)">Save & Exit</button></div>`;}
-  else{body+=`<div style="margin:.5rem .8rem"><div style="display:flex;gap:8px"><button onclick="glSaveAndClose()" style="flex:1;padding:9px;background:#1a1a1a;color:#666;border:1px solid #2a2a2a;border-radius:8px;font-size:12px;font-family:var(--font)">Save & Exit</button><button onclick="closeGymLive()" style="flex:1;padding:9px;background:transparent;color:#444;border:1px solid #1a1a1a;border-radius:8px;font-size:12px;font-family:var(--font)">Exit without saving</button></div></div>`;}
+  else{body+=`<div style="margin:.5rem .8rem"><div style="display:flex;gap:8px"><button onclick="glSaveAndClose()" style="flex:1;padding:9px;background:#1a1a1a;color:#aaa;border:1px solid #2a2a2a;border-radius:8px;font-size:12px;font-family:var(--font)">Finish session</button><button onclick="closeGymLive()" style="flex:1;padding:9px;background:transparent;color:#666;border:1px solid #1a1a1a;border-radius:8px;font-size:12px;font-family:var(--font)">Close · progress kept</button></div></div>`;}
   el('live-body').innerHTML=body;
   if(_glConvOpen)glConvCalc(_glConvV);
 }
 function _gymLiveTick(){
   if(!_gymLiveOpen)return;
-  const elapsed=(Date.now()-_gymLiveStartMs)/60000;const rem=_gymLiveDurMins-elapsed;
+  const elapsed=_glElapsed();const rem=_gymLiveDurMins-elapsed;
   const{str,ot}=_fmtCd(rem);
   const cdEl=el('live-cd-val');if(cdEl){cdEl.textContent=str;cdEl.className='live-cd-val'+(ot?' ot':'');}
-  const lbl=el('live-cd-lbl');if(lbl)lbl.textContent=ot?'Overtime':'Remaining';
+  const lbl=el('live-cd-lbl');if(lbl)lbl.textContent=!_gymLiveStartMs?'Starts with your first set':ot?'Overtime':'Remaining';
   const now=new Date();const nt=el('live-now-t');if(nt)nt.textContent=_p(now.getHours())+':'+_p(now.getMinutes())+':'+_p(now.getSeconds());
   const pct=Math.min(100,Math.max(0,(elapsed/_gymLiveDurMins)*100));const pf=el('live-prog-fill');if(pf)pf.style.width=pct+'%';
   if(_gymLiveRestType){const restLeft=Math.max(0,(_gymLiveRestEndMs-Date.now())/1000);const total=_gymLiveRestType==='set'?_gymSetRestMs()/1000:_gymExRestMs()/1000;const pct2=Math.max(0,Math.min(100,(1-restLeft/total)*100));const done2=restLeft<=0;if(done2&&!_gymLiveRestBeepDone){_gymLiveRestBeepDone=true;beepRest();}const rvEl=el('gl-rest-val');if(rvEl){const m2=Math.floor(restLeft/60),s2=Math.round(restLeft%60);rvEl.textContent=done2?'Go!':`${m2>0?m2+'m ':''}${String(s2).padStart(2,'0')}s`;rvEl.className='gl-rest-val '+(done2?'done-rest':_gymLiveRestType==='set'?'set-rest':'ex-rest');}const rfEl=el('gl-rest-fill');if(rfEl)rfEl.style.width=pct2+'%';}
 }
 function glTickSet(ei,si){
   const ex=_gymLiveExs[ei];const set=ex.sets[si];set.done=!set.done;beepSetDone();
+  if(set.done&&!_gymLiveStartMs)_gymLiveStartMs=Date.now();
   // Ticking a set you didn't type a weight for takes the suggested one
   if(set.done&&(set.weight===''||set.weight==null)){const g=_gxGhost(ex,si);if(g!=null)set.weight=_wTxt(g);}
   if(set.done){const allDone=ex.sets.every(s=>s.done);const isLast=_gymLiveExs.slice(ei+1).every(e=>e.sets.every(s=>s.done));if(allDone&&!isLast){_gymLiveRestType='ex';_gymLiveRestEndMs=Date.now()+_gymExRestMs();_gymLiveRestBeepDone=false;}else if(!allDone){_gymLiveRestType='set';_gymLiveRestEndMs=Date.now()+_gymSetRestMs();_gymLiveRestBeepDone=false;}else{_gymLiveRestType=null;}}else{_gymLiveRestType=null;}
+  _glChanged();
   _gymLiveRender();
 }
 function glSkipRest(){_gymLiveRestType=null;_gymLiveRestBeepDone=true;_gymLiveRender();}
@@ -8077,10 +8086,81 @@ async function unlogGymQuick(){
 
 async function glSaveAndClose(){
   const type=_gymLiveSessType;
-  const{data:sess,error}=await supaFrom('omni_gym_sessions').insert({date:todayStr(),session_type:type,programme_id:GPROG?.id||null,notes:''}).select().single();
-  if(!error&&sess){GSESS.unshift(sess);const rows=[];_gymLiveExs.forEach(ex=>ex.sets.forEach(s=>rows.push({session_id:sess.id,exercise_id:ex.id,set_number:s.num,reps:s.reps,weight:s.weight!==''&&s.weight!=null?+s.weight:null,unit:s.unit,completed:s.done})));const{data:sets}=await _gymInsertSets(rows);if(sets)GSETS.push(...sets);}
-  closeGymLive();showToast(type+' saved ✓');if(_curTab==='gym')renderGymToday();
+  if(_glSyncT){clearTimeout(_glSyncT);_glSyncT=null;}
+  await _glSync();
+  if(_glState==='error'){showToast('Not saved yet: kept on this phone, will try again',4000);closeGymLive();return;}
+  try{localStorage.removeItem('omni_gl_draft');}catch(e){}
+  const had=!!_glSessId;_glSessId=null;
+  closeGymLive();showToast(had?type+' saved ✓':'Nothing logged');if(_curTab==='gym')renderGymToday();
+  if(typeof _habDirty==='function')_habDirty();renderDay();
 }
+// ── Gym live: saved as you go ──
+// Every tick, weight, reps or unit change is kept on the phone at once (so closing live mode,
+// or the app, loses nothing) and saved to the database a moment later. The session is created
+// with the first ticked set, or today's session of the same type is used if there is one.
+let _glSessId=null,_glSyncT=null,_glChain=Promise.resolve(),_glState='';
+function _glStatusTxt(){return _glState==='saving'?'Saving…':_glState==='saved'?'Saved ✓':_glState==='error'?'Not saved · retrying':'';}
+function _glStatus(st){_glState=st;const e=el('gl-save-st');if(e){e.textContent=_glStatusTxt();e.className='gl-save-st '+st;}}
+function _glSaveDraft(){
+  try{localStorage.setItem('omni_gl_draft',JSON.stringify({date:todayStr(),type:_gymLiveSessType,start:_gymLiveStartMs,sess:_glSessId,
+    exs:_gymLiveExs.map(ex=>({id:ex.id,unit:ex.unit,sets:ex.sets}))}));}catch(e){}
+}
+function _glChanged(){_glSaveDraft();clearTimeout(_glSyncT);_glSyncT=setTimeout(()=>{_glSyncT=null;_glSync();},1200);}
+function _glSync(){_glChain=_glChain.then(()=>_glSyncNow()).catch(()=>{});return _glChain;}
+async function _glSyncNow(retry){
+  const anyDone=_gymLiveExs.some(ex=>ex.sets.some(s=>s.done));
+  if(!anyDone&&!_glSessId)return;
+  _glStatus('saving');
+  try{
+    if(!_glSessId){
+      const have=GSESS.find(x=>x.date===todayStr()&&x.session_type===_gymLiveSessType&&!String(x.id).startsWith('tmp_'));
+      if(have)_glSessId=have.id;
+      else{
+        const{data,error}=await supaFrom('omni_gym_sessions').insert({date:todayStr(),session_type:_gymLiveSessType,programme_id:GPROG?.id||null,notes:''}).select().single();
+        if(error||!data)throw error||new Error('no session');
+        GSESS.unshift(data);_glSessId=data.id;
+        if(typeof _habDirty==='function')_habDirty();
+      }
+      _glSaveDraft();
+    }
+    const sid=_glSessId,rows=[];
+    _gymLiveExs.forEach(ex=>ex.sets.forEach(x=>rows.push({session_id:sid,exercise_id:ex.id,set_number:x.num,reps:x.reps,weight:x.weight!==''&&x.weight!=null?+x.weight:null,unit:x.unit,completed:x.done})));
+    const del=await supaFrom('omni_gym_sets').delete().eq('session_id',sid);
+    if(del&&del.error)throw del.error;
+    const{data:sets,error}=await _gymInsertSets(rows);
+    if(error){
+      // The session was removed meanwhile (e.g. the gym tick was unticked): make a new one
+      if(!retry&&/foreign|violates|23503/i.test((error.message||'')+(error.code||''))){_glSessId=null;return _glSyncNow(true);}
+      throw error;
+    }
+    GSETS=GSETS.filter(x=>x.session_id!==sid).concat(sets||[]);
+    _glStatus('saved');
+  }catch(e){
+    _glStatus('error');
+    clearTimeout(_glSyncT);_glSyncT=setTimeout(()=>{_glSyncT=null;_glSync();},15000);
+  }
+}
+// Opening live mode again today picks up where you left off: from this phone's copy, or from
+// the sets already saved for today's session (another device)
+function _glResume(type){
+  let d=null;try{d=JSON.parse(localStorage.getItem('omni_gl_draft')||'null');}catch(e){}
+  if(d&&d.date!==todayStr()){try{localStorage.removeItem('omni_gl_draft');}catch(e){}d=null;}
+  if(d&&d.type===type&&Array.isArray(d.exs)){
+    _gymLiveExs.forEach(ex=>{const o=d.exs.find(x=>x.id===ex.id);if(o&&Array.isArray(o.sets)&&o.sets.length){ex.sets=o.sets;ex.unit=o.unit||ex.unit;}});
+    _gymLiveStartMs=d.start||0;_glSessId=d.sess||null;_glState=_glSessId?'saved':'';
+    if(_gymLiveExs.some(ex=>ex.sets.some(x=>x.done)))setTimeout(()=>showToast('Picked up where you left off'),50);
+    return;
+  }
+  const have=GSESS.find(x=>x.date===todayStr()&&x.session_type===type&&!String(x.id).startsWith('tmp_'));
+  if(!have)return;
+  const saved=GSETS.filter(x=>x.session_id===have.id);
+  if(!saved.length)return;
+  _glSessId=have.id;_glState='saved';
+  _gymLiveExs.forEach(ex=>ex.sets.forEach(x=>{const r=saved.find(y=>y.exercise_id===ex.id&&y.set_number===x.num);
+    if(r){x.done=!!r.completed;x.weight=r.weight!=null?_wTxt(r.weight):'';x.reps=r.reps!=null?+r.reps:x.reps;x.unit=r.unit||x.unit;}}));
+  if(saved.some(x=>x.completed))_gymLiveStartMs=have.created_at?Date.parse(have.created_at):Date.now();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&_glSyncT){clearTimeout(_glSyncT);_glSyncT=null;_glSync();}});
 
 
 // ── Weights: each set keeps its own unit (machines differ), with suggested "ghost" weights ──
@@ -8139,12 +8219,12 @@ async function _gymInsertSets(rows){
   return r;
 }
 // ── Live mode controls ──
-function glSetW(ei,si,v){const s=_gymLiveExs[ei].sets[si];s.weight=v===''?'':_wTxt(v);_gymLiveRender();}
-function glSetR(ei,si,v){const s=_gymLiveExs[ei].sets[si];s.reps=Math.max(0,parseInt(v)||0);}
+function glSetW(ei,si,v){const s=_gymLiveExs[ei].sets[si];s.weight=v===''?'':_wTxt(v);_glChanged();_gymLiveRender();}
+function glSetR(ei,si,v){const s=_gymLiveExs[ei].sets[si];s.reps=Math.max(0,parseInt(v)||0);_glChanged();}
 function glUnit(ei,si){
   const ex=_gymLiveExs[ei],nu=ex.sets[si].unit==='kg'?'lb':'kg';
   ex.sets.forEach((s,k)=>{if(k===si||(k>si&&!s.done))s.unit=nu;});
-  ex.unit=nu;
+  ex.unit=nu;_glChanged();
   const g=GEX.find(x=>x.id===ex.id);if(g&&g.unit!==nu){g.unit=nu;supaFrom('omni_gym_exercises').update({unit:nu}).eq('id',ex.id).then(()=>{},()=>{});}
   _gymLiveRender();
 }
@@ -8163,7 +8243,7 @@ async function glReps(ei,v){
   await _gxSetPref(ex.id,ch);
   if(!ex.sets.some(s=>s.done)){const g=GEX.find(x=>x.id===ex.id);const nx=_gxNewEx(g||{id:ex.id,name:ex.name,session_type:ex.type});nx.sets.forEach(s=>s.unit=ex.unit);nx.unit=ex.unit;_gymLiveExs[ei]=nx;}
   else{const nx=_gxNewEx({id:ex.id,name:ex.name,session_type:ex.type});ex.ready=nx.ready;ex.sets.forEach((s,i)=>{if(nx.sets[i])s.target=nx.sets[i].target;});}
-  _gymLiveRender();
+  _glChanged();_gymLiveRender();
 }
 function glMode(ei,mode){const ex=_gymLiveExs[ei];_gxSetPref(ex.id,{mode,modeSet:true});_gymLiveRender();}
 function glStep(ei,v){const ex=_gymLiveExs[ei];const n=+v;if(!(n>0))return;_gxSetPref(ex.id,{step:n,stepU:ex.unit});_gymLiveRender();}
