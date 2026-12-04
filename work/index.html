@@ -309,6 +309,26 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 #td-sheet .td-who{color:#212529}
 #td-sheet .td-who.off{color:#adb5bd}
 .td-in{font-size:13px;padding:7px 9px;border:1.5px solid var(--border);border-radius:8px;background:#fff;min-width:0}
+#nl-sheet{position:fixed;inset:0;z-index:10050;background:#f8f9fa;display:flex;flex-direction:column}
+#nl-sheet .mp-top{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#00205B;color:#fff}
+#nl-sheet .mp-top b{flex:1;font-size:15px;line-height:1.2}
+#nl-sheet .mp-top small{display:block;font-size:11px;font-weight:500;opacity:.8}
+#nl-sheet .mp-x{background:rgba(255,255,255,.18);border:none;color:#fff;font-size:13px;font-weight:700;border-radius:8px;padding:7px 12px;cursor:pointer}
+.nl-scroll{flex:1;overflow:auto;padding:0 0 12px}
+.nl-chip{font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid #ced4da;background:#fff;color:#495057;cursor:pointer;white-space:nowrap}
+.nl-chip.on{background:#00205B;border-color:#00205B;color:#fff}
+.nl-grp{display:flex;align-items:center;gap:8px;padding:9px 14px;background:#e9ecef;font-size:12px;font-weight:800;color:#343a40;position:sticky;top:0;z-index:1;cursor:pointer}
+.nl-grp span{margin-left:auto;font-weight:700;color:#00205B}
+.nl-name{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #f1f3f5;background:#fff;font-size:15px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nl-name .nl-dot{width:20px;height:20px;border-radius:50%;border:2px solid #ced4da;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff}
+.nl-name.on{background:#e7f5ff}
+.nl-name.on .nl-dot{background:#1971c2;border-color:#1971c2}
+.nl-name small{margin-left:auto;font-size:11px;color:#adb5bd}
+.nl-strip{padding:8px 14px;background:#fff;border-bottom:1px solid #dee2e6;font-size:12px;color:#495057}
+.nl-bar{background:#fff;border-top:1px solid #dee2e6;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+.nl-btn{flex:1;padding:11px 6px;border-radius:9px;border:1px solid #dee2e6;background:#fff;font-size:13px;font-weight:800;cursor:pointer}
+.nl-btn.p{background:#00205B;border-color:#00205B;color:#fff}
+.td-chip.on.chk{background:#16a34a;border-color:#16a34a;color:#fff}
 #mp-sheet{position:fixed;inset:0;z-index:10050;background:#f8f9fa;display:flex;flex-direction:column}
 #mp-sheet .mp-top,#tn-sheet .mp-top{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#15803d;color:#fff}
 #mp-sheet .mp-top b,#tn-sheet .mp-top b{flex:1;font-size:15px;line-height:1.2}
@@ -1338,6 +1358,7 @@ setTimeout(function(){var s=document.getElementById('boot-splash');if(!s)return;
       <!-- Tutees + Daily retired: the roster lives in the 👥 House sheet (live mode),
            which also shows all three registration sessions as dots per student -->
       <button class="hwk-stab active" id="hwk-stab-register" onclick="setHwkFilter('register',this)"><svg class="ico"><use href="#i-clip"/></svg> Register</button>
+      <button class="hwk-stab" id="hwk-stab-lists" onclick="nlHome()" title="Pick names for any purpose">📝 Lists</button>
       <button class="hwk-stab" id="hwk-stab-away" onclick="setHwkFilter('away',this)"><svg class="ico"><use href="#i-plane"/></svg> Away</button>
       <button class="hwk-stab" id="hwk-stab-sanctions" onclick="setHwkFilter('sanctions',this)"><svg class="ico"><use href="#i-alert"/></svg> Sanctions<span id="hwk-sanctions-badge" style="display:none;background:#dc2626;color:#fff;font-size:9px;padding:1px 4px;border-radius:8px;margin-left:3px;font-weight:700"></span></button>
     </div>
@@ -2772,7 +2793,7 @@ try{supa.auth.onAuthStateChange(function(ev,sess){
 const SUPA_TABLE='work_app_data';
 
 // Keys that should sync to Supabase (everything important)
-const SYNC_KEYS=['dutyPosts','tutorAttendance','freeTimePlan','meetingPoints','specialDays','ccState','settings','tutors','students','archived','ttCustom','ttDefaults',
+const SYNC_KEYS=['nameLists','dutyPosts','tutorAttendance','freeTimePlan','meetingPoints','specialDays','ccState','settings','tutors','students','archived','ttCustom','ttDefaults',
   'slotNotes','calCustomEvents','hawkingStatus','classData','classLeave','pointsLog',
   'boarderRooms','hwkCollapseState','nightDuties','fridayDuties','fridayTermRange',
   'linksData','holidaysData','schoolYear','tutorMeetings','globalDefault',
@@ -24292,10 +24313,23 @@ function _dateForDay(dayName,weekOffset){
 function _tdGet(k){try{return JSON.parse(localStorage.getItem(k)||'{}')||{};}catch(e){return{};}}
 function _tdPut(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 function tutorOffToday(name,date){const a=_tdGet('tutorAttendance')[date||_todayStr()];return !!(a&&a.off&&a.off[name]);}
+// A post can have more than one tutor. Old posts stored a single 'tutor'.
+function _tdPostTutors(p){return Array.isArray(p.tutors)?p.tutors.slice():(p.tutor?[p.tutor]:[]);}
 function _tdPostsFor(idx,day,date){
   const d=_tdGet('dutyPosts')[idx+'_'+day];if(!d||!d.posts)return[];
   const ov=(d.ov&&d.ov[date])||{};
-  return d.posts.map(p=>({...p,usual:p.tutor,tutor:ov[p.id]!==undefined?ov[p.id]:p.tutor,covered:ov[p.id]!==undefined}));
+  return d.posts.map(p=>{
+    const usualList=_tdPostTutors(p);
+    const people=usualList.map((u,i)=>{const k=p.id+'#'+i,o=ov[k]!==undefined?ov[k]:(i===0&&ov[p.id]!==undefined?ov[p.id]:undefined);
+      return {slot:i,usual:u,name:o!==undefined?o:u,covered:o!==undefined};});
+    return {...p,people,usual:usualList[0]||'',tutor:(people[0]||{}).name||'',covered:people.some(x=>x.covered)};
+  });
+}
+function _tdChecked(date,idx,postId){const a=_tdGet('tutorAttendance')[date];return !!(a&&a.chk&&a.chk[idx+'|'+postId]);}
+function tdCheck(date,idx,postId){
+  const all=_tdGet('tutorAttendance');const a=all[date]=all[date]||{off:{},m:{}};a.chk=a.chk||{};
+  const k=idx+'|'+postId;if(a.chk[k])delete a.chk[k];else a.chk[k]=true;
+  _tdPut('tutorAttendance',all);_tdRepaint();
 }
 function _tdMarkOf(date,slot,name){const a=_tdGet('tutorAttendance')[date];return (a&&a.m&&a.m[slot+'|'+name])||'';}
 function tdMark(date,slot,name,v){
@@ -24318,11 +24352,17 @@ function _tdCard(id,fn){_tdCards[id]=fn;return fn();}
 function _tdRouteHtml(idx,day,date,label){
   const posts=_tdPostsFor(idx,day,date);
   const slot='s'+idx;
-  return `<div class="td-card" id="td-route-${idx}"><div class="td-card-h">YOUR ROUTE · ${posts.length} POST${posts.length===1?'':'S'}<button data-t="${_esc(label||'').replace(/"/g,'&quot;')}" onclick="tdPostsOpen(${idx},'${day}',this.dataset.t)">✎ Posts</button></div>
-    ${posts.length?posts.map((p,i)=>{const off=p.tutor&&tutorOffToday(p.tutor,date);
-      return `<div class="td-row"><span class="td-num">${i+1}</span>
-        <div class="td-who${off?' off':''}" onclick="tdCoverPick(${idx},'${day}','${date}','${p.id}')" style="cursor:pointer"><small>${_esc(p.loc||'Post '+(i+1))}${p.covered?' · cover':''}</small>${_esc(p.tutor||'— nobody —')}${off?' <span style="color:#f87171;text-decoration:none;font-size:11px">needs cover</span>':''}</div>
-        ${p.tutor?_tdChips(date,slot,p.tutor):''}</div>`;}).join('')
+  const done=posts.filter(p=>_tdChecked(date,idx,p.id)).length;
+  return `<div class="td-card" id="td-route-${idx}"><div class="td-card-h">YOUR ROUTE · ${posts.length?done+' OF '+posts.length+' CHECKED':'NO POSTS'}<button data-t="${_esc(label||'').replace(/"/g,'&quot;')}" onclick="tdPostsOpen(${idx},'${day}',this.dataset.t)">✎ Posts</button></div>
+    ${posts.length?posts.map((p,i)=>{const chk=_tdChecked(date,idx,p.id);
+      return `<div class="td-row" style="flex-wrap:wrap;align-items:flex-start">
+        <button class="td-chip chk${chk?' on':''}" onclick="tdCheck('${date}',${idx},'${p.id}')" style="width:34px;height:30px;font-size:14px;padding:0" aria-label="Checked">${chk?'✓':(i+1)}</button>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:11px;color:#9ca3af;font-weight:700;margin-bottom:2px">${_esc(p.loc||'Post '+(i+1))}</div>
+          ${p.people.length?p.people.map(x=>{const off=x.name&&tutorOffToday(x.name,date);
+            return `<div style="display:flex;align-items:center;gap:6px;padding:3px 0"><div class="td-who${off?' off':''}" onclick="tdCoverPick(${idx},'${day}','${date}','${p.id}',${x.slot})" style="cursor:pointer">${_esc(x.name||'— nobody —')}${x.covered?' <span style="color:#fbbf24;text-decoration:none;font-size:10px">cover</span>':''}${off?' <span style="color:#f87171;text-decoration:none;font-size:11px">needs cover</span>':''}</div>${x.name?_tdChips(date,slot,x.name):''}</div>`;}).join('')
+            :'<div class="td-who" style="color:#6b7280">— nobody —</div>'}
+        </div></div>`;}).join('')
       :'<div style="font-size:12px;color:#6b7280;padding:4px 0">No posts yet — tap ✎ Posts to set locations and tutors.</div>'}
   </div>`;
 }
@@ -24352,7 +24392,7 @@ function _tdAppend(body,ctx,cell,offset,idx,day){
 // Day view: the small extras under an event
 function _tdDayBits(cell,idx,day,date){
   const c=cell&&(cell.cat||cell.tp);
-  if(c==='gduty'){const n=_tdPostsFor(idx,day,date).length;
+  if(c==='gduty'){const n=_tdPostsFor(idx,day,date).length;/* posts */
     return `<span role="button" data-t="${_esc(cell.l||'').replace(/"/g,'&quot;')}" onclick="event.stopPropagation();tdPostsOpen(${idx},'${day}',this.dataset.t)" style="margin-left:8px;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.92);color:#475569;cursor:pointer;white-space:nowrap">👥 ${n?n+' post'+(n>1?'s':''):'Posts'}</span>`;}
   if(c==='duty'){
     const ft=_tdGet('freeTimePlan')[date];const names=dutyPrepFor(date);
@@ -24366,8 +24406,8 @@ function _tdDayBits(cell,idx,day,date){
 let _tdEd=null;
 function tdPostsOpen(idx,day,label){
   const d=_tdGet('dutyPosts')[idx+'_'+day]||{posts:[]};
-  _tdEd={idx,day,label,posts:JSON.parse(JSON.stringify(d.posts||[]))};
-  if(!_tdEd.posts.length)_tdEd.posts.push({id:'pp'+Date.now().toString(36),loc:'',tutor:''});
+  _tdEd={idx,day,label,posts:JSON.parse(JSON.stringify(d.posts||[])).map(p=>({id:p.id,loc:p.loc||'',tutors:_tdPostTutors(p).length?_tdPostTutors(p):['']}))};
+  if(!_tdEd.posts.length)_tdEd.posts.push({id:'pp'+Date.now().toString(36),loc:'',tutors:['']});
   _tdSheet();
 }
 function _tdSheet(){
@@ -24379,10 +24419,13 @@ function _tdSheet(){
   ov.innerHTML=`<div style="background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:520px;padding:16px;box-sizing:border-box;max-height:88vh;overflow:auto">
     <div style="font-size:15px;font-weight:800">Duty posts · ${_esc(_tdEd.label||'')}</div>
     <div style="font-size:11px;color:#868e96;margin:2px 0 10px">${_tdEd.day} · in the order you walk them. Repeats every week; change a single date from live mode.</div>
-    ${_tdEd.posts.map((p,i)=>`<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
+    ${_tdEd.posts.map((p,i)=>`<div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #f1f3f5">
       <div style="display:flex;flex-direction:column;gap:2px"><button onclick="tdPostMove(${i},-1)" style="border:1px solid #dee2e6;background:#fff;border-radius:6px;font-size:10px;padding:2px 6px;cursor:pointer"${i?'':' disabled'}>▲</button><button onclick="tdPostMove(${i},1)" style="border:1px solid #dee2e6;background:#fff;border-radius:6px;font-size:10px;padding:2px 6px;cursor:pointer"${i<_tdEd.posts.length-1?'':' disabled'}>▼</button></div>
-      <input class="td-in" style="flex:1" placeholder="Location" value="${_esc(p.loc||'')}" oninput="_tdEd.posts[${i}].loc=this.value">
-      <select class="td-in" style="flex:1" onchange="_tdEd.posts[${i}].tutor=this.value">${opts(p.tutor)}</select>
+      <div style="flex:1;display:flex;flex-direction:column;gap:5px;min-width:0">
+        <input class="td-in" placeholder="Location" value="${_esc(p.loc||'')}" oninput="_tdEd.posts[${i}].loc=this.value">
+        ${p.tutors.map((tn,j)=>`<div style="display:flex;gap:4px"><select class="td-in" style="flex:1" onchange="_tdEd.posts[${i}].tutors[${j}]=this.value">${opts(tn)}</select>${j?`<button onclick="_tdEd.posts[${i}].tutors.splice(${j},1);_tdSheet()" style="border:none;background:none;color:#adb5bd;cursor:pointer">✕</button>`:''}</div>`).join('')}
+        <button onclick="_tdEd.posts[${i}].tutors.push('');_tdSheet()" style="align-self:flex-start;font-size:11px;font-weight:700;border:none;background:none;color:#1971c2;cursor:pointer;padding:0">＋ another tutor</button>
+      </div>
       <button onclick="tdPostDel(${i})" style="border:none;background:none;color:#adb5bd;font-size:14px;cursor:pointer">✕</button></div>`).join('')}
     <button onclick="tdPostAdd()" style="width:100%;padding:9px;border:1.5px dashed #ced4da;border-radius:9px;background:#fff;font-weight:700;cursor:pointer;margin-top:4px">＋ Add post</button>
     <button onclick="tdPostsSave()" style="width:100%;padding:12px;border:none;border-radius:9px;background:#212529;color:#fff;font-weight:800;font-size:14px;cursor:pointer;margin-top:10px">Save</button>
@@ -24390,16 +24433,18 @@ function _tdSheet(){
   document.body.appendChild(ov);
 }
 function tdPostMove(i,d){const a=_tdEd.posts,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];_tdSheet();}
-function tdPostAdd(){_tdEd.posts.push({id:'pp'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),loc:'',tutor:''});_tdSheet();}
+function tdPostAdd(){_tdEd.posts.push({id:'pp'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),loc:'',tutors:['']});_tdSheet();}
 function tdPostDel(i){_tdEd.posts.splice(i,1);_tdSheet();}
 function tdPostsSave(){
   const all=_tdGet('dutyPosts');const k=_tdEd.idx+'_'+_tdEd.day;const cur=all[k]||{};
-  cur.posts=_tdEd.posts.filter(p=>(p.loc||'').trim()||p.tutor);all[k]=cur;_tdPut('dutyPosts',all);
+  cur.posts=_tdEd.posts.map(p=>({id:p.id,loc:p.loc,tutors:(p.tutors||[]).filter(Boolean)})).filter(p=>(p.loc||'').trim()||p.tutors.length);all[k]=cur;_tdPut('dutyPosts',all);
   document.getElementById('td-sheet')?.remove();_tdRepaint();try{renderTimetable();}catch(e){}try{_amLastCtxKey='';amRender();}catch(e){}
 }
 // Change who stands at one post for one date only
-function tdCoverPick(idx,day,date,postId){
-  const p=_tdPostsFor(idx,day,date).find(x=>x.id===postId);if(!p)return;
+function tdCoverPick(idx,day,date,postId,slot){
+  const p0=_tdPostsFor(idx,day,date).find(x=>x.id===postId);if(!p0)return;
+  slot=slot||0;const pp=p0.people[slot]||{usual:'',name:'',covered:false};
+  const p={...p0,usual:pp.usual,tutor:pp.name,covered:pp.covered,_slot:slot};
   document.getElementById('td-sheet')?.remove();
   const ov=document.createElement('div');ov.id='td-sheet';
   ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10060;display:flex;align-items:flex-end;justify-content:center';
@@ -24407,15 +24452,17 @@ function tdCoverPick(idx,day,date,postId){
   ov.innerHTML=`<div style="background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:520px;padding:16px;box-sizing:border-box;max-height:80vh;overflow:auto">
     <div style="font-size:15px;font-weight:800">${_esc(p.loc||'Post')} · today only</div>
     <div style="font-size:11px;color:#868e96;margin:2px 0 10px">Usually ${_esc(p.usual||'nobody')}. The weekly setup is not changed.</div>
-    ${p.covered?`<button data-t="" onclick="tdCoverSet(${idx},'${day}','${date}','${postId}',null)" style="width:100%;text-align:left;padding:11px;border:1px solid #dee2e6;border-radius:9px;background:#f8f9fa;margin-bottom:6px;cursor:pointer;font-weight:700">↺ Back to ${_esc(p.usual||'nobody')}</button>`:''}
-    ${(TUTORS||[]).map(t=>`<button data-t="${_esc(t.name).replace(/"/g,'&quot;')}" onclick="tdCoverSet(${idx},'${day}','${date}','${postId}',this.dataset.t)" style="width:100%;text-align:left;padding:11px;border:1px solid ${t.name===p.tutor?'#212529':'#dee2e6'};border-radius:9px;background:#fff;margin-bottom:6px;cursor:pointer">${_esc(t.name)}${tutorOffToday(t.name,date)?' <span style="color:#dc2626;font-size:11px">absent today</span>':''}</button>`).join('')}
+    ${p.covered?`<button data-t="" onclick="tdCoverSet(${idx},'${day}','${date}','${postId}',null,${slot})" style="width:100%;text-align:left;padding:11px;border:1px solid #dee2e6;border-radius:9px;background:#f8f9fa;margin-bottom:6px;cursor:pointer;font-weight:700">↺ Back to ${_esc(p.usual||'nobody')}</button>`:''}
+    ${(TUTORS||[]).map(t=>`<button data-t="${_esc(t.name).replace(/"/g,'&quot;')}" onclick="tdCoverSet(${idx},'${day}','${date}','${postId}',this.dataset.t,${slot})" style="width:100%;text-align:left;padding:11px;border:1px solid ${t.name===p.tutor?'#212529':'#dee2e6'};border-radius:9px;background:#fff;margin-bottom:6px;cursor:pointer">${_esc(t.name)}${tutorOffToday(t.name,date)?' <span style="color:#dc2626;font-size:11px">absent today</span>':''}</button>`).join('')}
   </div>`;
   document.body.appendChild(ov);
 }
-function tdCoverSet(idx,day,date,postId,name){
+function tdCoverSet(idx,day,date,postId,name,slot){
   const all=_tdGet('dutyPosts');const d=all[idx+'_'+day];if(!d)return;
   d.ov=d.ov||{};d.ov[date]=d.ov[date]||{};
-  if(name===null)delete d.ov[date][postId];else d.ov[date][postId]=name;
+  const k=postId+'#'+(slot||0);
+  delete d.ov[date][postId]; // old single-tutor form
+  if(name===null)delete d.ov[date][k];else d.ov[date][k]=name;
   if(!Object.keys(d.ov[date]).length)delete d.ov[date];
   _tdPut('dutyPosts',all);document.getElementById('td-sheet')?.remove();_tdRepaint();
 }
@@ -24463,6 +24510,150 @@ function ftCopyLast(){
     dutyPrepFor(ds).forEach(name=>{if(prev[name]&&!(all[ds]&&all[ds][name])){all[ds]=all[ds]||{};all[ds][name]={...prev[name]};n++;}});}
   _tdPut('freeTimePlan',all);_ftSheet();_tdRepaint();
   try{showToastMsg(n?'↻ Copied '+n+' from last week':'Nothing to copy from last week','#495057');}catch(e){}
+}
+// ── Name lists ───────────────────────────────────────────────────────────────
+// Pick students from the full sorted list (like the fire register) for any
+// purpose: volunteers, teams, a group. Kept apart from fire records. Send as
+// an email with the names in the body, or share a Word file. Save to reuse.
+// Synced key: nameLists [{id,title,date,scope,cls,group,names:[...]}]
+let _nl=null;
+function _nlAll(){try{return JSON.parse(localStorage.getItem('nameLists')||'[]')||[];}catch(e){return[];}}
+function _nlPutAll(a){try{localStorage.setItem('nameLists',JSON.stringify(a));}catch(e){}}
+function _nlTo(){return _nl&&_nl.to||'me';}
+function nlHome(){
+  _nl=null;let el=document.getElementById('nl-sheet');if(!el){el=document.createElement('div');el.id='nl-sheet';document.body.appendChild(el);}
+  const lists=_nlAll().slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  el.innerHTML=`<div class="mp-top"><b>Student lists<small>Pick names for anything — kept apart from the fire register</small></b><button class="mp-x" onclick="nlClose()">Close</button></div>
+    <div style="padding:12px"><button class="mp-add" style="background:#00205B" onclick="nlNew()">＋ New list</button></div>
+    <div class="nl-scroll" style="padding:0 12px 12px">${lists.length?`<div class="tn-day">SAVED LISTS</div>`+lists.map(l=>`<div class="tn-row" style="align-items:center">
+        <div style="flex:1;cursor:pointer" onclick="nlOpen('${l.id}')"><div style="font-size:14px;font-weight:700">${_esc(l.title||'Untitled list')}</div><div style="font-size:11px;color:#868e96">${l.names.length} student${l.names.length===1?'':'s'} · ${_mpNice(l.date)}</div></div>
+        <button class="tn-ic" onclick="nlOpen('${l.id}',true)">Copy</button><button class="mp-del" onclick="nlDelete('${l.id}')" aria-label="Delete list">✕</button></div>`).join('')
+      :'<div style="font-size:12px;color:#868e96;padding:8px 2px">Saved lists will show here.</div>'}</div>`;
+}
+function nlClose(){document.getElementById('nl-sheet')?.remove();_nl=null;}
+function nlNew(){_nl={id:null,title:'',scope:'house',cls:null,group:'grade',picked:new Set(),only:false,closed:{},to:'me'};_nlRender();setTimeout(()=>document.getElementById('nl-title')?.focus(),60);}
+function nlOpen(id,asCopy){
+  const l=_nlAll().find(x=>x.id===id);if(!l)return;
+  _nl={id:asCopy?null:l.id,title:asCopy?(l.title+' (copy)'):l.title,scope:l.scope||'house',cls:l.cls||null,group:l.group||'grade',picked:new Set(l.names||[]),only:false,closed:{},to:l.to||'me'};
+  _nlRender();
+}
+function nlDelete(id){if(!confirm('Delete this saved list?'))return;_nlPutAll(_nlAll().filter(x=>x.id!==id));nlHome();}
+// who can be picked, grouped like the fire register
+function _nlGroups(){
+  const groups={};const add=(g,p)=>{(groups[g]=groups[g]||[]).push(p);};
+  if(_nl.scope==='class'){
+    const cls=(CLASSES||[]).find(c=>c.id===_nl.cls);
+    (cls&&cls.students||[]).forEach(s=>{const name=((s.preferred||s.firstname||'')+' '+(s.surname||'')).trim();const hw=HAWKING_STATUS[name]||{};add(cls.name||cls.id,{name,type:hw.boarder?'Boarder':'',grade:_getStudentGrade(name)||''});});
+    return groups;
+  }
+  const want=s=>{const b=!!(HAWKING_STATUS[s.name]||{}).boarder;return _nl.scope==='house'||(_nl.scope==='boarders'?b:!b);};
+  if(_nl.scope==='boarders'&&_nl.group==='room'){
+    const rm=_fireRoomMap();Object.keys(rm).forEach(r=>rm[r].forEach(n=>{if(STUDENTS.find(s=>s.name===n)&&!_isArchived(n))add(r,{name:n,type:'Boarder',grade:_getStudentGrade(n)||''});}));
+    return groups;
+  }
+  STUDENTS.forEach(s=>{if(_isArchived(s.name)||!want(s))return;const hw=HAWKING_STATUS[s.name]||{};add(_getStudentGrade(s.name)||'Unknown',{name:s.name,type:hw.boarder?'Boarder':'Day',grade:_getStudentGrade(s.name)||''});});
+  const sorted={};Object.keys(groups).sort((a,b)=>(parseInt(String(a).replace(/\D/g,''))||99)-(parseInt(String(b).replace(/\D/g,''))||99)).forEach(k=>sorted[k]=groups[k].sort((x,y)=>x.name.localeCompare(y.name)));
+  return sorted;
+}
+function _nlRender(){
+  const el=document.getElementById('nl-sheet');if(!el||!_nl)return;
+  const sc=el.querySelector('.nl-scroll');const y=sc?sc.scrollTop:0;
+  const groups=_nlGroups();const picked=_nl.picked;
+  const pickedNames=[...picked];
+  const grpCounts=Object.entries(groups).map(([g,ps])=>[g,ps.filter(p=>picked.has(p.name)).length]).filter(x=>x[1]);
+  const scopes=[['house','Whole house'],['boarders','Boarders'],['day','Day'],['class','Class']];
+  const to=_nlTo();const ppl=people();
+  el.innerHTML=`<div class="mp-top"><button class="mp-x" onclick="nlHome()">‹</button><b><input id="nl-title" value="${_esc(_nl.title)}" placeholder="List title, e.g. Dodgeball volunteers" oninput="_nl.title=this.value" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,.12);border:none;border-radius:7px;color:#fff;font-size:15px;font-weight:700;padding:7px 9px;outline:none"></b></div>
+    <div style="padding:8px 12px;display:flex;gap:6px;overflow-x:auto;background:#fff;border-bottom:1px solid #dee2e6">${scopes.map(([v,l])=>`<button class="nl-chip${_nl.scope===v?' on':''}" onclick="nlScope('${v}')">${l}</button>`).join('')}
+      ${_nl.scope==='class'?`<select onchange="_nl.cls=this.value;_nlRender()" style="font-size:12px;padding:5px 8px;border:1px solid #ced4da;border-radius:8px">${['<option value="">Pick a class…</option>'].concat((CLASSES||[]).map(c=>`<option value="${c.id}"${c.id===_nl.cls?' selected':''}>${_esc(c.name||c.id)}</option>`)).join('')}</select>`:''}
+      ${_nl.scope==='boarders'?`<button class="nl-chip${_nl.group==='room'?' on':''}" onclick="_nl.group=_nl.group==='room'?'grade':'room';_nlRender()">By room</button>`:''}</div>
+    <div class="nl-strip"><div style="display:flex;align-items:center;gap:8px"><b style="color:#00205B">Picked · ${picked.size}</b>
+      <span style="font-size:11px;color:#868e96;flex:1">${grpCounts.map(([g,n])=>_esc(g)+' '+n).join(' · ')}</span>
+      ${picked.size?`<button class="nl-chip${_nl.only?' on':''}" style="padding:4px 9px;font-size:11px" onclick="_nl.only=!_nl.only;_nlRender()">${_nl.only?'Show all':'Show picked only'}</button>`:''}</div>
+      ${picked.size?`<div style="margin-top:4px;font-size:12px;color:#495057;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${pickedNames.map(_esc).join(', ')}</div>`:''}</div>
+    <div class="nl-scroll">${Object.keys(groups).length?Object.entries(groups).map(([g,ps])=>{
+      const list=_nl.only?ps.filter(p=>picked.has(p.name)):ps;if(!list.length)return '';
+      const n=ps.filter(p=>picked.has(p.name)).length;const closed=_nl.closed[g];
+      return `<div class="nl-grp" onclick="_nl.closed['${String(g).replace(/'/g,"\\'")}']=!_nl.closed['${String(g).replace(/'/g,"\\'")}'];_nlRender()">${closed?'▸':'▾'} ${_esc(g)} <span>${n?n+' picked · ':''}${ps.length}</span></div>`
+        +(closed?'':list.map(p=>{const on=picked.has(p.name);const nn=_esc(p.name).replace(/"/g,'&quot;');
+          return `<div class="nl-name${on?' on':''}" data-n="${nn}" onclick="nlTap(this)"><span class="nl-dot">${on?'✓':''}</span>${_esc(p.name)}<small>${_esc(p.type)}</small></div>`;}).join(''));
+    }).join(''):`<div style="text-align:center;color:#868e96;padding:2rem 1rem;font-size:13px">${_nl.scope==='class'?'Pick a class above.':'No students found.'}</div>`}</div>
+    <div class="nl-bar">
+      <div style="display:flex;gap:6px;align-items:center;font-size:11px;color:#868e96">Send to
+        ${[['me','Me'],['rt',ppl.rt.name+' & '+ppl.ahsm.name],['tutors','Tutors']].map(([v,l])=>`<button class="nl-chip${to===v?' on':''}" style="padding:4px 9px;font-size:11px" onclick="_nl.to='${v}';_nlRender()">${_esc(l)}</button>`).join('')}</div>
+      <div style="display:flex;gap:6px"><button class="nl-btn" onclick="nlSave()">${_nl.id?'Save changes':'Save'}</button><button class="nl-btn p" onclick="nlEmail()">✉ Email</button><button class="nl-btn" onclick="nlShare()">📄 Word file</button></div>
+    </div>`;
+  const sc2=el.querySelector('.nl-scroll');if(sc2)sc2.scrollTop=y;
+}
+function nlScope(v){_nl.scope=v;if(v!=='boarders')_nl.group='grade';_nlRender();}
+function nlTap(row){
+  const n=row.getAttribute('data-n');const name=row.dataset.n;if(!_nl)return;
+  if(_nl.picked.has(name))_nl.picked.delete(name);else _nl.picked.add(name);
+  if(_nl.only&&!_nl.picked.has(name)){_nlRender();return;}
+  // in-place update: no scroll jump
+  const on=_nl.picked.has(name);row.classList.toggle('on',on);row.querySelector('.nl-dot').textContent=on?'✓':'';
+  _nlRender(); // re-render keeps the scroll position
+}
+function _nlRows(){
+  const groups=_nlGroups();const out=[];
+  Object.entries(groups).forEach(([g,ps])=>ps.forEach(p=>{if(_nl.picked.has(p.name))out.push({...p,group:g});}));
+  // names picked earlier that are no longer in this view (e.g. scope changed) still count
+  const seen=new Set(out.map(r=>r.name));
+  _nl.picked.forEach(n=>{if(!seen.has(n)){const hw=HAWKING_STATUS[n]||{};out.push({name:n,type:hw.boarder?'Boarder':'Day',grade:_getStudentGrade(n)||'',group:_getStudentGrade(n)||'Other'});}});
+  return out;
+}
+function nlSave(){
+  if(!_nl)return;if(!_nl.picked.size){try{showToastMsg('Pick at least one name first','#b45309');}catch(e){}return;}
+  const all=_nlAll();const rec={id:_nl.id||('nl'+Date.now().toString(36)),title:(_nl.title||'').trim()||'Untitled list',date:_todayStr(),scope:_nl.scope,cls:_nl.cls,group:_nl.group,to:_nl.to,names:[..._nl.picked]};
+  const i=all.findIndex(x=>x.id===rec.id);if(i>=0)all[i]=rec;else all.push(rec);
+  _nlPutAll(all);_nl.id=rec.id;_nlRender();try{showToastMsg('✓ List saved','#00205B');}catch(e){}
+}
+function _nlBody(){
+  const rows=_nlRows();const to=_nlTo();const ppl=people();const title=(_nl.title||'').trim()||'Student list';
+  const byG={};rows.forEach(r=>{(byG[r.group]=byG[r.group]||[]).push(r);});
+  const list=Object.entries(byG).map(([g,rs])=>g+' ('+rs.length+')\n'+rs.map(r=>'• '+r.name+(r.type&&_nl.scope==='house'?' — '+r.type:'')).join('\n')).join('\n\n');
+  if(to==='me')return title+' — '+rows.length+' student'+(rows.length===1?'':'s')+'\n\n'+list;
+  const greet=to==='rt'?'Dear '+ppl.rt.name+' and '+ppl.ahsm.name+',':'Dear tutors,';
+  return greet+'\n\nPlease find below the list for '+title+' ('+rows.length+' student'+(rows.length===1?'':'s')+').\n\n'+list+'\n\nMany thanks,'+sigText();
+}
+function nlEmail(){
+  if(!_nl||!_nl.picked.size){try{showToastMsg('Pick at least one name first','#b45309');}catch(e){}return;}
+  const to=_nlTo(),ppl=people();
+  const addr={me:[ppl.me.email],rt:[ppl.rt.email,ppl.ahsm.email],tutors:(TUTORS||[]).map(t=>t.email)}[to]||[];
+  const subject=((_nl.title||'').trim()||'Student list')+' — '+_mpNice(_todayStr());
+  location.href='mailto:'+addr.filter(Boolean).join(',')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(_nlBody());
+}
+async function nlShare(){
+  if(!_nl||!_nl.picked.size){try{showToastMsg('Pick at least one name first','#b45309');}catch(e){}return;}
+  if(typeof docx==='undefined'){alert('Document library not loaded.');return;}
+  const{Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,WidthType,BorderStyle}=docx;
+  const rows=_nlRows();const title=(_nl.title||'').trim()||'Student list';
+  const b={style:BorderStyle.SINGLE,size:4,color:'CCCCCC'};const bs={top:b,bottom:b,left:b,right:b};
+  const cw=[600,4800,1500,1800];
+  const cell=(t,i,bold)=>new TableCell({width:{size:cw[i],type:WidthType.DXA},borders:bs,margins:{top:50,bottom:50,left:100,right:100},children:[new Paragraph({children:[new TextRun({text:String(t),bold:!!bold,size:20,font:'Arial'})]})]});
+  const tbl=new Table({width:{size:8700,type:WidthType.DXA},columnWidths:cw,rows:[new TableRow({children:['#','Name','Grade','Boarder / Day'].map((h,i)=>cell(h,i,true))}),...rows.map((r,j)=>new TableRow({children:[j+1,r.name,r.grade,r.type].map((v,i)=>cell(v,i))}))]});
+  const doc=new Document({sections:[{properties:{},children:[
+    new Paragraph({children:[new TextRun({text:title,bold:true,size:32,font:'Arial',color:'00205B'})],spacing:{after:60}}),
+    new Paragraph({children:[new TextRun({text:'Hawking House · '+_mpNice(_todayStr())+' · '+rows.length+' student'+(rows.length===1?'':'s'),size:18,font:'Arial',color:'666666'})],spacing:{after:200}}),tbl]}]});
+  const blob=await Packer.toBlob(doc);
+  const fname=title.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')+'_'+_todayStr()+'.docx';
+  const file=new File([blob],fname,{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title,text:title});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fname;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+  try{showToastMsg('📄 Word file downloaded','#00205B');}catch(e){}
+}
+// Fire register: email the submitted report (names in the body)
+function fireEmailReport(id){
+  const rec=_fireSubsToday().find(r=>r.id===id);if(!rec)return;
+  const tm=new Date(rec.submitted_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const lbl=rec.scope==='class'?(rec.class_name||'Class'):rec.scope==='house'?'All House':'Boarders';
+  const c=rec.counts||{};const es=rec.entries||[];
+  const sec=(t,st)=>{const n=es.filter(e=>e.status===st).map(e=>'• '+e.name);return n.length?t+' ('+n.length+')\n'+n.join('\n')+'\n\n':'';};
+  const body='Fire register — '+lbl+' — '+_mpNice(rec.register_date)+', '+tm+(rec.amended_at?' (amended)':'')+'\n\n'
+    +'Present '+(c.present||0)+' · Absent '+(c.absent||0)+' · Excused '+(c.excused||0)+(c.unset?' · Not marked '+c.unset:'')+'\n\n'
+    +sec('ABSENT','absent')+sec('Not marked','unset')+sec('Excused','excused')+sec('Present','present')+sigText().trim();
+  const ppl=people();
+  location.href='mailto:'+(ppl.me.email||'')+'?subject='+encodeURIComponent('Fire register — '+_mpNice(rec.register_date)+', '+tm)+'&body='+encodeURIComponent(body);
 }
 // ── Task notes ───────────────────────────────────────────────────────────────
 // Tap a task's text to open its notes: one running list kept every week,
@@ -38030,6 +38221,7 @@ function _renderFireRegister(){
         </div>
         <div style="flex-shrink:0;padding:10px 14px;display:flex;gap:8px;background:#1a1a1a;border-top:1px solid rgba(255,255,255,.1)">
           <button onclick="_fireViewingSub=null;_renderFireRegister()" style="flex:1;font-size:12px;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#aaa;cursor:pointer;font-weight:600">‹ Back</button>
+          <button onclick="fireEmailReport('${rec.id}')" style="flex:1;font-size:12px;padding:10px;border-radius:8px;border:1px solid #60a5fa;background:rgba(96,165,250,.12);color:#93c5fd;cursor:pointer;font-weight:700">✉ Email report</button>
           ${rec.register_date===_brToday()?`<button onclick="_fireAmendSub('${rec.id}')" style="flex:1;font-size:12px;padding:10px;border-radius:8px;border:1px solid #f59e0b;background:rgba(245,158,11,.12);color:#f59e0b;cursor:pointer;font-weight:700">✎ Amend</button>`:''}
         </div>
       </div>`;
@@ -39903,7 +40095,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v271';
+const APP_BUILD='v272';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
