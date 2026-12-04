@@ -349,6 +349,9 @@ input,textarea,select{font-family:var(--font);font-size:14px;color:var(--tx)}
 .slot-pip{width:7px;height:7px;border-radius:50%;flex-shrink:0}
 .slot-lbl{font-size:13px;font-weight:500;color:var(--tx);flex:1}
 .slot-now-bar{height:2px;background:var(--acc);margin:0 .7rem .35rem;border-radius:1px}
+.dcb{flex:1;min-width:0;white-space:nowrap;font-size:11px;font-weight:700;color:var(--tx3);background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r3);padding:4px 6px}
+.dcb.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.past-more{margin:0 .6rem .3rem;padding:.25rem .7rem;font-size:11px;color:var(--tx3);display:flex;justify-content:space-between;border:1px dashed var(--bd);border-radius:var(--r);cursor:pointer}
 .past-sum{margin:0 .6rem .22rem;padding:.3rem .7rem;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r);display:flex;align-items:center;gap:6px;cursor:pointer}
 .past-sum:active{opacity:.7}
 .past-col{margin:0 .6rem .35rem;opacity:.32;cursor:pointer}
@@ -783,9 +786,9 @@ body.audio-on #toast{bottom:calc(var(--nav) + var(--audio-bar-h,54px) + 10px + e
           <button class="nav-arr" onclick="navDay(1)">›</button>
         </div>
         <div id="day-ctrl-bar" style="display:flex;gap:5px;padding:.2rem .6rem .25rem;border-bottom:1px solid var(--bd);background:var(--bg);position:sticky;top:80px;z-index:9">
-          <button onclick="toggleSlotsCol()" id="slots-col-bar-btn" style="flex:1;font-size:11px;font-weight:700;color:var(--tx3);background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r3);padding:3px 8px">Timetable ↕</button>
-          <button onclick="togglePastCollapse()" id="past-col-bar-btn" style="flex:1;font-size:11px;font-weight:700;color:var(--tx3);background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r3);padding:3px 8px">Past ↕</button>
-          <button onclick="toggleTasksCol()" id="tasks-col-bar-btn" style="flex:1;font-size:11px;font-weight:700;color:var(--tx3);background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r3);padding:3px 8px">Tasks ↕</button>
+          <button onclick="toggleSlotsCol()" id="slots-col-bar-btn" class="dcb">Timetable</button>
+          <button onclick="toggleHidePast()" id="past-col-bar-btn" class="dcb">Hide past</button>
+          <button onclick="toggleTasksCol()" id="tasks-col-bar-btn" class="dcb">Tasks</button>
           <button onclick="toggleNight()" id="night-btn" style="font-size:11px;font-weight:700;color:var(--tx3);background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r3);padding:3px 8px">🌙</button>
           <button onclick="loadWorkData().then(renderDay)" title="Reload work tasks" style="font-size:11px;font-weight:700;color:var(--tx3);background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r3);padding:3px 8px">↻</button>
           <button onclick="openAddPersonalSlot(_dayDate())" title="Add personal time block" style="font-size:11px;font-weight:700;color:#7080c0;background:#f0f4ff;border:1px solid #c5cff5;border-radius:var(--r3);padding:3px 8px">+ Event</button>
@@ -4039,7 +4042,7 @@ function openAddTaskAtTime(slotTime){
 }
 
 // ── RENDER DAY ────────────────────────────────────────────────────────────────
-let _rdTimer=null;
+let _rdTimer=null,_habTTSnap='';
 function renderDay(){
   // Debounce: cancel any pending render and schedule a fresh one
   if(_rdTimer)clearTimeout(_rdTimer);
@@ -4050,6 +4053,9 @@ function _renderDayNow(){
   const d=new Date();d.setDate(d.getDate()+_dayOff);
   const dayName=DS[d.getDay()];const dateStr=_ld(d);
   const isToday=_dayOff===0;
+  _habUseCached(dateStr);_habTTSnap=dateStr+'|'+JSON.stringify(HAB_DATA);
+  {const pb=el('past-col-bar-btn');if(pb){pb.classList.toggle('on',localStorage.getItem('omni_hide_past')==='1');pb.style.display=isToday?'':'none';}
+   const sb=el('slots-col-bar-btn');if(sb)sb.classList.toggle('on',localStorage.getItem('omni_slots_col')==='1');}
   if(el('day-lbl'))el('day-lbl').textContent=_dayOff===0?'Today':_dayOff===-1?'Yesterday':_dayOff===1?'Tomorrow':DN[d.getDay()];
   if(el('day-sub'))el('day-sub').textContent=`${d.getDate()} ${MN[d.getMonth()]} ${d.getFullYear()} · ${dayName}`;
   const now=new Date();const nowM=now.getHours()*60+now.getMinutes();
@@ -4174,7 +4180,7 @@ function _renderDayNow(){
 
   let slotsHtml=_holiday
     ? `<div style="display:flex;align-items:center;justify-content:space-between;padding:.3rem .6rem .1rem"><div class="sec-lbl" style="padding:0;color:#4a90d0">Holiday</div></div>`
-    : `<div style="display:flex;align-items:center;justify-content:space-between;padding:.3rem .6rem .1rem"><div class="sec-lbl" style="padding:0">Timetable</div><button onclick="toggleSlotsCol()" style="font-size:11px;font-weight:700;color:var(--tx3);background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r3);padding:2px 8px">${slotsCol?'Expand ↓':'Collapse ↑'}</button></div>`;
+    : `<div style="display:flex;align-items:center;justify-content:space-between;padding:.3rem .6rem .1rem"><div class="sec-lbl" style="padding:0">Timetable</div>${slotsCol?'<span style="font-size:11px;color:var(--tx4)">collapsed</span>':''}</div>`;
 
   if(slotsCol){
     slotsHtml+=collapsedSummary;
@@ -4185,10 +4191,17 @@ function _renderDayNow(){
       const lastPast=pastSlots[pastSlots.length-1];
       const lastEnd=lastPast.endTime||lastPast.end||_daySlots[lastPast.idx+1]?.t||lastPast.time;
       const pastExp=localStorage.getItem('omni_past_exp_'+dateStr)==='1';
-      slotsHtml+=`<div class="past-sum" id="past-sum-row" style="${pastExp?'display:none':''}">
+      const hidePast=localStorage.getItem('omni_hide_past')==='1';
+      // Unfinished tasks in slots already gone by: never hidden without a trace
+      const pastOpen=pastSlots.reduce((n,sl)=>n+_slotTasks(allTasks,sl.time,dateStr).filter(t=>!t.done&&t.src!=='habit').length,0);
+      if(hidePast&&!pastExp){
+        if(pastOpen)slotsHtml+=`<div class="past-more" id="past-sum-row" onclick="_togglePastExp('${dateStr}')"><span>${pastOpen} unfinished earlier today</span><span>show ›</span></div>`;
+      }else slotsHtml+=`<div class="past-sum" id="past-sum-row" onclick="_togglePastExp('${dateStr}')" style="${pastExp?'display:none':''}">
         <span style="font-family:var(--mono);font-size:11px;color:var(--tx3);white-space:nowrap">${first}–${lastEnd}</span>
-        <span style="flex:1;font-size:11px;color:var(--tx3);margin-left:8px">${pastSlots.length} past slot${pastSlots.length>1?'s':''}</span>
+        <span style="flex:1;font-size:11px;color:var(--tx3);margin-left:8px">${pastSlots.length} past slot${pastSlots.length>1?'s':''}${pastOpen?' · '+pastOpen+' unfinished':''}</span>
+        <span style="font-size:11px;color:var(--tx4)">show ›</span>
       </div>`;
+      if(pastExp)slotsHtml+=`<div class="past-more" onclick="_togglePastExp('${dateStr}')" style="justify-content:center">hide earlier slots ↑</div>`;
       slotsHtml+=`<div id="past-exp-rows" style="${pastExp?'':'display:none'}">`;
       pastSlots.forEach(sl=>{
         const isFreeP=['free','personal'].includes(sl.tp);
@@ -4286,7 +4299,11 @@ function _renderDayNow(){
 
 
   // ── HABITS SECTION ───────────────────────────────────────────────────────────
-  renderHabits(dateStr,dayName).catch(e=>console.warn('Habits',e));
+  renderHabits(dateStr,dayName).then(()=>{
+    // The timetable was drawn before the day's habits arrived: redraw once if they differ
+    if(_dayDate()===dateStr&&_habTTSnap!==dateStr+'|'+JSON.stringify(HAB_DATA)){_habTTSnap=dateStr+'|'+JSON.stringify(HAB_DATA);renderDay();}
+    _habPrefetch(dateStr);
+  }).catch(e=>console.warn('Habits',e));
 
   // ── TASKS SECTION ──────────────────────────────────────────────────────────
   // Determine if ANY category is currently expanded
@@ -4317,11 +4334,18 @@ function toggleNight(){
   if(btn){btn.style.background=cur?'':'rgba(30,20,60,.12)';btn.style.borderColor=cur?'var(--bd)':'#9c8fc0';}
   renderDay();
 }
+function toggleHidePast(){
+  const on=localStorage.getItem('omni_hide_past')!=='1';
+  localStorage.setItem('omni_hide_past',on?'1':'0');
+  localStorage.setItem('omni_past_exp_'+_dayDate(),'0');
+  renderDay();
+}
 function toggleSlotsCol(){const c=localStorage.getItem('omni_slots_col')==='1';localStorage.setItem('omni_slots_col',c?'0':'1');renderDay();}
 function _togglePastExp(dateStr){
   const k='omni_past_exp_'+dateStr;
   const wasExp=localStorage.getItem(k)==='1';
   localStorage.setItem(k,wasExp?'0':'1');
+  renderDay();return;
   // Toggle DOM directly without full re-render for speed
   const sumRow=document.getElementById('past-sum-row');
   const expRows=document.getElementById('past-exp-rows');
@@ -5901,110 +5925,114 @@ let HAB_LOADED=false;
 // Guitar config in omni_settings key 'guitar_cfg'
 
 // ── Load habits data for a given date ────────────────────────────────────────
-// Several redraws ask for the habits within moments of each other (planner, dashboard, after a
-// Work update). They share one load for 20 seconds; a tick or coming back to the app starts afresh.
-let _habMemo=null;
-function _habDirty(){if(_habMemo)_habMemo.dirty=true;}
+// ── Habits per day, kept for a while so moving between days is instant ──
+// A day seen in the last 20 s is reused as it is. An older copy is drawn at once and refreshed
+// in the background (the screen updates if anything changed). After a tick the day is loaded
+// fresh before drawing, so a tick never flickers back. The days either side are fetched ahead.
+const _habCache=new Map();   // date → {at, data, p, dirty}
+let _habMemo=null;           // kept for older callers
+function _habDirty(){_habCache.forEach(c=>{c.dirty=true;});}
+function _habFetch(k){
+  const c=_habCache.get(k)||{};
+  if(c.p)return c.p;
+  const p=_loadHabitsNet(k).then(d=>{
+    if(d._failed){const cc=_habCache.get(k);if(cc)cc.p=null;return cc&&cc.data||d;}
+    _habCache.set(k,{at:Date.now(),data:d,p:null,dirty:false});
+    if(_habCache.size>14){const old=[..._habCache.keys()].sort().filter(x=>x!==k&&x!==_ld(new Date()));while(_habCache.size>14&&old.length)_habCache.delete(old.shift());}
+    return d;
+  });
+  _habCache.set(k,{...c,p});
+  return p;
+}
+function _habApply(k,d){HAB_DATA=d;if(typeof _gymOverride!=='undefined'&&_gymOverride&&_gymOverride.date===k)HAB_DATA.gym=_gymOverride.val;}
+// Draw from the copy on the device straight away, if there is one (used before the timetable draws)
+function _habUseCached(k){const c=_habCache.get(k);if(c&&c.data){_habApply(k,c.data);return true;}return false;}
 async function loadHabitsFor(dateStr){
   const k=dateStr||todayStr();
-  const c=_habMemo;
-  if(c&&c.k===k&&!c.dirty&&Date.now()-c.at<20000){
-    if(c.p)await c.p;else HAB_DATA=c.data;
-  }else{
-    const memo={k,at:Date.now(),p:null,data:null};
-    memo.p=_loadHabitsNet(dateStr).then(()=>{memo.data=HAB_DATA;memo.p=null;},e=>{memo.dirty=true;memo.p=null;throw e;});
-    _habMemo=memo;
-    await memo.p;
+  const c=_habCache.get(k);
+  if(c&&c.data&&!c.dirty){
+    _habApply(k,c.data);
+    if(Date.now()-c.at>20000&&!c.p){
+      const before=JSON.stringify(c.data);
+      _habFetch(k).then(d=>{if(JSON.stringify(d)!==before&&_dayDate()===k&&_curTab==='planner'){_habApply(k,d);renderDay();}}).catch(()=>{});
+    }
+    return;
   }
-  // A gym tick or untick still saving: show what was chosen, not what the database said a moment ago
-  if(typeof _gymOverride!=='undefined'&&_gymOverride&&_gymOverride.date===k)HAB_DATA.gym=_gymOverride.val;
+  const d=await _habFetch(k);
+  _habApply(k,d);
 }
+// After a day is drawn, fetch the days either side so the arrows feel instant
+let _habAheadT=null;
+function _habPrefetch(k){
+  clearTimeout(_habAheadT);
+  _habAheadT=setTimeout(()=>{
+    const d=new Date(k+'T12:00:00');
+    [-1,1].forEach(n=>{const x=new Date(d);x.setDate(d.getDate()+n);const xs=_ld(x);const c=_habCache.get(xs);
+      if(!c||(!c.p&&(c.dirty||Date.now()-c.at>60000)))_habFetch(xs).catch(()=>{});
+      _actLoadAhead(xs);});
+  },250);
+}
+// Loads one day's habits (reading, film, course, gym) and returns them. Independent questions
+// are asked at the same time, so a day costs two round trips instead of five or six.
 async function _loadHabitsNet(dateStr){
-  HAB_DATA={gym:null,book:null,books:[],film:null,course:null,bookDone:false,bookLogId:null,filmDone:false,filmLogId:null,courseDone:false,courseLogId:null};
-  if(!_OK)return;
-  // Use local date string to match Life Manager's timezone
-  const localDateStr=dateStr||(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
+  const HD={gym:null,book:null,books:[],film:null,course:null,bookDone:false,bookLogId:null,filmDone:false,filmLogId:null,courseDone:false,courseLogId:null,readingBehind:0,readingOptionalOnly:false};
+  if(!_OK)return HD;
+  const localDateStr=dateStr||_ld(new Date());
+  HD._date=localDateStr;
+  const todayStr=_ld(new Date()),isToday=localDateStr===todayStr;
+  const parse=row=>{let m={};try{m=row.meta?(typeof row.meta==='string'?JSON.parse(row.meta):row.meta):{};}catch(e){}return{...row,meta:m};};
   try{
-    const{data:feed}=await supaFrom('omni_schedule_feed')
-      .select('*').eq('date',localDateStr).eq('source_app','life');
-    if(feed){
-      feed.forEach(row=>{
-        // Parse meta if it's a JSON string
-        const m=row.meta?(typeof row.meta==='string'?JSON.parse(row.meta):row.meta):{};
-        const rowWithMeta={...row,meta:m};
-        if(row.type==='book'||row.type==='reading'||row.type==='reading-review'){
-          HAB_DATA.books.push(rowWithMeta);
-          HAB_DATA.book=HAB_DATA.books[0]; // legacy single ref = first book
-        }
-        if(row.type==='film')HAB_DATA.film=rowWithMeta;
-        if(row.type==='course')HAB_DATA.course=rowWithMeta;
-      });
-    }
-    // Gym: check if session exists
-    const{data:gym}=await supaFrom('omni_gym_sessions').select('id,session_type').eq('date',dateStr).limit(1);
-    if(gym?.length)HAB_DATA.gym=gym[0];
-    // Reading: same rule as Life Manager. A plan day is done when the furthest page reached
-    // covers its last page. On today, every open day of this week is listed as its own task.
-    HAB_DATA._date=localDateStr;HAB_DATA.readingBehind=0;
-    const todayStr=_ld(new Date());
-    let stack=[];
-    if(localDateStr===todayStr){
-      const{data:early}=await supaFrom('omni_schedule_feed').select('*').eq('source_app','life')
-        .in('type',['reading','reading-review']).lt('date',todayStr).order('date',{ascending:true});
-      (early||[]).forEach(row=>{
-        let m={};try{m=row.meta?(typeof row.meta==='string'?JSON.parse(row.meta):row.meta):{};}catch(e){}
-        const r={...row,meta:m};if(_bkNew(r))stack.push(r);
-      });
-    }
-    await _bookProgress(stack.concat(HAB_DATA.books),dateStr);
-    if(stack.length){
-      const ws=await _lmWeekStart(todayStr);
-      const open=[];
-      stack.forEach(r=>{if(r._done)return;if(r.date<ws)HAB_DATA.readingBehind++;else{r._overdue=true;open.push(r);}});
-      HAB_DATA.books=open.concat(HAB_DATA.books);
-    }
+    // Round trip 1: the day's feed, gym, and (today only) earlier unfinished and upcoming reading
+    const [feedR,gymR,earlyR,nextR]=await Promise.all([
+      supaFrom('omni_schedule_feed').select('*').eq('date',localDateStr).eq('source_app','life'),
+      supaFrom('omni_gym_sessions').select('id,session_type').eq('date',localDateStr).limit(1),
+      isToday?supaFrom('omni_schedule_feed').select('*').eq('source_app','life').in('type',['reading','reading-review']).lt('date',todayStr).order('date',{ascending:true}):null,
+      isToday?supaFrom('omni_schedule_feed').select('*').eq('source_app','life').in('type',['reading','reading-review']).gt('date',todayStr).order('date',{ascending:true}).limit(30):null
+    ]);
+    (feedR&&feedR.data||[]).forEach(row=>{
+      const r=parse(row);
+      if(row.type==='book'||row.type==='reading'||row.type==='reading-review'){HD.books.push(r);HD.book=HD.books[0];}
+      if(row.type==='film')HD.film=r;
+      if(row.type==='course')HD.course=r;
+    });
+    if(gymR&&gymR.data&&gymR.data.length)HD.gym=gymR.data[0];
+    const stack=[];
+    (earlyR&&earlyR.data||[]).forEach(row=>{const r=parse(row);if(_bkNew(r))stack.push(r);});
     // Nothing planned today (a rest day or holiday): the next pages of each running book are
     // offered as an optional task. Ticking puts you ahead; leaving it is never "missed".
-    HAB_DATA.readingOptionalOnly=false;
-    if(localDateStr===todayStr&&!HAB_DATA.books.length){
-      const{data:next}=await supaFrom('omni_schedule_feed').select('*').eq('source_app','life')
-        .in('type',['reading','reading-review']).gt('date',todayStr).order('date',{ascending:true}).limit(30);
-      const seen={},opt=[];
-      (next||[]).forEach(row=>{
-        let m={};try{m=row.meta?(typeof row.meta==='string'?JSON.parse(row.meta):row.meta):{};}catch(e){}
-        const r={...row,meta:{...m}};
+    const opt=[];
+    if(isToday&&!HD.books.length){
+      const seen={};
+      (nextR&&nextR.data||[]).forEach(row=>{const r=parse(row);r.meta={...r.meta};
         if(!_bkNew(r)||!r.meta.running)return;
-        const k=r.source_id;
-        if(seen[k])return;seen[k]=1;r._optional=true;opt.push(r);
-      });
-      if(opt.length){
-        await _bookProgress(opt,dateStr);
-        opt.forEach(r=>{if(!r._done&&r._furthest>=(+r.meta.fromPage||0)){r.meta.fromPage=r._furthest+1;r.meta.pagesPlanned=(+r.meta.toPage)-r._furthest;}});
-        HAB_DATA.books=opt;HAB_DATA.readingOptionalOnly=true;
-      }
+        if(seen[r.source_id])return;seen[r.source_id]=1;r._optional=true;opt.push(r);});
     }
-    // Legacy single-book ref: the first task still open (or the first one)
-    if(HAB_DATA.books.length){
-      const first=HAB_DATA.books.find(b=>!b._done)||HAB_DATA.books[0];
-      HAB_DATA.book=first;
-      HAB_DATA.bookDone=HAB_DATA.books.every(b=>b._done);
-      HAB_DATA.bookLogId=first._logId||null;
+    // Round trip 2: reading progress, film and course ticks, all together
+    const filmP=HD.film&&HD.film.source_id?supaFrom('watch_log').select('id').eq('film_id',HD.film.source_id).eq('date',localDateStr).limit(1):null;
+    const courseP=HD.course&&HD.course.source_id?supaFrom('course_log').select('id').eq('course_id',HD.course.source_id).eq('date',localDateStr).limit(1):null;
+    const [,,wl,cl,ws]=await Promise.all([
+      _bookProgress(stack.concat(HD.books),localDateStr),
+      opt.length?_bookProgress(opt,localDateStr):null,
+      filmP,courseP,
+      stack.length?_lmWeekStart(todayStr):null
+    ]);
+    if(stack.length){
+      const open=[];
+      stack.forEach(r=>{if(r._done)return;if(r.date<ws)HD.readingBehind++;else{r._overdue=true;open.push(r);}});
+      HD.books=open.concat(HD.books);
     }
-    // Film: check watch_log (source of truth, syncs across devices)
-    if(HAB_DATA.film?.source_id){
-      const{data:wl}=await supaFrom('watch_log')
-        .select('id').eq('film_id',HAB_DATA.film.source_id).eq('date',dateStr).limit(1);
-      HAB_DATA.filmDone=!!(wl&&wl.length);
-      HAB_DATA.filmLogId=wl?.[0]?.id||null;
+    if(opt.length){
+      opt.forEach(r=>{if(!r._done&&r._furthest>=(+r.meta.fromPage||0)){r.meta.fromPage=r._furthest+1;r.meta.pagesPlanned=(+r.meta.toPage)-r._furthest;}});
+      HD.books=opt;HD.readingOptionalOnly=true;
     }
-    // Course: check course_log
-    if(HAB_DATA.course?.source_id){
-      const{data:cl}=await supaFrom('course_log')
-        .select('id').eq('course_id',HAB_DATA.course.source_id).eq('date',dateStr).limit(1);
-      HAB_DATA.courseDone=!!(cl&&cl.length);
-      HAB_DATA.courseLogId=cl?.[0]?.id||null;
+    if(HD.books.length){
+      const first=HD.books.find(b=>!b._done)||HD.books[0];
+      HD.book=first;HD.bookDone=HD.books.every(b=>b._done);HD.bookLogId=first._logId||null;
     }
-  }catch(e){console.warn('Habits load',e);}
+    if(wl){HD.filmDone=!!(wl.data&&wl.data.length);HD.filmLogId=wl.data&&wl.data[0]?wl.data[0].id:null;}
+    if(cl){HD.courseDone=!!(cl.data&&cl.data.length);HD.courseLogId=cl.data&&cl.data[0]?cl.data[0].id:null;}
+  }catch(e){console.warn('Habits load',e);HD._failed=true;}
+  return HD;
 }
 
 // ── Reading plan shared with Life Manager ─────────────────────────────────────
@@ -6023,11 +6051,14 @@ async function _bookFurthest(r){
   return{furthest:f,logs:data||[]};
 }
 async function _bookProgress(list,dateStr){
+  // Every book's progress is asked for at the same time
   const cache={};
+  list.forEach(bk=>{if(_bkNew(bk)){const k=bk.source_id+'|'+_bkIsRev(bk);if(!cache[k])cache[k]=_bookFurthest(bk);}});
+  const keys=Object.keys(cache),vals=await Promise.all(keys.map(k=>cache[k]));
+  keys.forEach((k,i)=>{cache[k]=vals[i];});
   for(const bk of list){
     if(_bkNew(bk)){
       const k=bk.source_id+'|'+_bkIsRev(bk);
-      if(!cache[k])cache[k]=await _bookFurthest(bk);
       bk._furthest=cache[k].furthest;
       bk._done=cache[k].furthest>=(+bk.meta.toPage||0);
       const own=cache[k].logs.find(l=>l.date===dateStr);
@@ -8186,29 +8217,45 @@ function _actById(id){return _actList().find(a=>a.id===id);}
 function _actWeekStart(ds){const d=new Date(ds+'T12:00:00');const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return _ld(d);}
 function _actWeekEnd(ws){const d=new Date(ws+'T12:00:00');d.setDate(d.getDate()+6);return _ld(d);}
 function _actDayName(ds){return DS[new Date(ds+'T12:00:00').getDay()];}
-// Week's ticks: kept in memory and on the device so the list draws at once
-let ACT_LOG=[],_actWk=null,_actP=null,_actAt=0,_actDirty=false;
-try{const c=JSON.parse(localStorage.getItem('omni_act_log')||'null');if(c&&c.wk){ACT_LOG=c.rows||[];_actWk=c.wk;}}catch(e){}
-function _actSaveLocal(){try{localStorage.setItem('omni_act_log',JSON.stringify({wk:_actWk,rows:ACT_LOG}));}catch(e){}}
-async function _actLoad(ds,force){
-  const ws=_actWeekStart(ds);
-  if(!force&&_actWk===ws&&!_actDirty&&Date.now()-_actAt<20000)return;
-  if(_actP&&_actP.ws===ws)return _actP.p;
-  if(!_OK){if(_actWk!==ws){_actWk=ws;ACT_LOG=[];}return;}
+// Ticks for every week looked at, kept together (each check filters by its own dates)
+let ACT_LOG=[],_actWkAt={},_actP={},_actDirty=false;
+try{const c=JSON.parse(localStorage.getItem('omni_act_log')||'null');
+  if(c&&Array.isArray(c.rows)){ACT_LOG=c.rows;if(c.v===2&&c.at)Object.keys(c.at).forEach(w=>{_actWkAt[w]=1;});else if(c.wk)_actWkAt[c.wk]=1;}}catch(e){}
+function _actSaveLocal(){try{localStorage.setItem('omni_act_log',JSON.stringify({v:2,rows:ACT_LOG,at:_actWkAt}));}catch(e){}}
+function _actFetchWeek(ws){
+  if(_actP[ws])return _actP[ws];
   const p=(async()=>{
-    const types=_actList().map(_actType);
-    const{data,error}=await supaFrom('omni_habit_log').select('id,date,type,meta').gte('date',ws).lte('date',_actWeekEnd(ws)).in('type',types.length?types:['-']);
-    if(error||!data)return;
-    // Keep ticks still on their way to the database
-    const pend=ACT_LOG.filter(r=>r._pending&&_actWk===ws);
-    ACT_LOG=data.map(r=>{let m=r.meta;try{if(typeof m==='string')m=JSON.parse(m);}catch(e){m={};}return{date:r.date,type:r.type,meta:m||{}};});
-    pend.forEach(r=>{if(!ACT_LOG.some(x=>x.date===r.date&&x.type===r.type))ACT_LOG.push(r);});
-    ACT_LOG=ACT_LOG.filter(r=>!(_actGone[r.type+'|'+r.date]));
-    _actWk=ws;_actAt=Date.now();_actDirty=false;_actSaveLocal();
-  })();
-  _actP={ws,p};
-  try{await p;}finally{if(_actP&&_actP.p===p)_actP=null;}
+    const we=_actWeekEnd(ws),types=_actList().map(_actType);
+    const{data,error}=await supaFrom('omni_habit_log').select('id,date,type,meta').gte('date',ws).lte('date',we).in('type',types.length?types:['-']);
+    if(error||!data)return false;
+    const inWk=r=>r.date>=ws&&r.date<=we;
+    const before=JSON.stringify(ACT_LOG.filter(inWk).map(r=>[r.date,r.type,r.meta]).sort());
+    const pend=ACT_LOG.filter(r=>r._pending&&inWk(r));
+    let rows=data.map(r=>{let m=r.meta;try{if(typeof m==='string')m=JSON.parse(m);}catch(e){m={};}return{date:r.date,type:r.type,meta:m||{}};});
+    pend.forEach(r=>{if(!rows.some(x=>x.date===r.date&&x.type===r.type))rows.push(r);});
+    rows=rows.filter(r=>!_actGone[r.type+'|'+r.date]);
+    ACT_LOG=ACT_LOG.filter(r=>!inWk(r)).concat(rows);
+    // keep about two months around today on the device
+    const lo=_ld(new Date(Date.now()-60*864e5)),hi=_ld(new Date(Date.now()+60*864e5));
+    ACT_LOG=ACT_LOG.filter(r=>r.date>=lo&&r.date<=hi);
+    _actWkAt[ws]=Date.now();_actSaveLocal();
+    return JSON.stringify(rows.map(r=>[r.date,r.type,r.meta]).sort())!==before;
+  })().finally(()=>{delete _actP[ws];});
+  _actP[ws]=p;return p;
 }
+async function _actLoad(ds,force){
+  if(!_OK)return;
+  if(_actDirty){_actDirty=false;_actWkAt={};force=true;}
+  const ws=_actWeekStart(ds),at=_actWkAt[ws];
+  if(!force&&at&&Date.now()-at<20000)return;
+  if(!force&&at){
+    // Draw from what is here now; refresh behind and redraw only if something changed
+    _actFetchWeek(ws).then(ch=>{if(ch&&_actWeekStart(_dayDate())===ws&&_curTab==='planner')_actRedraw(_dayDate());}).catch(()=>{});
+    return;
+  }
+  await _actFetchWeek(ws);
+}
+function _actLoadAhead(ds){const ws=_actWeekStart(ds),at=_actWkAt[ws];if(!at||Date.now()-at>60000)_actFetchWeek(ws).catch(()=>{});}
 const _actGone={};   // unticks still being deleted
 function _actDone(a,ds){return ACT_LOG.find(r=>r.type===_actType(a)&&r.date===ds)||null;}
 function _actCount(a,ds){const ws=_actWeekStart(ds),we=_actWeekEnd(ws);return ACT_LOG.filter(r=>r.type===_actType(a)&&r.date>=ws&&r.date<=we).length;}
@@ -8286,7 +8333,7 @@ function _actRowsHTML(ds){
   return _actsFor(ds).map(a=>{
     const d=_actDone(a,ds),cnt=_actCount(a,ds),times=+a.times||1;
     let sub;
-    if(a.kind==='fixed')sub=[a.time,a.dur?a.dur+' min':''].filter(Boolean).join(' · ');
+    if(a.kind==='fixed')sub=[a.time||'Today',a.dur?a.dur+' min':''].filter(Boolean).join(' · ');
     else{const left=_actLeft(a,ds);sub=`${cnt} of ${times} this week`+(left.length&&!d?' · left: '+left.join(', '):'');}
     const met=a.kind==='weekly'&&!d&&cnt>=times;
     if(met)sub=`Week done · ${cnt} of ${times} ✓ · extra is optional`;
@@ -8333,7 +8380,7 @@ function _actMgrRender(){
 }
 function _actDesc(a){
   const days=(a.days||[]).length?(a.days||[]).join(' '):'any day';
-  if(a.kind==='fixed')return`${days} · ${a.time||'no time'}${a.dur?' · '+a.dur+' min':''}`;
+  if(a.kind==='fixed')return`${days} · ${a.time||'any time'}${a.dur?' · '+a.dur+' min':''}`;
   return`${a.times||1}× a week · ${days}${(a.variants||[]).length?' · '+a.variants.join(' / '):''}`;
 }
 function actEditOpen(id){
@@ -8348,9 +8395,9 @@ function _actFormHTML(a){
     ${lab('Icon and colour')}<div class="act-row2">${ACT_ICONS.map(i=>`<button class="act-ic${a.icon===i?' on':''}" onclick="_actF('icon','${i}')">${icn(i,18)}</button>`).join('')}</div>
     <div class="act-row2" style="margin-top:6px">${ACT_COLORS.map(c=>`<button class="act-col${a.color===c?' on':''}" style="background:${c}" onclick="_actF('color','${c}')"></button>`).join('')}</div>
     ${lab('When')}<div class="act-seg"><button class="${a.kind==='fixed'?'on':''}" onclick="_actF('kind','fixed')">Set days and time</button><button class="${a.kind==='weekly'?'on':''}" onclick="_actF('kind','weekly')">Times a week</button></div>
-    ${a.kind==='weekly'?`${lab('How many times a week')}<input id="af-times" class="act-in" type="number" min="1" max="14" value="${a.times||1}" style="width:90px">`:''}
+    ${a.kind==='weekly'?`${lab('How many times a week')}<div style="display:flex;align-items:center;gap:8px"><input id="af-times" class="act-in" type="number" min="1" max="14" value="${a.times||1}" style="width:90px"><span class="act-note" style="margin:0">${(a.days||[]).length?((+a.times||1)>=a.days.length?'every day you picked':'any '+(a.times||1)+' of the '+a.days.length+' days you picked'):'any days you like'}</span></div>`:''}
     ${lab(a.kind==='fixed'?'Days':'Only on these days (leave empty for any day)')}<div class="act-row2">${_AWK.map(d=>`<button class="act-day${(a.days||[]).includes(d)?' on':''}" onclick="_actDay('${d}')">${d}</button>`).join('')}</div>
-    <div style="display:flex;gap:10px"><div style="flex:1">${lab(a.kind==='fixed'?'Time':'Usual time (optional)')}<input id="af-time" class="act-in" type="time" value="${a.time||''}"></div>
+    <div style="display:flex;gap:10px"><div style="flex:1">${lab(a.kind==='fixed'?'Time (optional)':'Usual time (optional)')}<input id="af-time" class="act-in" type="time" value="${a.time||''}"></div>
     <div style="flex:1">${lab('Minutes')}<input id="af-dur" class="act-in" type="number" min="0" max="600" value="${a.dur||''}"></div></div>
     ${lab('Kinds (optional, comma between)')}<input id="af-var" class="act-in" value="${_esc((a.variants||[]).join(', '))}" placeholder="With friend, Solo">
     <label class="act-chk"><input type="checkbox" id="af-timer" ${a.timer?'checked':''}> Show a timer button</label>
@@ -8370,12 +8417,16 @@ function _actGrab(){
   const t=el('af-timer');if(t)a.timer=t.checked;
 }
 function _actF(k,val){_actGrab();_actEdit[k]=val;_actMgrRender();}
-function _actDay(d){_actGrab();const s=_actEdit.days||(_actEdit.days=[]);const i=s.indexOf(d);if(i>=0)s.splice(i,1);else s.push(d);s.sort((x,y)=>_AWK.indexOf(x)-_AWK.indexOf(y));_actMgrRender();}
+function _actDay(d){_actGrab();const s=_actEdit.days||(_actEdit.days=[]);
+  // "Times a week" follows the days when it matched them (2 days picked, 2 times → 3 and 3)
+  const follow=!s.length?false:(+_actEdit.times||1)===s.length;
+  const i=s.indexOf(d);if(i>=0)s.splice(i,1);else s.push(d);
+  if(_actEdit.kind==='weekly'&&s.length&&(follow||+_actEdit.times>s.length))_actEdit.times=s.length;s.sort((x,y)=>_AWK.indexOf(x)-_AWK.indexOf(y));_actMgrRender();}
 async function actSave(){
   _actGrab();const a=_actEdit;
   if(!a.name){showToast('Give it a name');return;}
   if(a.kind==='fixed'&&!(a.days||[]).length){showToast('Pick at least one day');return;}
-  if(a.kind==='fixed'&&!a.time){showToast('Pick a time');return;}
+  if(a.kind==='weekly'&&(a.days||[]).length&&a.times>a.days.length)a.times=a.days.length;
   const L=_actList().slice();
   if(!a.id){a.id=Math.random().toString(36).slice(2,9);L.push(a);}
   else{const i=L.findIndex(x=>x.id===a.id);if(i>=0)L[i]=a;else L.push(a);}
