@@ -329,6 +329,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .nl-btn{flex:1;padding:11px 6px;border-radius:9px;border:1px solid #dee2e6;background:#fff;font-size:13px;font-weight:800;cursor:pointer}
 .nl-btn.p{background:#00205B;border-color:#00205B;color:#fff}
 .td-chip.on.chk{background:#16a34a;border-color:#16a34a;color:#fff}
+.td-chip.on.miss{background:#c2410c;border-color:#c2410c;color:#fff}
 #mp-sheet{position:fixed;inset:0;z-index:10050;background:#f8f9fa;display:flex;flex-direction:column}
 #mp-sheet .mp-top,#tn-sheet .mp-top{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#15803d;color:#fff}
 #mp-sheet .mp-top b,#tn-sheet .mp-top b{flex:1;font-size:15px;line-height:1.2}
@@ -24334,15 +24335,21 @@ function tdCheck(date,idx,postId){
 function _tdMarkOf(date,slot,name){const a=_tdGet('tutorAttendance')[date];return (a&&a.m&&a.m[slot+'|'+name])||'';}
 function tdMark(date,slot,name,v){
   const all=_tdGet('tutorAttendance');const a=all[date]=all[date]||{off:{},m:{}};a.off=a.off||{};a.m=a.m||{};
-  if(v==='off'){if(a.off[name])delete a.off[name];else a.off[name]=true;}
+  if(v==='off'){if(a.off[name])delete a.off[name];else a.off[name]=true;_tdMore.delete(date+'|'+slot+'|'+name);}
   else{const k=slot+'|'+name;if(a.m[k]===v)delete a.m[k];else a.m[k]=v;}
   _tdPut('tutorAttendance',all);_tdRepaint();
 }
+// Marks next to a tutor. Shown: Late · Not there · ⋯ (⋯ opens Excused and Absent today).
+//   Late / Not there / Excused → this duty only;  Absent today → every duty today.
+let _tdMore=new Set();
+function tdMore(k){if(_tdMore.has(k))_tdMore.delete(k);else _tdMore.add(k);_tdRepaint();}
 function _tdChips(date,slot,name){
   const off=tutorOffToday(name,date),m=_tdMarkOf(date,slot,name);
   const n=_esc(name).replace(/"/g,'&quot;');
   const c=(v,l,cls,on)=>`<button class="td-chip ${cls}${on?' on':''}" data-n="${n}" onclick="event.stopPropagation();tdMark('${date}','${slot}',this.dataset.n,'${v}')">${l}</button>`;
-  return `<div class="td-chips">${off?'':c('late','Late','late',m==='late')+c('exc','Excused','exc',m==='exc')}${c('off',off?'Absent today':'Absent','off',off)}</div>`;
+  if(off)return `<div class="td-chips">${c('off','Absent today','off',true)}</div>`;
+  const k=date+'|'+slot+'|'+name,more=_tdMore.has(k)||m==='exc';
+  return `<div class="td-chips">${c('late','Late','late',m==='late')}${c('miss','Not there','miss',m==='miss')}${more?c('exc','Excused','exc',m==='exc')+c('off','Absent today','off',false):`<button class="td-chip" data-k="${_esc(k).replace(/"/g,'&quot;')}" onclick="event.stopPropagation();tdMore(this.dataset.k)" aria-label="More">⋯</button>`}</div>`;
 }
 // repaint every tutor card on screen without rebuilding the page
 let _tdCards={};
@@ -24353,7 +24360,8 @@ function _tdRouteHtml(idx,day,date,label){
   const posts=_tdPostsFor(idx,day,date);
   const slot='s'+idx;
   const done=posts.filter(p=>_tdChecked(date,idx,p.id)).length;
-  return `<div class="td-card" id="td-route-${idx}"><div class="td-card-h">YOUR ROUTE · ${posts.length?done+' OF '+posts.length+' CHECKED':'NO POSTS'}<button data-t="${_esc(label||'').replace(/"/g,'&quot;')}" onclick="tdPostsOpen(${idx},'${day}',this.dataset.t)">✎ Posts</button></div>
+  const missing=posts.reduce((n,p)=>n+p.people.filter(x=>x.name&&(_tdMarkOf(date,slot,x.name)==='miss'||tutorOffToday(x.name,date))).length,0);
+  return `<div class="td-card" id="td-route-${idx}"><div class="td-card-h">YOUR ROUTE · ${posts.length?done+' OF '+posts.length+' CHECKED':'NO POSTS'}${missing?' · <span style="color:#fb923c">'+missing+' NOT THERE</span>':''}<button data-t="${_esc(label||'').replace(/"/g,'&quot;')}" onclick="tdPostsOpen(${idx},'${day}',this.dataset.t)">✎ Posts</button></div>
     ${posts.length?posts.map((p,i)=>{const chk=_tdChecked(date,idx,p.id);
       return `<div class="td-row" style="flex-wrap:wrap;align-items:flex-start">
         <button class="td-chip chk${chk?' on':''}" onclick="tdCheck('${date}',${idx},'${p.id}')" style="width:34px;height:30px;font-size:14px;padding:0" aria-label="Checked">${chk?'✓':(i+1)}</button>
@@ -40095,7 +40103,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v272';
+const APP_BUILD='v273';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
