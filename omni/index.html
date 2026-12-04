@@ -5589,7 +5589,17 @@ async function renderDash(){
   // ── READING card: logged pages read (orange) and revised (green) on one bar ──
   const rc=el('dc-reading-main');
   if(rc){
-    const list=(HAB_DATA.books||[]).length?HAB_DATA.books:(HAB_DATA.book?[HAB_DATA.book]:[]);
+    const raw=(HAB_DATA.books||[]).length?HAB_DATA.books:(HAB_DATA.book?[HAB_DATA.book]:[]);
+    // One bar per book: days you're behind on are folded into today's outline
+    const groups=[];
+    raw.forEach(f=>{const k=f.source_id+'|'+_bkIsRev(f);let g=groups.find(x=>x.k===k);if(!g){g={k,items:[]};groups.push(g);}g.items.push(f);});
+    const list=groups.map(g=>{
+      const open=g.items.filter(x=>!x._done),src=open.length?open:g.items;
+      const mm=x=>typeof x.meta==='string'?JSON.parse(x.meta||'{}'):x.meta||{};
+      const f0=g.items[0];
+      return{...f0,_done:!open.length,_behind:open.filter(x=>x._overdue).length,
+        meta:{...mm(f0),fromPage:Math.min(...src.map(x=>+mm(x).fromPage||0)),toPage:Math.max(...src.map(x=>+mm(x).toPage||0))}};
+    });
     if(list.length){
       rc.innerHTML=list.map(feed=>{
         const m=typeof feed.meta==='string'?JSON.parse(feed.meta||'{}'):feed.meta||{};
@@ -5612,7 +5622,7 @@ async function renderDash(){
           <div style="display:flex;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--tx4);margin-top:4px">
             <span><span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--acc);opacity:${isRev?.45:1};margin-right:4px"></span>Read ${readTo}/${total}</span>
             ${isRev?`<span><span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--ok,#3a8);margin-right:4px"></span>Revised ${revTo}/${total}</span>`:''}
-            ${from&&to&&!done?`<span>┆ today ${from}–${to}</span>`:''}
+            ${from&&to&&!done?`<span>┆ today ${from}–${to}${feed._behind?' (incl. '+feed._behind+' day'+(feed._behind>1?'s':'')+' behind)':''}</span>`:''}
           </div></div>`:'';
         return`<div style="margin-bottom:.5rem">
           <div style="font-size:13px;font-weight:600;color:var(--tx);margin-bottom:2px">${title}${isRev?' <span style="font-size:11px;color:var(--ok,#3a8);font-weight:700">· revision</span>':''}${feed._optional?' <span style="font-size:11px;color:var(--tx4)">· optional</span>':''}</div>
