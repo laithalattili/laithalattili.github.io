@@ -330,6 +330,10 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .nl-btn.p{background:#00205B;border-color:#00205B;color:#fff}
 .td-chip.on.chk{background:#16a34a;border-color:#16a34a;color:#fff}
 .td-chip.on.miss{background:#c2410c;border-color:#c2410c;color:#fff}
+.td-chip[disabled]{cursor:default}
+.td-lock{display:flex;align-items:center;gap:8px;margin:-2px 0 8px;padding:6px 8px;border-radius:8px;background:rgba(148,163,184,.12);font-size:11px;font-weight:700;color:#94a3b8}
+.td-lock.open{background:rgba(245,159,0,.14);color:#fbbf24}
+.td-lock button{margin-left:auto;font-size:11px;font-weight:800;padding:4px 10px;border-radius:7px;border:1px solid rgba(245,159,0,.5);background:rgba(245,159,0,.12);color:#f59f00;cursor:pointer}
 #mp-sheet{position:fixed;inset:0;z-index:10050;background:#f8f9fa;display:flex;flex-direction:column}
 #mp-sheet .mp-top,#tn-sheet .mp-top{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#15803d;color:#fff}
 #mp-sheet .mp-top b,#tn-sheet .mp-top b{flex:1;font-size:15px;line-height:1.2}
@@ -24346,15 +24350,35 @@ function tdMore(k){if(_tdMore.has(k))_tdMore.delete(k);else _tdMore.add(k);_tdRe
 function _tdChips(date,slot,name){
   const off=tutorOffToday(name,date),m=_tdMarkOf(date,slot,name);
   const n=_esc(name).replace(/"/g,'&quot;');
-  const c=(v,l,cls,on)=>`<button class="td-chip ${cls}${on?' on':''}" data-n="${n}" onclick="event.stopPropagation();tdMark('${date}','${slot}',this.dataset.n,'${v}')">${l}</button>`;
+  const c=(v,l,cls,on)=>`<button class="td-chip ${cls}${on?' on':''}" data-n="${n}"${_tdRenderLocked?' disabled':''} onclick="event.stopPropagation();tdMark('${date}','${slot}',this.dataset.n,'${v}')">${l}</button>`;
+  if(_tdRenderLocked){const lab={late:'Late',miss:'Not there',exc:'Excused'}[m];return `<div class="td-chips">${off?c('off','Absent today','off',true):lab?c(m,lab,m==='exc'?'exc':m,true):'<span style="font-size:11px;color:#4ade80;font-weight:700">present</span>'}</div>`;}
   if(off)return `<div class="td-chips">${c('off','Absent today','off',true)}</div>`;
   const k=date+'|'+slot+'|'+name,more=_tdMore.has(k)||m==='exc';
   return `<div class="td-chips">${c('late','Late','late',m==='late')}${c('miss','Not there','miss',m==='miss')}${more?c('exc','Excused','exc',m==='exc')+c('off','Absent today','off',false):`<button class="td-chip" data-k="${_esc(k).replace(/"/g,'&quot;')}" onclick="event.stopPropagation();tdMore(this.dataset.k)" aria-label="More">⋯</button>`}</div>`;
 }
 // repaint every tutor card on screen without rebuilding the page
 let _tdCards={};
+// Looking back in live mode: a past duty's record is shown LOCKED (read-only)
+// with an Edit button; a future one is shown read-only with no Edit.
+let _tdLockOpts={},_tdUnlocked=new Set(),_tdRenderLocked=false;
 function _tdRepaint(){Object.entries(_tdCards).forEach(([id,fn])=>{const el=document.getElementById(id);if(!el){delete _tdCards[id];return;}try{el.outerHTML=fn();}catch(e){}});}
-function _tdCard(id,fn){_tdCards[id]=fn;return fn();}
+function _tdCard(id,fn){
+  const wrapped=()=>{
+    const o=_tdLockOpts[id];const locked=!!(o&&!_tdUnlocked.has(id));
+    _tdRenderLocked=locked;
+    let h;try{h=fn();}finally{_tdRenderLocked=false;}
+    if(o){
+      const bar=locked
+        ?`<div class="td-lock">🔒 ${o.canEdit?'Locked — this duty is over':'Not started yet'}${o.canEdit?`<button onclick="tdUnlock('${id}')">✎ Edit</button>`:''}</div>`
+        :`<div class="td-lock open">✎ Editing a past duty<button onclick="tdLock('${id}')">Done</button></div>`;
+      h=h.replace(/^(<div[^>]*>)/,'$1'+bar);
+    }
+    return h;
+  };
+  _tdCards[id]=wrapped;return wrapped();
+}
+function tdUnlock(id){_tdUnlocked.add(id);_tdRepaint();}
+function tdLock(id){_tdUnlocked.delete(id);_tdRepaint();}
 // Break duty: your route, in your order
 function _tdRouteHtml(idx,day,date,label){
   const posts=_tdPostsFor(idx,day,date);
@@ -24364,11 +24388,11 @@ function _tdRouteHtml(idx,day,date,label){
   return `<div class="td-card" id="td-route-${idx}"><div class="td-card-h">YOUR ROUTE · ${posts.length?done+' OF '+posts.length+' CHECKED':'NO POSTS'}${missing?' · <span style="color:#fb923c">'+missing+' NOT THERE</span>':''}<button data-t="${_esc(label||'').replace(/"/g,'&quot;')}" onclick="tdPostsOpen(${idx},'${day}',this.dataset.t)">✎ Posts</button></div>
     ${posts.length?posts.map((p,i)=>{const chk=_tdChecked(date,idx,p.id);
       return `<div class="td-row" style="flex-wrap:wrap;align-items:flex-start">
-        <button class="td-chip chk${chk?' on':''}" onclick="tdCheck('${date}',${idx},'${p.id}')" style="width:34px;height:30px;font-size:14px;padding:0" aria-label="Checked">${chk?'✓':(i+1)}</button>
+        <button class="td-chip chk${chk?' on':''}"${_tdRenderLocked?' disabled':''} onclick="tdCheck('${date}',${idx},'${p.id}')" style="width:34px;height:30px;font-size:14px;padding:0" aria-label="Checked">${chk?'✓':(i+1)}</button>
         <div style="flex:1;min-width:0">
           <div style="font-size:11px;color:#9ca3af;font-weight:700;margin-bottom:2px">${_esc(p.loc||'Post '+(i+1))}</div>
           ${p.people.length?p.people.map(x=>{const off=x.name&&tutorOffToday(x.name,date);
-            return `<div style="display:flex;align-items:center;gap:6px;padding:3px 0"><div class="td-who${off?' off':''}" onclick="tdCoverPick(${idx},'${day}','${date}','${p.id}',${x.slot})" style="cursor:pointer">${_esc(x.name||'— nobody —')}${x.covered?' <span style="color:#fbbf24;text-decoration:none;font-size:10px">cover</span>':''}${off?' <span style="color:#f87171;text-decoration:none;font-size:11px">needs cover</span>':''}</div>${x.name?_tdChips(date,slot,x.name):''}</div>`;}).join('')
+            return `<div style="display:flex;align-items:center;gap:6px;padding:3px 0"><div class="td-who${off?' off':''}" ${_tdRenderLocked?'':`onclick="tdCoverPick(${idx},'${day}','${date}','${p.id}',${x.slot})"`} style="cursor:pointer">${_esc(x.name||'— nobody —')}${x.covered?' <span style="color:#fbbf24;text-decoration:none;font-size:10px">cover</span>':''}${off?' <span style="color:#f87171;text-decoration:none;font-size:11px">needs cover</span>':''}</div>${x.name?_tdChips(date,slot,x.name):''}</div>`;}).join('')
             :'<div class="td-who" style="color:#6b7280">— nobody —</div>'}
         </div></div>`;}).join('')
       :'<div style="font-size:12px;color:#6b7280;padding:4px 0">No posts yet — tap ✎ Posts to set locations and tutors.</div>'}
@@ -24387,15 +24411,17 @@ function _ftHtml(date){
     return `<div class="td-row"><div class="td-who${off?' off':''}">${_esc(n)}<small>${st}${f.loc?' · '+_esc(f.loc):''}</small></div>${_tdChips(date,'ft',n)}</div>`;}).join(''):'<div style="font-size:12px;color:#6b7280">No tutor on night duty today.</div>'}</div>`;
 }
 // What live mode adds under the current event
-function _tdAppend(body,ctx,cell,offset,idx,day){
+function _tdAppend(body,ctx,cell,offset,idx,day,opts){
   if(offset!==0)return;
   const date=_todayStr(),c=(cell&&cell.cat)||ctx.tp;
+  ['td-route-'+idx,'td-asm-'+idx,'td-hact-'+idx,'td-ft'].forEach(id=>{if(opts)_tdLockOpts[id]=opts;else{delete _tdLockOpts[id];_tdUnlocked.delete(id);}});
   let h='';
   if(c==='gduty')h=_tdCard('td-route-'+idx,()=>_tdRouteHtml(idx,day,date,ctx.label));
   else if(c==='assembly')h=_tdCard('td-asm-'+idx,()=>_tdListHtml('td-asm-'+idx,'TUTORS · EVERYONE ASSUMED PRESENT',(TUTORS||[]).map(t=>t.name),date,'s'+idx));
   else if(c==='hact')h=_tdCard('td-hact-'+idx,()=>_tdListHtml('td-hact-'+idx,'TUTORS ON HOUSE ACTIVITY',(typeof FRIDAY_DUTIES!=='undefined'&&FRIDAY_DUTIES[date])||[],date,'s'+idx));
   if(c==='duty'&&t2m(ctx.st||'00:00')>=17*60)h+=_tdCard('td-ft',()=>_ftHtml(date));
   if(h){const w=document.createElement('div');w.innerHTML=h;body.appendChild(w);}
+  return !!h;
 }
 // Day view: the small extras under an event
 function _tdDayBits(cell,idx,day,date){
@@ -38740,7 +38766,10 @@ function _amPeekRender(){
     +'<button onclick="_amPeekClose()" ontouchend="event.preventDefault();event.stopPropagation();_amPeekClose()" style="touch-action:manipulation;min-height:36px;font-size:13px;font-weight:800;padding:6px 18px;border-radius:14px;border:none;background:#f59f00;color:#111;cursor:pointer;-webkit-tap-highlight-color:transparent">\u25cf Now</button>'
     +'</div>'
     +(isBoarding&&ev.stM<=(new Date().getHours()*60+new Date().getMinutes())?'<div style="padding:8px 12px 2px"><button onclick="_amPeekEditReg(\''+_pSess+'\')" style="width:100%;padding:11px;border-radius:10px;border:1px solid rgba(245,159,0,.5);background:rgba(245,159,0,.12);color:#f59f00;font-size:13px;font-weight:800;cursor:pointer">✎ Edit this register</button></div>':'')
-    +'<div id="am-peek-body" style="pointer-events:none;filter:grayscale(.55) brightness(.85);opacity:.9">'+inner+'</div>';
+    +'<div id="am-peek-body" style="pointer-events:none;filter:grayscale(.55) brightness(.85);opacity:.9">'+inner+'</div>'
+    +'<div id="am-peek-td" style="padding:0 12px"></div>';
+  try{const nowM=new Date().getHours()*60+new Date().getMinutes();const tdBox=document.getElementById('am-peek-td');
+    if(tdBox)_tdAppend(tdBox,ctx,cust,0,ev.rootIdx,dayName,{canEdit:ev.stM<=nowM});}catch(e){console.warn('peek td',e);}
   // Strip ids inside the preview so no live ticker (timers, counters, register
   // refreshers) can reach into it and animate a moment that hasn\'t happened.
   try{body.querySelectorAll('#am-peek-body [id]').forEach(el=>el.removeAttribute('id'));}catch(e){}
@@ -40103,7 +40132,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v273';
+const APP_BUILD='v274';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
