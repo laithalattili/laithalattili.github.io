@@ -415,6 +415,59 @@ input:focus,select:focus{border-color:var(--ink)}
 .mod-highlight{background:var(--amb-bg) !important;border-color:var(--amb) !important}
 @media print{.sidebar,.bottom-nav,.sticky-bar,.mob-topbar,.btn,.icon-btn,.sbar-btn{display:none!important}.main-area{margin-left:0!important}.page{display:block!important;padding:10px!important}}
 .sb-footer{padding:10px 18px;border-top:.5px solid var(--brd);font-size:11px;color:var(--ink3)}
+
+/* ── Daily Log (phone-first) ── */
+.lg-form{background:var(--surf);border:.5px solid var(--brd);border-radius:16px;padding:12px}
+.lg-mode{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--amb);text-align:center;margin-bottom:2px}
+.lg-amt-row{display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 0 2px}
+.lg-amt{font-size:42px;font-weight:700;font-family:var(--mono);letter-spacing:-.04em;border:none!important;background:transparent!important;color:var(--ink);text-align:right;width:46%;min-width:0;outline:none;padding:0!important;box-shadow:none!important;caret-color:var(--grn)}
+.lg-amt-cur{font-size:18px;font-weight:700;color:var(--ink3);font-family:var(--mono);min-width:44px}
+.lg-chips{display:flex;justify-content:center;gap:8px;margin:4px 0 10px;flex-wrap:wrap}
+.lg-chip{position:relative;display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:999px;background:var(--surf2);border:.5px solid var(--brd);font-size:12px;color:var(--ink2);font-family:var(--f);cursor:pointer;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-chip.on{background:var(--amb-bg);color:var(--amb);border-color:var(--amb)}
+.lg-chip input[type=date]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;padding:0;border:0}
+.lg-note-wrap{margin:0 0 10px}.lg-note-wrap input{width:100%}
+.lg-holcat{margin:0 0 10px}
+.lg-cat-lbl{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin:0 2px 7px}
+.lg-cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.lg-cat{min-width:0;text-align:left;padding:9px 11px 8px;border-radius:12px;border:.5px solid var(--brd2);background:var(--surf);font-family:var(--f);cursor:pointer;min-height:56px;-webkit-tap-highlight-color:transparent;transition:transform .08s,background .12s}
+.lg-cat:active{transform:scale(.97);background:var(--surf2)}
+.lg-cat.sel{border:1.5px solid var(--ink)}
+.lg-cat.wide{grid-column:1 / span 2}
+.lg-cat-top{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lg-cat-name{font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lg-cat-left{font-family:var(--mono);font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.lg-cat-bar{height:3px;border-radius:2px;background:var(--surf2);margin-top:6px;overflow:hidden}
+.lg-cat-bar>div{height:100%}
+.lg-cat-hol{border-color:#f2a65a}
+.lg-flash{animation:lgflash .5s}
+@keyframes lgflash{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.lg-edit{margin-top:10px}.lg-edit-row{display:flex;gap:7px;margin-top:7px}.lg-edit-row .btn{flex:1;justify-content:center}
+.lg-month{display:flex;align-items:center;gap:7px;margin:16px 0 4px}
+.lg-month-lbl{font-size:13px;font-weight:700;color:var(--ink);flex:1}
+.lg-sum{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:var(--ink2);margin:2px 2px 0}
+.lg-sum-bar{height:4px;border-radius:2px;background:var(--surf);margin:6px 0 4px;overflow:hidden}
+.lg-sum-bar>div{height:100%}
+.lg-sum-sub{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);margin:0 2px 6px}
+.lg-day-hd{position:sticky;top:var(--sticky-h);z-index:5;background:var(--bg);display:flex;justify-content:space-between;padding:10px 2px 6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.lg-day{background:var(--surf);border-radius:12px;border:.5px solid var(--brd);margin-bottom:6px;overflow:hidden}
+.lg-row{display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lg-row+.lg-row{border-top:.5px solid var(--brd)}
+.lg-row:active{background:var(--surf2)}
+.lg-row.editing{background:var(--amb-bg)}
+.lg-row-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.lg-row-t{flex:1;min-width:0;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-row-s{font-size:11px;color:var(--ink3);margin-left:6px}
+.lg-row-a{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--red);white-space:nowrap}
+.lg-row-c{font-size:10px;color:var(--ink3);margin-left:3px;font-weight:600}
+.lg-pill{font-size:12px;color:var(--ink3);padding:6px 12px;border:.5px solid var(--brd2);border-radius:999px;background:transparent;font-family:var(--f);cursor:pointer}
+.lg-toast{position:fixed;left:14px;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:120;background:var(--ink);color:var(--bg);border-radius:12px;padding:11px 14px;display:flex;align-items:center;gap:10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.25);max-width:520px;margin:0 auto}
+.lg-toast b.u{color:#7fd39b;cursor:pointer;padding:4px 2px}
+.lg-bchip{display:flex;align-items:center;gap:8px;width:100%;border:1px solid var(--amb);background:var(--amb-bg);color:var(--amb);border-radius:10px;padding:7px 11px;font-size:12px;font-weight:600;margin:0 0 10px;font-family:var(--f);text-align:left;cursor:pointer}
+.lg-bchip span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.on-log:not(.log-banners-open) #finance-banner,body.on-log:not(.log-banners-open) #workhol-banner{display:none!important}
+@media(max-width:720px){.lg-day-hd{top:calc(var(--sticky-h) + 46px)}}
+@media(min-width:721px){.lg-cats{grid-template-columns:repeat(3,minmax(0,1fr))}.lg-cat.wide{grid-column:auto}.lg-toast{left:240px}}
 </style>
 </head>
 <body>
@@ -553,38 +606,50 @@ input:focus,select:focus{border-color:var(--ink)}
 
 <!-- DAILY LOG -->
 <div id="page-log" class="page">
-  <div class="page-hd"><div><div class="pg-title">Daily Log</div><div class="pg-sub">Tap entry to edit &middot; currency only, balances updated manually</div></div></div>
-  <div style="display:flex;gap:7px;align-items:center;margin-bottom:10px">
-    <button class="btn btn-sm" onclick="logMov(-1)">&laquo;</button>
-    <div class="badge-month" id="log-month-label" style="font-size:13px;font-weight:700;color:var(--ink);min-width:120px;text-align:center">&mdash;</div>
-    <button class="btn btn-sm" onclick="logMov(1)">&raquo;</button>
-    <button class="btn btn-sm" id="log-today-btn" onclick="logViewMon=null;renderLog();" style="display:none">Today</button>
-  </div>
-  <div id="log-hol-bar" style="margin-bottom:9px"></div>
-  <div id="log-month-summary" style="margin-bottom:11px"></div>
-  <button id="log-jump-btn" class="btn btn-p" style="display:none;position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:55;border-radius:999px;padding:10px 16px;font-size:13px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)" onclick="var f=document.querySelector('.log-amt-wrap');if(f){f.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(function(){var a=document.getElementById('log-amt');if(a)a.focus();},380);}">+ Add expense</button>
-  <div class="log-amt-wrap">
-    <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);margin-bottom:9px" id="log-mode-lbl">New Expense</div>
-    <input class="log-amt-big" type="number" id="log-amt" placeholder="0" min="0" step="0.01"/>
-    <div style="display:flex;justify-content:center;gap:8px;margin-top:9px;flex-wrap:wrap">
-      <div class="cur-tog" id="log-cur-tog"></div>
-      <input type="date" id="log-date" style="width:auto;font-size:12px;padding:4px 9px"/>
+  <div id="log-banner-chip"></div>
+  <div class="log-amt-wrap lg-form" id="lg-form">
+    <div class="lg-mode" id="log-mode-lbl" style="display:none">Editing entry</div>
+    <div class="lg-amt-row">
+      <input class="lg-amt" type="text" inputmode="decimal" id="log-amt" placeholder="0" autocomplete="off" enterkeyhint="done"/>
+      <span class="lg-amt-cur" id="log-amt-cur">RMB</span>
+    </div>
+    <div class="lg-chips">
+      <label class="lg-chip" id="log-date-chip"><span id="log-date-lbl">Today</span> &#9662;<input type="date" id="log-date" onchange="logDateChip()"/></label>
+      <div id="log-cur-tog"></div>
+      <button class="lg-chip" id="log-note-chip" type="button" onclick="logToggleNote()">+ Note</button>
+    </div>
+    <div class="lg-note-wrap" id="log-note-wrap" style="display:none"><input type="text" id="log-note" placeholder="e.g. lunch, Taobao, taxi&hellip;" oninput="logNoteChip()"/></div>
+    <div class="ig lg-holcat" id="log-holcat-wrap" style="display:none"><label>Holiday sub-category (optional)</label><input type="text" id="log-holcat" list="holcat-suggestions" placeholder="e.g. food, transport, gifts&hellip;"/><datalist id="holcat-suggestions"></datalist></div>
+    <div class="lg-cat-lbl" id="log-cat-lbl">Tap a category to save</div>
+    <div class="lg-cats" id="cat-grid"></div>
+    <div class="lg-edit" id="log-edit-actions" style="display:none">
+      <button class="log-big-btn" type="button" onclick="submitExp()"><span id="log-btn-lbl">Save changes</span></button>
+      <div class="lg-edit-row">
+        <button class="btn" type="button" onclick="cancelEdit()" id="log-cancel">Cancel</button>
+        <button class="btn btn-d" type="button" id="log-edit-del" onclick="logEditDelete(this)">Delete</button>
+      </div>
     </div>
   </div>
-  <button class="log-big-btn" onclick="submitExp()">+ <span id="log-btn-lbl">Add Expense</span></button>
-  <button class="btn" onclick="cancelEdit()" id="log-cancel" style="display:none;width:100%;justify-content:center;margin-top:7px">&#10005; Cancel Edit</button>
-  <div id="log-favourites" style="margin-top:9px"></div>
-  <div class="sec-label" style="margin-top:14px">Category</div>
-  <div id="log-budget-bars" style="margin-bottom:9px"></div>
-  <div class="cat-grid" id="cat-grid"></div>
-  <div class="ig" id="log-holcat-wrap" style="margin-bottom:11px;display:none"><label>Holiday category (optional)</label><input type="text" id="log-holcat" list="holcat-suggestions" placeholder="e.g. food, transport, gifts&hellip;"/><datalist id="holcat-suggestions"></datalist></div>
-  <div class="ig" style="margin-bottom:11px"><label>Note (optional)</label><input type="text" id="log-note" placeholder="e.g. lunch, Taobao, taxi&hellip;"/></div>
-  <div class="sec-label" style="margin-top:18px">Recent entries</div>
-  <div class="card" id="expense-log"></div>
-  <div class="sec-label">This month by category</div>
-  <div id="hol-pie-section" style="display:none"><div class="sec-label">Holiday spending by category</div>
-  <div class="card" style="margin-bottom:10px"><div style="position:relative;height:200px"><canvas id="hol-cat-chart"></canvas></div></div></div>
-  <div class="card"><div style="position:relative;height:200px"><canvas id="cat-chart"></canvas></div></div>
+  <div id="log-hol-bar" style="margin-top:10px"></div>
+  <div class="lg-month">
+    <button class="btn btn-sm" onclick="logMov(-1)" aria-label="Previous month">&laquo;</button>
+    <div class="lg-month-lbl" id="log-month-label">&mdash;</div>
+    <button class="btn btn-sm" onclick="logMov(1)" aria-label="Next month">&raquo;</button>
+    <button class="btn btn-sm" id="log-today-btn" onclick="logViewMon=null;renderLog();" style="display:none">Today</button>
+  </div>
+  <div id="log-month-summary"></div>
+  <button id="log-jump-btn" class="btn btn-p" style="display:none;position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:55;border-radius:999px;padding:10px 16px;font-size:13px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)" onclick="var f=document.getElementById('lg-form');if(f){f.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(function(){var a=document.getElementById('log-amt');if(a)a.focus();},350);}">+ Log expense</button>
+  <div id="expense-log"></div>
+  <div style="text-align:center;margin:16px 0 8px"><button class="lg-pill" type="button" id="log-charts-btn" onclick="logToggleCharts()">By category &rsaquo;</button></div>
+  <div id="log-charts" style="display:none">
+    <div class="sec-label">This month by category</div>
+    <div class="card" style="margin-bottom:10px"><div style="position:relative;height:200px"><canvas id="cat-chart"></canvas></div></div>
+    <div id="hol-pie-section" style="display:none"><div class="sec-label">Holiday spending by category</div>
+    <div class="card" style="margin-bottom:10px"><div style="position:relative;height:200px"><canvas id="hol-cat-chart"></canvas></div></div></div>
+  </div>
+  <div id="log-favourites" style="display:none"></div>
+  <div id="log-budget-bars" style="display:none"></div>
+  <div id="lg-toast" class="lg-toast" style="display:none"></div>
 </div>
 
 <!-- COMMITMENTS -->
@@ -1346,18 +1411,6 @@ function setProjTotalCur(c){setGlobalCur(c);}
 function toggleCombinedCur(){setGlobalCur(S.globalCur==='JOD'?'RMB':'JOD');}
 function collapseExpandAll(expand){var proj=buildProjection();for(var i=0;i<proj.length;i++)openMonths[i]=expand;autosave();renderProjection();}
 function setLogCur(c){S.logCur=c;autosave();renderLogCurToggle();}
-function renderLogCurToggle(){
-  var tog=document.getElementById('log-cur-tog');if(!tog)return;
-  tog.innerHTML='';
-  var curs=['RMB','JOD'];
-  safeArr(S.customCurrencies).forEach(function(cc){if(curs.indexOf(cc.code)<0)curs.push(cc.code);});
-  curs.forEach(function(cur){
-    var btn=document.createElement('button');btn.className='cur-btn'+(S.logCur===cur?' active':'');
-    btn.textContent=cur;btn.onclick=(function(c){return function(){setLogCur(c);};})(cur);
-    tog.appendChild(btn);
-  });
-}
-
 // ═══ SAVE / LOAD ═══
 // ── Undo/redo: hooked into autosave so every mutation is captured, no per-handler wiring ──
 var _undoStack=[],_redoStack=[],_undoLast=null,_undoSuppress=false,_undoLastPushTs=0;
@@ -1590,6 +1643,7 @@ function showView(v){
   document.querySelectorAll('.nav-item,.bi,.bi-log').forEach(function(n){n.classList.remove('active');});
   var pg=document.getElementById('page-'+v);if(pg)pg.classList.add('active');
   document.querySelectorAll('[data-view="'+v+'"]').forEach(function(n){n.classList.add('active');});
+  document.body.classList.toggle('on-log',v==='log');if(v!=='log')document.body.classList.remove('log-banners-open');
   currentPage=v;
   var mt=document.getElementById('mob-title');if(mt)mt.textContent=PAGE_TITLES[v]||v;
   closeMob();updateStickyBar();syncCurButtons();
@@ -2332,39 +2386,6 @@ function renderDashboard(){
 
 // ═══ LOG ═══
 function catDisplayName(cat){if(cat==='__surplus__')return 'Surplus';if(cat&&cat.indexOf('__hol-')===0){var b=S.budgets&&S.budgets[cat];if(b&&b.holLabel)return '✈ '+b.holLabel;var hid=cat.slice(6,-2);var hh=safeArr(holidays).find(function(x){return x&&x.id===hid;});return '✈ '+((hh&&hh.label)||'Holiday');}return cat;}
-function renderCatGrid(){var cg=document.getElementById('cat-grid');if(!cg)return;cg.innerHTML='';
-  // Only categories that actually have a budget are selectable. Holiday
-  // categories are month-aware: viewing a past month in the Log offers the
-  // holiday(s) that overlapped THAT month, so old holiday expenses can
-  // still be logged where they belong.
-  var catKeys=Object.keys(S.budgets||{}).filter(function(c){return c!=='__surplus__'&&c.indexOf('__hol-')!==0;});
-  var lv=(typeof logViewDate==='function')?logViewDate():today();
-  var mStart=new Date(lv.getFullYear(),lv.getMonth(),1),mEnd=new Date(lv.getFullYear(),lv.getMonth()+1,0,23,59,59);
-  safeArr(holidays).forEach(function(h){
-    if(!h||!h.start||!h.end)return;
-    var hs=new Date(h.start),he=new Date(h.end);
-    var key='__hol-'+h.id+'__';
-    if(he>=mStart&&hs<=mEnd&&catKeys.indexOf(key)<0)catKeys.unshift(key);
-  });
-  Object.keys(S.budgets||{}).forEach(function(c){if(c.indexOf('__hol-')===0&&catKeys.indexOf(c)<0)catKeys.push(c);});
-  catKeys.sort(function(a,b){return (a.indexOf('__hol-')===0?0:1)-(b.indexOf('__hol-')===0?0:1);});
-  if(catKeys.length&&catKeys.indexOf(S.selectedCat)<0){S.selectedCat=catKeys.filter(function(c){return c.indexOf('__hol-')<0;})[0]||catKeys[0];}
-  catKeys.forEach(function(cat){var isHolBtn=cat.indexOf('__hol-')===0;var btn=document.createElement('div');btn.className='cat-btn'+(isHolBtn?' cat-btn-hol':'')+(S.selectedCat===cat?' sel':'');var dot=document.createElement('div');dot.className='cat-dot';dot.style.background=CAT_COLORS[cat]||(cat.indexOf('__hol-')===0?'#f2a65a':'#aaa');btn.appendChild(dot);var lbl=document.createElement('span');lbl.textContent=catDisplayName(cat);btn.appendChild(lbl);btn.onclick=function(){S.selectedCat=cat;renderCatGrid();updateHolCatField();};cg.appendChild(btn);});updateHolCatField();}
-function updateHolCatField(){
-  var wrap=document.getElementById('log-holcat-wrap');if(!wrap)return;
-  var isHol=(S.selectedCat||'').indexOf('__hol-')===0;
-  wrap.style.display=isHol?'block':'none';
-  if(isHol){
-    var dl=document.getElementById('holcat-suggestions');if(dl){dl.innerHTML='';
-      var seen={};
-      safeArr(expenses).forEach(function(e){
-        if(e.category!==S.selectedCat||!e.holCat)return;
-        var k=e.holCat.trim().toLowerCase();if(!k||seen[k])return;seen[k]=e.holCat.trim();
-      });
-      Object.values(seen).forEach(function(v){var o=document.createElement('option');o.value=v;dl.appendChild(o);});
-    }
-  }
-}
 function submitExp(){var amt=parseFloat(document.getElementById('log-amt').value);if(!amt||amt<=0)return alert('Enter a valid amount.');var holCatEl=document.getElementById('log-holcat');var holCatVal=(holCatEl&&(S.selectedCat||'').indexOf('__hol-')===0)?(holCatEl.value||'').trim():'';var entry={id:Date.now(),amount:amt,currency:S.logCur,category:S.selectedCat,date:document.getElementById('log-date').value||todayStr(),note:document.getElementById('log-note').value,holCat:holCatVal||undefined};if(editingExpId!==null){var i=expenses.findIndex(function(e){return e.id===editingExpId;});if(i>-1){if(expenses[i].exchId)entry.exchId=expenses[i].exchId;expenses[i]=entry;};editingExpId=null;}else expenses.unshift(entry);document.getElementById('log-amt').value='';document.getElementById('log-note').value='';var hcEl=document.getElementById('log-holcat');if(hcEl)hcEl.value='';updateSurplus();autosave();sbPushNow();renderLog();renderLogMonthlySummary();}
 var LF_OMNI_OFF=false;
 async function pushFinanceSummary(){
@@ -2565,18 +2586,16 @@ function editExp(id){
   var dateEl=document.getElementById('log-date');if(dateEl)dateEl.value=e.date;
   var noteEl=document.getElementById('log-note');if(noteEl)noteEl.value=e.note||'';
   var hcEl2=document.getElementById('log-holcat');if(hcEl2)hcEl2.value=e.holCat||'';
-  document.getElementById('log-btn-lbl').textContent='Save Edit';
-  document.getElementById('log-cancel').style.display='block';
-  document.getElementById('log-mode-lbl').textContent='Editing entry';
-  window.scrollTo({top:0,behavior:'smooth'});
+  logDateChip();logNoteChip();logSyncEditUI();renderLogList();
+  var lf=document.getElementById('lg-form');if(lf)lf.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function cancelEdit(){
   editingExpId=null;
   var amtEl=document.getElementById('log-amt');if(amtEl)amtEl.value='';
   var noteEl=document.getElementById('log-note');if(noteEl)noteEl.value='';
-  document.getElementById('log-btn-lbl').textContent='Add Expense';
-  document.getElementById('log-cancel').style.display='none';
-  document.getElementById('log-mode-lbl').textContent='New Expense';
+  var hcEl3=document.getElementById('log-holcat');if(hcEl3)hcEl3.value='';
+  var ldEl=document.getElementById('log-date');if(ldEl)ldEl.value=todayStr();
+  logDateChip();logNoteChip();logSyncEditUI();renderCatGrid();renderLogList();
 }
 function renderLogFavourites(){
   var el=document.getElementById('log-favourites');if(!el)return;el.innerHTML='';
@@ -2623,6 +2642,223 @@ function budRemColor(rem,budget){
   var f=budget>0?rem/budget:0;
   return f>0.3?'var(--grn)':f>0.1?'var(--amb)':'var(--red)';
 }
+// ═══ DAILY LOG (phone-first layout) ═══
+// Display only: saving still goes through submitExp(), deleting through deleteExp().
+var _logChartsOpen=false,_lgToastTimer=null;
+function logMonthExpenses(){
+  var d=logViewDate();
+  return expenses.filter(function(e){var x=new Date(e.date);return x.getMonth()===d.getMonth()&&x.getFullYear()===d.getFullYear();});
+}
+function logBudgetState(cat,mExp){
+  // Same figures as the budget bars: budget prorated for holidays when linked to an expense stream.
+  var d=logViewDate(),frac=nonHolidayFraction(d.getFullYear(),d.getMonth()+1);
+  var linked=false;safeArr(streams).forEach(function(s){if(s.type==='expense'&&safeArr(s.linkedBudgetCats).indexOf(cat)>=0)linked=true;});
+  var budget=getBudgetAmount(cat),cur=getBudgetCurrency(cat);if(linked)budget=n2(budget*frac);
+  var spent=mExp.filter(function(x){return x.category===cat;}).reduce(function(a,x){return a+toTarget(x.amount,x.currency,cur);},0);
+  var rem=n2(budget-spent),pct=Math.min(100,Math.round(spent/(budget||1)*100));
+  return {budget:budget,spent:spent,rem:rem,pct:pct,cur:cur};
+}
+function logFmt(v,cur){var f=cur==='JOD'?fJOD:cur==='GBP'?fGBP:fRMB;return f(v);}
+function logCatKeys(){
+  var catKeys=(typeof getBudgetOrder==='function'?getBudgetOrder():Object.keys(S.budgets||{})).filter(function(c){return c!=='__surplus__'&&c.indexOf('__hol-')!==0&&S.budgets&&S.budgets[c];});
+  Object.keys(S.budgets||{}).forEach(function(c){if(c!=='__surplus__'&&c.indexOf('__hol-')!==0&&catKeys.indexOf(c)<0)catKeys.push(c);});
+  var lv=logViewDate();
+  var mStart=new Date(lv.getFullYear(),lv.getMonth(),1),mEnd=new Date(lv.getFullYear(),lv.getMonth()+1,0,23,59,59);
+  var hol=[];
+  safeArr(holidays).forEach(function(h){
+    if(!h||!h.start||!h.end)return;
+    var hs=new Date(h.start),he=new Date(h.end),key='__hol-'+h.id+'__';
+    if(he>=mStart&&hs<=mEnd&&hol.indexOf(key)<0)hol.push(key);
+  });
+  return hol.concat(catKeys);
+}
+function renderCatGrid(){
+  var cg=document.getElementById('cat-grid');if(!cg)return;cg.innerHTML='';
+  var keys=logCatKeys(),mExp=logMonthExpenses(),editing=editingExpId!==null;
+  if(keys.length&&keys.indexOf(S.selectedCat)<0){
+    // an edited entry's category may no longer be offered: show it anyway
+    if(editing&&S.selectedCat)keys.push(S.selectedCat);else S.selectedCat=keys.filter(function(c){return c.indexOf('__hol-')<0;})[0]||keys[0];
+  }
+  keys.forEach(function(cat,i){
+    var isHol=cat.indexOf('__hol-')===0;
+    var b=document.createElement('button');b.type='button';
+    b.className='lg-cat'+(isHol?' lg-cat-hol':'')+(editing&&S.selectedCat===cat?' sel':'')+((i===keys.length-1&&keys.length%2===1)?' wide':'');
+    var col=CAT_COLORS[cat]||(isHol?'#f2a65a':'#aaa');
+    var right='',bar='';
+    if(!isHol&&S.budgets&&S.budgets[cat]){
+      var st=logBudgetState(cat,mExp);
+      right='<span class="lg-cat-left" style="color:'+budRemColor(st.rem,st.budget)+'">'+(st.rem<0?'over '+logFmt(-st.rem,st.cur):logFmt(st.rem,st.cur)+' left')+'</span>';
+      bar='<div class="lg-cat-bar"><div style="width:'+st.pct+'%;background:'+col+'"></div></div>';
+    }else if(isHol){
+      right='<span class="lg-cat-left" style="color:#c77a2e">holiday</span>';
+      bar='<div class="lg-cat-bar"><div style="width:100%;background:#f2a65a;opacity:.35"></div></div>';
+    }
+    var name=catDisplayName(cat);
+    b.innerHTML='<div class="lg-cat-top"><span class="lg-cat-name">'+escHtml(name)+'</span>'+right+'</div>'+bar;
+    b.onmousedown=function(ev){ev.preventDefault();}; // keep the number pad open
+    b.onclick=function(){logTapCat(cat,b);};
+    cg.appendChild(b);
+  });
+  updateHolCatField();
+}
+function escHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function updateHolCatField(){
+  var wrap=document.getElementById('log-holcat-wrap');if(!wrap)return;
+  var holKeys=logCatKeys().filter(function(c){return c.indexOf('__hol-')===0;});
+  wrap.style.display=holKeys.length?'block':'none';
+  if(!holKeys.length)return;
+  var dl=document.getElementById('holcat-suggestions');if(!dl)return;dl.innerHTML='';
+  var seen={};
+  safeArr(expenses).forEach(function(e){
+    if(holKeys.indexOf(e.category)<0||!e.holCat)return;
+    var k=e.holCat.trim().toLowerCase();if(!k||seen[k])return;seen[k]=e.holCat.trim();
+  });
+  Object.keys(seen).forEach(function(k){var o=document.createElement('option');o.value=seen[k];dl.appendChild(o);});
+}
+function logTapCat(cat,btn){
+  var amtEl=document.getElementById('log-amt');
+  if(editingExpId!==null){S.selectedCat=cat;renderCatGrid();return;} // editing: choose, then Save changes
+  var amt=parseFloat(String(amtEl.value||'').replace(',','.'));
+  if(!amt||amt<=0){
+    amtEl.focus();amtEl.classList.remove('lg-flash');void amtEl.offsetWidth;amtEl.classList.add('lg-flash');
+    logToast('Type an amount first, then tap '+escHtml(catDisplayName(cat))+'.',null);
+    return;
+  }
+  amtEl.value=String(amt);
+  S.selectedCat=cat;
+  var cur=S.logCur,before=expenses.length?expenses[0].id:null;
+  submitExp();
+  var e=expenses[0];
+  if(e&&e.id!==before&&e.category===cat&&e.amount===amt){
+    logToast('&#10003; Saved <b style="font-family:var(--mono)">'+escHtml(amt.toLocaleString())+' '+escHtml(cur)+'</b> &middot; '+escHtml(catDisplayName(cat)),e.id);
+  }
+  setTimeout(function(){try{amtEl.focus();}catch(x){}},0);
+}
+function logToast(html,undoId){
+  var t=document.getElementById('lg-toast');if(!t)return;
+  if(t.parentNode!==document.body)document.body.appendChild(t); // above every page layer
+  clearTimeout(_lgToastTimer);
+  t.innerHTML='<span style="flex:1">'+html+'</span>'+(undoId!==null&&undoId!==undefined?'<b class="u" id="lg-undo">Undo</b>':'');
+  t.style.display='flex';
+  var u=document.getElementById('lg-undo');
+  if(u)u.onclick=function(){
+    var e=expenses.find(function(x){return x.id===undoId;});
+    t.style.display='none';
+    if(!e)return;
+    deleteExp(undoId);
+    var a=document.getElementById('log-amt');if(a){a.value=e.amount;a.focus();}
+    var n=document.getElementById('log-note');if(n&&e.note){n.value=e.note;logNoteChip();}
+  };
+  _lgToastTimer=setTimeout(function(){t.style.display='none';},undoId?5000:2500);
+}
+function renderLogCurToggle(){
+  var tog=document.getElementById('log-cur-tog');if(!tog)return;
+  var curs=['RMB','JOD'];
+  safeArr(S.customCurrencies).forEach(function(cc){if(curs.indexOf(cc.code)<0)curs.push(cc.code);});
+  if(curs.indexOf(S.logCur)<0)S.logCur=curs[0];
+  tog.innerHTML='';
+  var b=document.createElement('button');b.type='button';b.className='lg-chip';
+  b.textContent=S.logCur+(curs.length>1?' ⇄':'');
+  b.title='Change currency';
+  b.onmousedown=function(ev){ev.preventDefault();};
+  b.onclick=function(){var i=curs.indexOf(S.logCur);setLogCur(curs[(i+1)%curs.length]);};
+  tog.appendChild(b);
+  var sfx=document.getElementById('log-amt-cur');if(sfx)sfx.textContent=S.logCur;
+}
+function logDateChip(){
+  var d=document.getElementById('log-date'),l=document.getElementById('log-date-lbl'),c=document.getElementById('log-date-chip');
+  if(!d||!l)return;
+  if(!d.value)d.value=todayStr();
+  var t=todayStr(),v=d.value;
+  if(v===t){l.textContent='Today';c.classList.remove('on');}
+  else{
+    var p=v.split('-'),dt=new Date(+p[0],+p[1]-1,+p[2]);
+    var y=new Date(today());y.setDate(y.getDate()-1);
+    l.textContent=(dateStrIn(y,primaryZone())===v)?'Yesterday':(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dt.getDay()]+' '+dt.getDate()+' '+MNAMES[dt.getMonth()].slice(0,3));
+    c.classList.add('on');
+  }
+}
+function logToggleNote(){
+  var w=document.getElementById('log-note-wrap');if(!w)return;
+  var open=w.style.display==='none';w.style.display=open?'block':'none';
+  if(open)setTimeout(function(){var n=document.getElementById('log-note');if(n)n.focus();},0);
+  logNoteChip();
+}
+function logNoteChip(){
+  var n=document.getElementById('log-note'),c=document.getElementById('log-note-chip'),w=document.getElementById('log-note-wrap');
+  if(!n||!c)return;
+  var v=(n.value||'').trim();
+  c.textContent=v?'✎ '+v:'+ Note';c.classList.toggle('on',!!v);
+  if(v&&w)w.style.display='block';
+}
+function logSyncEditUI(){
+  var editing=editingExpId!==null;
+  var ea=document.getElementById('log-edit-actions');if(ea)ea.style.display=editing?'block':'none';
+  var ml=document.getElementById('log-mode-lbl');if(ml)ml.style.display=editing?'block':'none';
+  var cl=document.getElementById('log-cat-lbl');if(cl)cl.textContent=editing?'Category':'Tap a category to save';
+  var del=document.getElementById('log-edit-del');if(del){del.textContent='Delete';del.style.background='';del.style.color='';}
+}
+function logEditDelete(btn){
+  if(editingExpId===null)return;
+  if(btn.textContent!=='Sure?'){btn.textContent='Sure?';btn.style.background='var(--red)';btn.style.color='#fff';
+    setTimeout(function(){if(btn.textContent==='Sure?'){btn.textContent='Delete';btn.style.background='';btn.style.color='';}},3000);return;}
+  var id=editingExpId;cancelEdit();deleteExp(id);
+}
+function logBannerChip(){
+  var el=document.getElementById('log-banner-chip');if(!el)return;
+  var parts=[];
+  ['finance-banner','workhol-banner'].forEach(function(id){
+    var b=document.getElementById(id);
+    if(b&&b.style.display!=='none'&&(b.textContent||'').trim()){
+      var txt=(b.textContent||'').replace(/\s+/g,' ').replace(/^[\s\u26a0\ufe0f\u2708]+/,'').trim();
+      txt=txt.replace(/\s*(✓\s*)?I.ve informed Finance.*$/,'').replace(/\s*Review\s*$/,'');
+      parts.push(txt);
+    }
+  });
+  if(!parts.length||document.body.classList.contains('log-banners-open')){el.innerHTML='';return;}
+  el.innerHTML='<button class="lg-bchip" type="button" onclick="document.body.classList.add(\'log-banners-open\');logBannerChip();window.scrollTo({top:0,behavior:\'smooth\'});">&#9888; <span>'+escHtml(parts.join(' · '))+'</span>&rsaquo;</button>';
+}
+function logToggleCharts(){
+  _logChartsOpen=!_logChartsOpen;
+  var s=document.getElementById('log-charts'),b=document.getElementById('log-charts-btn');
+  if(s)s.style.display=_logChartsOpen?'block':'none';
+  if(b)b.innerHTML=_logChartsOpen?'Hide categories &lsaquo;':'By category &rsaquo;';
+  if(_logChartsOpen)renderLogCharts();
+}
+function renderLogList(){
+  var el=document.getElementById('expense-log');if(!el)return;
+  el.innerHTML='';
+  var lvd=logViewDate();
+  var list=logMonthExpenses().slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||((b.id||0)-(a.id||0));});
+  if(!list.length){el.innerHTML='<div style="font-size:13px;color:var(--ink3);padding:10px 2px">No expenses in '+MNAMES[lvd.getMonth()]+' '+lvd.getFullYear()+'.</div>';return;}
+  var base=S.logCur||'RMB';
+  var t=todayStr(),y=new Date(today());y.setDate(y.getDate()-1);var ys=dateStrIn(y,primaryZone());
+  var groups=[],byDate={};
+  list.slice(0,300).forEach(function(e){var k=e.date||'';if(!byDate[k]){byDate[k]=[];groups.push(k);}byDate[k].push(e);});
+  groups.forEach(function(k){
+    var items=byDate[k];
+    var tot=items.reduce(function(a,e){return a+toTarget(e.amount,e.currency,base);},0);
+    var lbl=k===t?'Today':k===ys?'Yesterday':(function(){var p=k.split('-'),d=new Date(+p[0],+p[1]-1,+p[2]);return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+d.getDate()+' '+MNAMES[d.getMonth()].slice(0,3);})();
+    var hd=document.createElement('div');hd.className='lg-day-hd';
+    hd.innerHTML='<span>'+lbl+'</span><span style="font-family:var(--mono)">'+escHtml(n2(tot).toLocaleString())+' '+escHtml(base)+'</span>';
+    el.appendChild(hd);
+    var box=document.createElement('div');box.className='lg-day';
+    items.forEach(function(e){
+      var r=document.createElement('div');r.className='lg-row'+(editingExpId===e.id?' editing':'');
+      var cat=catDisplayName(e.category)+(e.holCat?' · '+e.holCat:'');
+      var note=(e.note||'').trim();
+      var title=note||cat,sub=note?'<span class="lg-row-s">'+escHtml(cat)+'</span>':'';
+      var curTag=e.currency!==base?'<span class="lg-row-c">'+escHtml(e.currency)+'</span>':'';
+      r.innerHTML='<span class="lg-row-dot" style="background:'+(CAT_COLORS[e.category]||((e.category||'').indexOf('__hol-')===0?'#f2a65a':'#aaa'))+'"></span>'
+        +'<span class="lg-row-t">'+escHtml(title)+sub+'</span>'
+        +'<span class="lg-row-a">−'+escHtml(Number(e.amount).toLocaleString(undefined,{maximumFractionDigits:2}))+curTag+'</span>';
+      r.onclick=function(){editExp(e.id);};
+      box.appendChild(r);
+    });
+    el.appendChild(box);
+  });
+}
+
 function renderLogMonthlySummary(){
   var el=document.getElementById('log-month-summary');if(!el)return;
   var now=logViewDate();
@@ -2638,21 +2874,10 @@ function renderLogMonthlySummary(){
   var over=totalSpent>totalBudget;
   var col=pct>90?'var(--red)':pct>70?'var(--amb)':'var(--grn)';
   var mn=MNAMES[now.getMonth()]+' '+now.getFullYear();
-  el.innerHTML='<div style="background:var(--surf);border:.5px solid var(--brd);border-radius:var(--rlg);padding:11px 14px">'
-    +'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">'
-    +'<span style="font-size:12px;font-weight:700;color:var(--ink2)">'+mn+' spending</span>'
-    +'<span style="font-family:var(--mono);font-size:14px;font-weight:800;color:'+budRemColor(totalBudget-totalSpent,totalBudget)+'">'+(over?'Over by '+fRMB(totalSpent-totalBudget):fRMB(totalBudget-totalSpent)+' left')+'</span>'
-    +'</div>'
-    +'<div style="height:5px;background:var(--bg);border-radius:3px;overflow:hidden;margin-bottom:5px">'
-    +'<div style="height:100%;width:'+pct+'%;background:'+col+';border-radius:3px;transition:width .3s"></div>'
-    +'</div>'
-    +'<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink3)">'
-    +'<span>Spent '+fRMB(totalSpent)+' of '+fRMB(totalBudget)+'</span>'
-    +'<span>'+pct+'% used</span>'
-    +'</div>'
+  el.innerHTML='<div class="lg-sum"><span>Spent '+fRMB(totalSpent)+' of '+fRMB(totalBudget)+'</span>'
+    +'<b style="font-family:var(--mono);color:'+budRemColor(totalBudget-totalSpent,totalBudget)+'">'+(over?'Over by '+fRMB(totalSpent-totalBudget):fRMB(totalBudget-totalSpent)+' left')+'</b></div>'
+    +'<div class="lg-sum-bar"><div style="width:'+pct+'%;background:'+col+'"></div></div>'
     +(function(){
-      // Flag spending in categories that match no budget — counted above and in
-      // variance, but worth seeing: it's usually a renamed or deleted category.
       var orph={},orphTot=0;
       mExp.forEach(function(e){
         if(e.category==='__surplus__'||(e.category||'').indexOf('__hol-')===0)return;
@@ -2660,9 +2885,8 @@ function renderLogMonthlySummary(){
         orphTot+=toRMB(e.amount,e.currency);orph[e.category||'(none)']=true;
       });
       if(orphTot<=0.004)return '';
-      return '<div style="font-size:10px;color:var(--amb);margin-top:4px">⚠ includes '+fRMB(n2(orphTot))+' in categories with no budget: '+Object.keys(orph).join(', ')+'</div>';
-    })()
-    +'</div>';
+      return '<div style="font-size:10px;color:var(--amb);margin:0 2px 4px">⚠ includes '+fRMB(n2(orphTot))+' in categories with no budget: '+Object.keys(orph).join(', ')+'</div>';
+    })();
   // Carried surplus from past months — measurement context, kept OUT of the bar
   // so the bar stays this-month discipline. Current month view only.
   if(logIsCurrentMonth()){
@@ -2674,8 +2898,7 @@ function renderLogMonthlySummary(){
         lsParts.push('<span class="mono" style="font-weight:700;color:'+(a>=0?'var(--grn)':'var(--red)')+'">'+(a>=0?'+':'')+f(a)+'</span>');
       });
       if(lsParts.length){
-        el.innerHTML+='<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--ink3);padding:5px 14px 0">'
-          +'<span>Carried variance from past months</span><span style="display:flex;gap:8px">'+lsParts.join('')+'</span></div>';
+        el.innerHTML+='<div class="lg-sum-sub"><span>Carried variance</span><span style="display:flex;gap:8px">'+lsParts.join('')+'</span></div>';
       }
     }catch(e){}
   }
@@ -2781,26 +3004,11 @@ function renderLog(){
   renderLogFavourites();
   renderLogCurToggle();
   renderCatGrid();
-  var el=document.getElementById('expense-log');if(!el)return;
-  el.innerHTML='';
-  var lvd2=logViewDate();
-  var monthEntries=expenses.filter(function(e){var d=new Date(e.date);return d.getMonth()===lvd2.getMonth()&&d.getFullYear()===lvd2.getFullYear();});
-  if(!monthEntries.length){el.innerHTML='<div style="font-size:13px;color:var(--ink3)">No expenses in '+MNAMES[lvd2.getMonth()]+' '+lvd2.getFullYear()+'.</div>';} 
-  else {
-    monthEntries.slice(0,100).forEach(function(e){
-      var row=document.createElement('div');row.className='tr';
-      var left=document.createElement('div');left.style.cssText='display:flex;align-items:center;gap:9px;flex:1;min-width:0';
-      var catNice=catDisplayName(e.category)+(e.holCat?' \u00b7 '+e.holCat:'');left.innerHTML='<div style="width:9px;height:9px;border-radius:50%;background:'+(CAT_COLORS[e.category]||'#aaa')+';flex-shrink:0"></div><div style="min-width:0"><div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(e.note||catDisplayName(e.category))+'</div><div style="font-size:11px;color:var(--ink3)">'+catNice+' &middot; '+e.date+'</div></div>';
-      var right=document.createElement('div');right.style.cssText='display:flex;align-items:center;gap:5px;flex-shrink:0';
-      var amtSpan=document.createElement('span');amtSpan.className='tr-v neg';amtSpan.textContent='-'+e.amount.toLocaleString()+' '+e.currency;
-      var editBtn=document.createElement('button');editBtn.className='btn btn-xs';editBtn.textContent='Edit';
-      editBtn.onclick=(function(eid){return function(ev){ev.stopPropagation();editExp(eid);};})(e.id);
-      var delBtn=document.createElement('button');delBtn.className='btn btn-xs btn-d';delBtn.textContent='Del';
-      delBtn.onclick=(function(eid,btn){return function(ev){ev.stopPropagation();if(btn.textContent==='Del'){btn.textContent='Sure?';btn.style.background='var(--red)';btn.style.color='#fff';setTimeout(function(){if(btn.textContent==='Sure?'){btn.textContent='Del';btn.style.background='';btn.style.color='';}},2000);}else{deleteExp(eid);}}})(e.id,delBtn);
-      right.appendChild(amtSpan);right.appendChild(editBtn);right.appendChild(delBtn);
-      row.appendChild(left);row.appendChild(right);el.appendChild(row);
-    });
-  }
+  renderLogList();
+  logDateChip();logNoteChip();logSyncEditUI();logBannerChip();
+  if(_logChartsOpen)renderLogCharts();
+}
+function renderLogCharts(){
   // Normal spending chart (excludes holiday & surplus)
   var now=logViewDate();
   var mExp=expenses.filter(function(e){var d=new Date(e.date);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();});
