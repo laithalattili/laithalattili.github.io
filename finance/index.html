@@ -6896,6 +6896,11 @@ async function frGuardedWrite(kind,rid,data,isDelete){
       if(res.ok){var rw=(await res.json())[0];_frShadow[key]={json:frCanon(rw.data),ver:rw.ver,deleted:rw.deleted};return true;}
       if(res.status===409){
         var cur=await frGetRow(kind,rid);
+        if(cur&&frBaseless(key)){
+          // The server already has this record and this device never saw it:
+          // take the server's version locally and send nothing.
+          delete _frPending[key];frApplyRow(cur);return true;
+        }
         if(cur){
           if(!isDelete)data=frMergeConflict(kind,null,data,cur.data);
           sh={json:frCanon(cur.data),ver:cur.ver,deleted:cur.deleted};
@@ -6930,6 +6935,10 @@ function frIsManagedKey(key){
   if(kind==='sing')return FR_SINGLETONS.some(function(d){return d[0]===key.slice(ci+1);});
   return FR_KINDS.some(function(d){return d[0]===kind;});
 }
+// A pending entry with no base means this device never saw the server's
+// version of that record (a fresh or emptied browser holding starter data).
+// If the server has that record, the server's version is the truth.
+function frBaseless(key){var p=_frPending[key];return !!(p&&typeof p==='object'&&p.b===null&&!p.v);}
 function frMarkDirty(key){
   // A pending entry remembers the BASE (what this device last saw synced)
   // so a later push can apply only the real local differences on top of
@@ -7067,6 +7076,7 @@ function frApplyRows(rows){
   var byKind={};
   rows.forEach(function(r){
     var key=r.kind+':'+r.rid;
+    if(frBaseless(key))delete _frPending[key]; // never seen this record: adopt the server's
     // Keys with unsent local changes keep their frozen base as the shadow;
     // the guarded write resolves against the live server version itself.
     if(!_frPending[key])_frShadow[key]={json:frCanon(r.data),ver:r.ver,deleted:r.deleted};
@@ -7114,6 +7124,7 @@ async function frReconcile(){
 }
 function frApplyRow(rec){
   var key=rec.kind+':'+rec.rid;
+  if(frBaseless(key))delete _frPending[key]; // never seen this record: adopt the server's
   if(_frPending[key])return false; // local edit in flight: keep base shadow; guarded push reconciles
   _frShadow[key]={json:frCanon(rec.data),ver:rec.ver,deleted:rec.deleted};
   if(rec.kind==='sing'){
