@@ -25649,8 +25649,26 @@ function openEditModal(slotIdx,day,_bypassEditMode){
   if(timeOverride)timeOverride.value=(custom&&custom.customStartTime)?custom.customStartTime:(SLOTS[slotIdx]?getSlotTime(slotIdx):'');
   const endSel=document.getElementById('edit-endtime-override');
   if(endSel){
-    // Time input — populate with existing customEndTime if set
-    endSel.value=custom&&custom.customEndTime?custom.customEndTime:'';
+    // End time — existing customEndTime, else the end of the slot pressed
+    const _defEnd=SLOTS[slotIdx]?slotEndTime(slotIdx):'';
+    endSel.value=custom&&custom.customEndTime?custom.customEndTime:_defEnd;
+    endSel.dataset.auto=(custom&&custom.customEndTime)?'':endSel.value;
+    endSel.oninput=function(){this.dataset.auto='';};
+    if(timeOverride){
+      timeOverride.oninput=function(){
+        // If the end is still the automatic one, keep it in step with the start
+        if(!endSel.dataset.auto||endSel.value!==endSel.dataset.auto||!this.value)return;
+        const fi=SLOTS.findIndex((s,i)=>getSlotTime(i)===this.value);
+        let ne;
+        if(fi>=0)ne=slotEndTime(fi);
+        else{
+          const dur=t2m(_defEnd)-t2m(getSlotTime(slotIdx));
+          const m=(t2m(this.value)+(dur>0?dur:30))%1440;
+          ne=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+        }
+        endSel.value=ne;endSel.dataset.auto=ne;
+      };
+    }
   }
   // Boarding register flags
   const brEl=document.getElementById('edit-boarding-register');
@@ -25945,7 +25963,9 @@ function saveSlot(){
     if(found>=0)targetSlot=found;
   }
   const endSelEl=document.getElementById('edit-endtime-override');
-  const customEndTime=endSelEl&&endSelEl.value?endSelEl.value:null;
+  let customEndTime=endSelEl&&endSelEl.value?endSelEl.value:null;
+  // The pre-filled slot end is the normal end — store nothing so the event behaves as before
+  if(customEndTime&&customEndTime===slotEndTime(targetSlot))customEndTime=null;
   const endSlotIdx=null;
   // Save customStartTime if it differs from the slot's default start time
   const customStartTime=(timeOverrideEl&&timeOverrideEl.value&&timeOverrideEl.value!==getSlotTime(targetSlot))?timeOverrideEl.value:null;
@@ -40148,7 +40168,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v275';
+const APP_BUILD='v276';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
