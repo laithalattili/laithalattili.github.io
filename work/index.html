@@ -32413,9 +32413,14 @@ function renderDutiesPanel(){
       const mon=new Date(m0);mon.setDate(m0.getDate()+7*w);
       const working=_dutyWorkingWeek(mon);
       const ab=_dutyRotaIsA(_dateToStr(mon));
+      let _gaps=0;
+      if(working)for(let k=0;k<5;k++){const d=new Date(mon);d.setDate(mon.getDate()+k);const ds=_dateToStr(d);
+        if(ds<today||(typeof HOL_DATES!=='undefined'&&HOL_DATES.has(ds)&&!dutyPrepIsOverridden(ds)))continue;
+        if(!dutyPrepFor(ds).length)_gaps++;}
       html+=`<div class="duty-week-hdr" data-week="${_dateToStr(mon)}" style="display:flex;align-items:center;gap:6px;margin:${w?'12px':'2px'} 0 4px;font-size:11px;font-weight:800;color:${working?'var(--text2)':'#adb5bd'}">
         <span>${w===0?'This week':w===1?'Next week':'Week of '+mon.getDate()+' '+MS[mon.getMonth()]}</span>
         ${working?(usesAB?`<span style="font-size:9.5px;font-weight:800;padding:1px 7px;border-radius:7px;background:${ab?'#e7f5ff':'#fff4e6'};color:${ab?'#1864ab':'#d9480f'}">Duty week ${ab?'A':'B'}</span>`:''):'<span style="font-size:9.5px;font-weight:700;padding:1px 7px;border-radius:7px;background:#f1f3f5;color:#868e96">No school — no duty</span>'}
+        ${_gaps?`<span class="duty-gap-badge" style="font-size:9.5px;font-weight:800;padding:1px 7px;border-radius:7px;background:#ffe3e3;color:#c92a2a">⚠ ${_gaps} night${_gaps>1?'s':''} uncovered</span>`:''}
       </div>`;
       if(!working)continue;
       for(let k=0;k<5;k++){
@@ -32427,7 +32432,14 @@ function renderDutiesPanel(){
       const ov=dutyPrepIsOverridden(ds);
       const off=typeof HOL_DATES!=='undefined'&&HOL_DATES.has(ds)&&!ov;
       if(off){html+=`<div class="duty-day-row" data-ds="${ds}" style="opacity:.5"><div class="duty-day-label" style="min-width:64px">${dn} ${d.getDate()}/${d.getMonth()+1}</div><div class="duty-tutors"><span style="color:#adb5bd;font-size:11px">Day off</span></div></div>`;continue;}
-      if(!names.length&&!ov)continue;
+      if(!names.length){
+        html+=`<div class="duty-day-row duty-gap" data-ds="${ds}" onclick="openDutyDateModal('${ds}')" style="cursor:pointer;background:#fff5f5;border-color:#ffc9c9">
+          <div class="duty-day-label" style="min-width:64px;color:#c92a2a">${dn} ${d.getDate()}/${d.getMonth()+1}</div>
+          <div class="duty-tutors"><span style="color:#c92a2a;font-size:11px;font-weight:700">⚠ No tutor on duty</span></div>
+          <button class="duty-edit-btn" onclick="event.stopPropagation();openDutyDateModal('${ds}')" style="border-color:#ffa8a8;color:#c92a2a">Add cover</button>
+        </div>`;
+        continue;
+      }
       html+=`<div class="duty-day-row" data-ds="${ds}" onclick="openDutyDateModal('${ds}')" style="cursor:pointer">
         <div class="duty-day-label" style="min-width:64px">${dn} ${d.getDate()}/${d.getMonth()+1}</div>
         <div class="duty-tutors">${names.map(n=>`<span class="duty-tutor-chip">${_esc(n.split(' ')[0])}</span>`).join('')||'<span style="color:#adb5bd;font-size:11px">Nobody</span>'}</div>
@@ -40261,7 +40273,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v278';
+const APP_BUILD='v279';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
