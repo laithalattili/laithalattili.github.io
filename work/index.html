@@ -433,6 +433,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 #tt-thead-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px}
 
 /* Schedule Day view: day navigator sticky */
+.task-sort-hdr{position:sticky;top:var(--tsh-top,243px);z-index:35;background:#f0f2f5;padding:.3rem .1rem;margin-left:-.25rem;margin-right:-.25rem}
 #tt-today-nav{position:sticky;top:148px;z-index:40;background:#f0f2f5;padding:.3rem 0 .35rem;margin-bottom:.25rem}
 
 /* Schedule Plan view: plan header bar sticky */
@@ -24053,11 +24054,22 @@ async function fetchPersonalSlots(){
 const AW_DEFAULT=[{w:'EMAIL',c:'#1c7ed6'},{w:'CALL',c:'#2f9e44'},{w:'TEXT',c:'#0c8599'},{w:'MEET',c:'#7048e8'},
   {w:'OUT',c:'#e8590c'},{w:'IN',c:'#5c7cfa'},{w:'BUY',c:'#c2255c'},{w:'PAY',c:'#b08800'}];
 let ACTION_WORDS=AW_DEFAULT.slice();
+// Last list read from Omni is kept on this device so the pills are right straight after a refresh
+try{const _c=JSON.parse(localStorage.getItem('work_aw_cache')||'null');if(Array.isArray(_c)&&_c.length)ACTION_WORDS=_c;}catch(e){}
 function _awSetFromServer(v){
+  // nothing usable came back (no row, offline): keep what this device already has
+  let arr=v;if(typeof arr==='string'){try{arr=JSON.parse(arr);}catch(e){arr=null;}}
+  if(!Array.isArray(arr)||!arr.length)return;
+  _awApply(arr);
+  try{localStorage.setItem('work_aw_cache',JSON.stringify(ACTION_WORDS));}catch(e){}
+  // redraw any pill row already on screen
+  try{_awChipsRender();_awChipsRender('ptm-text','ptm-aw');}catch(e){}
+}
+function _awApply(v){
   if(typeof v==='string'){try{v=JSON.parse(v);}catch(e){v=null;}}
   if(!Array.isArray(v)||!v.length){ACTION_WORDS=AW_DEFAULT.slice();return;}
   const out=[];
-  v.slice(0,12).forEach(x=>{
+  v.slice(0,20).forEach(x=>{
     const w=String((x&&x.w)||'').trim().toUpperCase();
     const c=/^#[0-9a-fA-F]{3,8}$/.test(String((x&&x.c)||''))?x.c:'#868e96';
     if(w&&/^[A-Z0-9 ]{1,12}$/.test(w)&&!out.some(o=>o.w===w))out.push({w,c});
@@ -26665,7 +26677,7 @@ function renderTodayView(){
     }
 
     html+=`<div style="margin-top:.75rem;padding:.5rem .25rem 0">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem">
+      <div class="task-sort-hdr" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem">
         <div style="font-size:10px;font-weight:700;color:#868e96;text-transform:uppercase;letter-spacing:.06em">Tasks</div>
         <button onclick="toggleTaskSort()" style="font-size:10px;font-weight:700;padding:4px 9px;border-radius:7px;border:1px solid var(--border);background:#fff;color:${_taskSortMode()==='prio'?'#e03131':'#495057'};cursor:pointer">⇅ ${_taskSortMode()==='prio'?'By priority':'By category'}</button>
       </div>
@@ -26740,6 +26752,11 @@ function _syncStickyTops(){
     const h1=tb.offsetHeight;
     if(tc){tc.style.top=(base+h1)+'px';if(tw)tw.style.top=(base+h1+tc.offsetHeight)+'px';}
     else if(tw){tw.style.top=(base+h1)+'px';}
+    // Tasks header (sort button) sits just under the whole stack
+    let bot=base+h1;
+    if(tc&&tc.offsetHeight)bot+=tc.offsetHeight;
+    if(tw&&tw.offsetHeight)bot+=tw.offsetHeight;
+    document.documentElement.style.setProperty('--tsh-top',bot+'px');
   }catch(e){}
 }
 
@@ -27807,9 +27824,15 @@ function _awRank(x){const a=awParse(x&&x.text);if(!a)return 999;const i=ACTION_W
 // For lists that mix categories (planner day columns, sticky): categories in their usual order,
 // each kept together, and inside each category the same priority/type order as above.
 // Day-list sort mode: 'cat' = category sections (default), 'prio' = one list, dots first.
-function _taskSortMode(){try{return localStorage.getItem('work_task_sort')==='prio'?'prio':'cat';}catch(e){return 'cat';}}
+// Remembered in synced settings (same on every device); old per-device value as fallback
+function _taskSortMode(){
+  if(S&&(S.taskSort==='prio'||S.taskSort==='cat'))return S.taskSort;
+  try{return localStorage.getItem('work_task_sort')==='prio'?'prio':'cat';}catch(e){return 'cat';}
+}
 function toggleTaskSort(){
-  try{localStorage.setItem('work_task_sort',_taskSortMode()==='cat'?'prio':'cat');}catch(e){}
+  const m=_taskSortMode()==='cat'?'prio':'cat';
+  try{localStorage.setItem('work_task_sort',m);}catch(e){}
+  try{S.taskSort=m;saveSettings();}catch(e){}
   try{renderWeekTasksView();}catch(e){}
   try{if(ttView==='today')renderTodayView();}catch(e){}
 }
@@ -29693,7 +29716,7 @@ function renderClassContent(){
     _classSyncStickyRow(null);
     const _t=document.getElementById('class-sticky-title');if(_t)_t.innerHTML='<span style="color:#b45309">📊 Today</span>';
     if(_q){el.innerHTML=_classGlobalSearchHtml(_q);return;} // search works from the Today view too
-    el.innerHTML=`<div class="card" style="padding:.75rem"><div style="font-size:13px;font-weight:600;margin-bottom:.75rem">Today's House Points & Negatives</div><div id="points-summary-content"></div></div>`;
+    el.innerHTML=`<div class="card" style="padding:.75rem"><div style="font-size:13px;font-weight:600;margin-bottom:.75rem">House Points & Negatives</div><div id="points-summary-content"></div></div>`;
     renderPointsSummary();
     return;
   }
@@ -31133,56 +31156,88 @@ function removeNegEntry(logIndex){
   if(_amOpen){_amLastCtxKey='';amRender();}
 }
 
+let _ptsDay=null; // day shown in the points summary (null = today)
+function ptsGoDay(d){_ptsDay=(d&&d!==_todayStr())?d:null;renderPointsSummary();}
+function ptsStepDay(dir){
+  const days=[...new Set(POINTS_LOG.map(e=>e.date).filter(Boolean))].sort();
+  const cur=_ptsDay||_todayStr();
+  const nxt=dir<0?days.filter(d=>d<cur).pop():days.find(d=>d>cur);
+  ptsGoDay(nxt||(dir>0?_todayStr():cur));
+}
+function _ptsDayLabel(d){
+  if(d===_todayStr())return 'Today';
+  try{return new Date(d+'T00:00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:(d.slice(0,4)===_todayStr().slice(0,4)?undefined:'numeric')});}catch(e){return d;}
+}
 function renderPointsSummary(){
   const el=document.getElementById('points-summary-content');if(!el)return;
-  const today=_todayStr();
-  // Map with original indices so we can delete by index
-  const todayLog=POINTS_LOG.map((entry,i)=>({entry,i})).filter(({entry})=>entry.date===today);
-  if(!todayLog.length){
-    el.innerHTML=`<div style="color:#868e96;font-size:13px;padding:1rem;text-align:center">No house points or negatives recorded today.</div>
-    <div style="margin-top:1rem;padding-top:.75rem;border-top:1px solid var(--border3)">
-      <div style="font-size:11px;color:var(--text3);margin-bottom:.4rem">Records are kept permanently. ${POINTS_LOG.length} total entries saved.</div>
-      <button onclick="clearOldPointsRecords()" style="font-size:11px;padding:4px 10px;border:1px solid #ffa8a8;border-radius:var(--rsm);background:#fff5f5;color:#c92a2a;cursor:pointer">Clear records older than 30 days</button>
-    </div>`;
-    return;
+  const today=_todayStr(),day=_ptsDay||today;
+  const days=[...new Set(POINTS_LOG.map(e=>e.date).filter(Boolean))].sort();
+  const hasPrev=days.some(d=>d<day),hasNext=day!==today;
+  const nb='font-size:15px;font-weight:700;width:34px;height:30px;border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer';
+  let html=`<div style="display:flex;align-items:center;gap:6px;margin-bottom:.6rem">
+    <button onclick="ptsStepDay(-1)" ${hasPrev?'':'disabled'} style="${nb};opacity:${hasPrev?1:.35}">‹</button>
+    <div style="flex:1;text-align:center;font-size:13px;font-weight:700">${_ptsDayLabel(day)}</div>
+    <button onclick="ptsStepDay(1)" ${hasNext?'':'disabled'} style="${nb};opacity:${hasNext?1:.35}">›</button>
+  </div>`;
+  const dayLog=POINTS_LOG.map((entry,i)=>({entry,i})).filter(({entry})=>entry.date===day);
+  if(!dayLog.length){
+    html+=`<div style="color:#868e96;font-size:13px;padding:.75rem;text-align:center">No house points or negatives recorded ${day===today?'today':'on this day'}.</div>`;
+  }else{
+    // group by class, then student
+    const byClass={};
+    dayLog.forEach(o=>{const c=o.entry.classId||'';(byClass[c]=byClass[c]||[]).push(o);});
+    Object.keys(byClass).forEach(cid=>{
+      const cls=getClassById(cid);
+      const list=byClass[cid];
+      const t0=list.map(o=>o.entry.time||'').filter(Boolean).sort()[0]||'';
+      html+=`<div style="font-size:11px;font-weight:700;color:#495057;text-transform:uppercase;letter-spacing:.04em;margin:.5rem 0 .25rem">${_omniEsc(cls?(cls.name||cls.id):(cid||'No class'))}${t0?' <span style="color:#adb5bd;font-weight:600">· '+t0+'</span>':''}</div>`;
+      const byStudent={};
+      list.forEach(({entry,i})=>{
+        const s=byStudent[entry.student]=byStudent[entry.student]||{hpList:[],negList:[]};
+        if(entry.type==='hp')s.hpList.push({entry,i});
+        if(entry.type==='neg')s.negList.push({entry,i});
+      });
+      Object.entries(byStudent).forEach(([name,data])=>{
+        const nm=String(name).replace(/'/g,"\\'");
+        html+=`<div class="points-summary-row">
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:600">${_scName(name)}</div>
+            ${data.negList.map(({entry,i})=>`
+              <div style="display:flex;align-items:center;gap:6px;margin-top:3px">
+                <span style="font-size:11px;color:#c92a2a;flex:1">− ${entry.category||'Negative'}${entry.reason?' · '+entry.reason:''} <span style="color:#adb5bd">${entry.time||''}</span></span>
+                <button onclick="removeSummaryEntry(${i})" style="font-size:10px;padding:1px 6px;border:1px solid #fca5a5;border-radius:var(--rxs);background:#fff5f5;color:#c92a2a;cursor:pointer">✕</button>
+              </div>`).join('')}
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;margin-left:8px">
+            ${data.hpList.length>0?`<span class="hp-badge" onclick="removeSummaryHP('${nm}','${cid}')" title="Tap to remove one HP" style="cursor:pointer">+${data.hpList.length} HP ✕</span>`:''}
+            ${data.negList.length>0?`<span class="neg-badge">${data.negList.length} neg</span>`:''}
+          </div>
+        </div>`;
+      });
+    });
   }
-  // Group by student name using {entry,i} objects
-  const byStudent={};
-  todayLog.forEach(({entry,i})=>{
-    if(!byStudent[entry.student])byStudent[entry.student]={hpList:[],negList:[]};
-    if(entry.type==='hp')byStudent[entry.student].hpList.push({entry,i});
-    if(entry.type==='neg')byStudent[entry.student].negList.push({entry,i});
-  });
-  let html='<div style="font-size:11px;font-weight:600;color:var(--text3);margin-bottom:.5rem">Today · '+today+'</div>';
-  Object.entries(byStudent).forEach(([name,data])=>{
-    html+=`<div class="points-summary-row">
-      <div style="flex:1">
-        <div style="font-size:13px;font-weight:600">${_scName(name)}</div>
-        ${data.negList.map(({entry,i})=>`
-          <div style="display:flex;align-items:center;gap:6px;margin-top:3px">
-            <span style="font-size:11px;color:#c92a2a;flex:1">− ${entry.category||'Negative'}${entry.reason?' · '+entry.reason:''} <span style="color:#adb5bd">${entry.time}</span></span>
-            <button onclick="removeSummaryEntry(${i})" style="font-size:10px;padding:1px 6px;border:1px solid #fca5a5;border-radius:var(--rxs);background:#fff5f5;color:#c92a2a;cursor:pointer">✕</button>
-          </div>`).join('')}
-      </div>
-      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;margin-left:8px">
-        ${data.hpList.length>0?`<span class="hp-badge" onclick="removeSummaryHP('${name}')" title="Tap to remove last HP" style="cursor:pointer">+${data.hpList.length} HP ✕</span>`:''}
-        ${data.negList.length>0?`<span class="neg-badge">${data.negList.length} neg</span>`:''}
-      </div>
+  // every day that has points, newest first
+  const past=days.slice().reverse();
+  if(past.length){
+    html+=`<div style="margin-top:1rem;padding-top:.6rem;border-top:1px solid var(--border3)">
+      <div style="font-size:10px;font-weight:700;color:#868e96;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.4rem">Days with points · ${POINTS_LOG.length} entries kept</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px">${past.map(d=>{
+        const n=POINTS_LOG.filter(e=>e.date===d).length,on=d===day;
+        return `<button onclick="ptsGoDay('${d}')" style="font-size:11px;padding:4px 9px;border-radius:12px;border:1px solid ${on?'#b45309':'var(--border)'};background:${on?'#fff7ed':'#fff'};color:${on?'#b45309':'#495057'};font-weight:${on?700:500};cursor:pointer">${_ptsDayLabel(d)} · ${n}</button>`;}).join('')}</div>
     </div>`;
-  });
+  }
   el.innerHTML=html;
 }
-
 function removeSummaryEntry(logIndex){
   POINTS_LOG.splice(logIndex,1);
   saveListsData();
   renderPointsSummary();
 }
-function removeSummaryHP(studentName){
-  const t=_todayStr();
+function removeSummaryHP(studentName,classId){
+  const t=_ptsDay||_todayStr();
   for(let i=POINTS_LOG.length-1;i>=0;i--){
     const e=POINTS_LOG[i];
-    if(e.type==='hp'&&e.student===studentName&&e.date===t){
+    if(e.type==='hp'&&e.student===studentName&&e.date===t&&(classId===undefined||(e.classId||'')===classId)){
       POINTS_LOG.splice(i,1);
       saveListsData();
       renderPointsSummary();
@@ -40168,7 +40223,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v276';
+const APP_BUILD='v277';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
