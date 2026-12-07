@@ -3126,7 +3126,7 @@ function _unlockWork(){
   document.getElementById('pin-screen').style.display='none';
   showSyncLoader();
   const _supaTimeout=setTimeout(()=>{hideSyncLoader();if(document.getElementById('main-app').style.display!=='block'){document.getElementById('main-app').style.display='block';document.getElementById('sticky-header').classList.add('visible');initApp();}},5000);
-  supaLoad().then(()=>{clearTimeout(_supaTimeout);hideSyncLoader();document.getElementById('main-app').style.display='block';document.getElementById('sticky-header').classList.add('visible');initApp();});
+  supaLoad().then(()=>{try{setTimeout(()=>{loadDetLog();_detSyncLog();updateDetTimeSub();renderBuiltinFlowsList();},0);}catch(e){}clearTimeout(_supaTimeout);hideSyncLoader();document.getElementById('main-app').style.display='block';document.getElementById('sticky-header').classList.add('visible');initApp();});
 }
 function pinPress(d){
   if(_pinBusy||pinEntry.length>=6)return;
@@ -31860,6 +31860,7 @@ function showPlanTab(btn){
   updateGlobalDefaultBtn();
 }
 function showSettingsTab(){
+  try{updateDetTimeSub();}catch(e){}
   if(ttEditMode)lockEditMode();
   setTimeout(()=>{try{renderPeopleSettings();}catch(e){}},0);
   const sb=document.getElementById('settings-locked'),sc=document.getElementById('settings-content');
@@ -33320,7 +33321,11 @@ const BUILTIN_FLOW_DEFAULTS = {
 };
 function getBuiltinFlow(id){
   const stored = (S.builtinFlows||{})[id]||{};
-  return Object.assign({}, BUILTIN_FLOW_DEFAULTS[id]||{}, stored);
+  const f=Object.assign({}, BUILTIN_FLOW_DEFAULTS[id]||{}, stored);
+  // detention subtitles always follow Settings → Detention Times & Rooms
+  if(id==='sat-det')f.subtitle='Device misuse · '+(sv('det-sat-start')||'13:30')+'–'+(sv('det-sat-end')||'15:30')+' · '+(sv('det-sat-room')||'A201');
+  if(id==='week-det')f.subtitle='Morning detention · '+(sv('det-wd-time')||'10:35')+' · '+(sv('det-wd-room')||'A201');
+  return f;
 }
 function renderBuiltinFlowsList(){
   const el=document.getElementById('builtin-flows-list'); if(!el)return;
@@ -34115,14 +34120,37 @@ function saveDetTime(){
   if(wdT&&wdT.value)S['det-wd-time']=wdT.value;
   if(wdR&&wdR.value)S['det-wd-room']=wdR.value;
   saveSettings();try{localStorage.setItem('planData',JSON.stringify(S.planData||[]));localStorage.setItem('planCategories',JSON.stringify(S.planCategories||[]));}catch(e){}
+  _detSyncLog();
   updateDetTimeSub();
+  // an open detention email screen updates straight away
+  try{if(document.getElementById('workflow-sat-det')?.classList.contains('active'))updateSatDet();}catch(e){}
+  try{if(document.getElementById('workflow-week-det')?.classList.contains('active'))updateWeekDet();}catch(e){}
+  try{renderBuiltinFlowsList();}catch(e){}
   const sdDisp=document.getElementById('sd-time-display');
   if(sdDisp)sdDisp.textContent=(sv('det-sat-start')||'13:30')+'–'+(sv('det-sat-end')||'15:30')+' · Room '+(sv('det-sat-room')||'A201');
   const wdDisp=document.getElementById('wd-time-display');
   if(wdDisp)wdDisp.textContent=(sv('det-wd-time')||'10:35')+' · Room '+(sv('det-wd-room')||'A201');
 }
 
+function _detSyncLog(){
+  // detentions already logged for today or later follow the new time/room
+  try{
+    const t=_todayStr();let ch=false;
+    (DET_LOG||[]).forEach(r=>{
+      if(r.date<t)return;
+      const room=r.kind==='sat'?(sv('det-sat-room')||'A201'):(sv('det-wd-room')||'A201');
+      const st=r.kind==='sat'?(sv('det-sat-start')||'13:30'):(sv('det-wd-time')||'10:35');
+      const en=r.kind==='sat'?(sv('det-sat-end')||'15:30'):null;
+      if(r.room!==room||r.start!==st||r.end!==en){r.room=room;r.start=st;r.end=en;ch=true;}
+    });
+    if(ch)saveDetLog();
+  }catch(e){}
+}
 function updateDetTimeSub(){
+  const sd=document.getElementById('sd-time-display');
+  if(sd)sd.textContent=(sv('det-sat-start')||'13:30')+'–'+(sv('det-sat-end')||'15:30')+' · Room '+(sv('det-sat-room')||'A201');
+  const wd=document.getElementById('wd-time-display');
+  if(wd)wd.textContent=(sv('det-wd-time')||'10:35')+' · Room '+(sv('det-wd-room')||'A201');
   const sub=document.getElementById('det-times-sub');
   if(sub)sub.textContent='Sat: '+(sv('det-sat-start')||'13:30')+'–'+(sv('det-sat-end')||'15:30')+' '+(sv('det-sat-room')||'A201')+' · WD: '+(sv('det-wd-time')||'10:35')+' '+(sv('det-wd-room')||'A201');
 }
@@ -40528,7 +40556,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v282';
+const APP_BUILD='v283';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
