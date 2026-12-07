@@ -200,6 +200,10 @@ PAGES._yearRender = (container, app) => {
     const pagesRead = bookLogs.reduce((sum,l) => sum+(l.pages_read||0), 0);
     const pct = s.pages ? Math.min(100, Math.round((pagesRead/s.pages)*100)) : 0;
 
+    // A book with its own schedule says so on its row
+    const ownQ0 = (app.yearQueue || []).find(q => q.id === s.queueId) || ((PAGES._ys && PAGES._ys.allQueues) ? Object.values(PAGES._ys.allQueues).flat().find(q => q && q.id === s.queueId) : null);
+    const ownQ = ownQ0 && SCHEDULER.hasOwnSchedule(ownQ0, app.phases) ? ownQ0 : null;
+
     // Color coding for book state
     let blockStyle = '';
     if (isPast) {
@@ -227,10 +231,12 @@ PAGES._yearRender = (container, app) => {
               ${isActive && !isMain ? `<div style="font-size:0.74rem;font-family:var(--mono);letter-spacing:0.07em;text-transform:uppercase;color:var(--text3);margin-bottom:0.15rem;cursor:pointer;" data-action="set-main" data-queue-id="${s.queueId}">○ Set as Main</div>` : ''}
               <div class="card-title" style="font-size:0.9rem;${isDone ? 'text-decoration:line-through;color:var(--text3);' : ''}">${esc(s.title)}</div>
               <div class="card-meta">${esc(s.author)} · ${s.pages||'?'}p</div>
-              ${carriedFrom || runsInto ? `<div style="display:flex;gap:0.3rem;flex-wrap:wrap;margin-top:0.25rem;">
+              ${carriedFrom || runsInto || ownQ ? `<div style="display:flex;gap:0.3rem;flex-wrap:wrap;margin-top:0.25rem;">
+                ${ownQ && !isDone ? `<button type="button" class="tag own" data-action="schedule" data-queue-id="${s.queueId}" title="This book has its own schedule. Tap to see or change it.">📅 Own schedule</button>` : ''}
                 ${carriedFrom ? `<span class="tag gray">carried over from ${carriedFrom}</span>` : ''}
                 ${runsInto && !isDone ? `<span class="tag">runs into ${runsInto}</span>` : ''}
               </div>` : ''}
+              ${ownQ && !isDone ? `<div class="own-sum">${esc(SCHEDULER.ownScheduleSummary(ownQ, app.phases))}</div>` : ''}
             </div>
             <div style="display:flex;gap:0.3rem;flex-shrink:0;align-items:center;">
               ${isReading ? '<div class="tag">Reading</div>' : ''}
@@ -238,7 +244,7 @@ PAGES._yearRender = (container, app) => {
               ${isDone ? '<div class="tag green">Done</div>' : ''}
               ${!isDone ? `<button class="icon-btn" style="font-size:0.74rem;color:var(--green);" data-action="mark-complete" data-queue-id="${s.queueId}" data-book-id="${s.bookId}" data-pages="${s.pages||0}" title="Mark as complete">✓</button>` : ''}
               ${!isDone ? `<button class="icon-btn" style="font-size:0.74rem;color:var(--text3);" data-action="reset-book" data-queue-id="${s.queueId}" title="Reset start date to follow queue">↺</button>` : ''}
-              <button class="icon-btn" style="font-size:0.74rem;color:var(--text3);" data-action="schedule" data-queue-id="${s.queueId}">📅</button>
+              <button class="icon-btn" style="font-size:0.74rem;color:${ownQ ? 'var(--accent)' : 'var(--text3)'};" data-action="schedule" data-queue-id="${s.queueId}" title="${ownQ ? 'Own schedule' : 'Give this book its own schedule'}" aria-label="Schedule">📅</button>
               <button class="icon-btn" style="font-size:0.74rem;color:var(--text3);" data-action="remove" data-queue-id="${s.queueId}">✕</button>
             </div>
           </div>

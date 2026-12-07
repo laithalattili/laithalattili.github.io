@@ -11,6 +11,19 @@ PAGES.openBookSchedule = async (queueId, app) => {
     ? existingPhases.map(p => ({ ...p }))
     : [{ id: null, queue_id: queueId, position: 1, label: 'Normal', phase_type: 'routine', daily_pages: null, every_day: false, finish_by_date: null, duration_days: null }];
 
+  // This book's own reading days and revision (empty = your defaults)
+  const DAYS7 = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+  const SH = d => d.slice(0, 1).toUpperCase() + d.slice(1, 3);
+  let readDays = SCHEDULER._dayList(queueItem.read_days) || [];
+  let revDays = SCHEDULER._dayList(queueItem.review_days) || [];
+  let revOff = !!queueItem.review_off;
+  const routineDays = DAYS7.filter(d => (parseInt((app.routine || {})[d]) || 0) > 0);
+  const revDefDays = DAYS7.filter(d => (app.reviewRoutine || {})[d]);
+  const revDefPages = parseInt((app.reviewRoutine || {}).pages_per_day) || 40;
+  const chips = (cls, sel) => `<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0.3rem;">${DAYS7.map(d =>
+    `<button type="button" class="${cls}${sel.includes(d) ? ' on' : ''}" data-day="${d}" aria-pressed="${sel.includes(d)}">${SH(d)}</button>`).join('')}</div>`;
+  const dayList = L => L.length ? L.map(SH).join(' ') : 'none';
+
   const renderPhaseRow = (ph, idx, total) => `
     <div class="phase-row" data-idx="${idx}" style="background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin-bottom: 0.75rem;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
@@ -87,7 +100,8 @@ PAGES.openBookSchedule = async (queueId, app) => {
   const existingPin = queueItem.pinned_start_date || '';
     return `
       <div class="modal-title" style="font-family: var(--serif);">${book?.title || 'Book'}</div>
-      <div style="font-size: 0.8rem; color: var(--text2); margin-bottom: 1.5rem;">${book?.author || ''} · ${book?.pages || '?'} pages</div>
+      <div style="font-size: 0.8rem; color: var(--text2); margin-bottom: 0.75rem;">${book?.author || ''} · ${book?.pages || '?'} pages</div>
+      <div id="sched-own" class="sched-own"></div>
 
       <div style="font-family: var(--mono); font-size: 0.74rem; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.75rem;">When</div>
       <div style="display:flex;flex-direction:column;gap:0.4rem;margin-bottom:0.75rem;">
@@ -111,10 +125,14 @@ PAGES.openBookSchedule = async (queueId, app) => {
         </div>
         <div style="grid-column:1/-1;font-size:0.74rem;color:var(--text3);">Leave pages empty to follow the phases below. A number here replaces them with that many pages a day.</div>
       </div>
-      <div class="form-group" style="margin-bottom:1.5rem;">
+      <div class="form-group" style="margin-bottom:1.25rem;">
         <label>Start on page</label>
         <input type="number" id="sched-start-page" min="1" value="${queueItem.start_page || 1}" placeholder="1">
       </div>
+
+      <div class="sched-h">Reading days</div>
+      ${chips('sd-chip sd-read', readDays)}
+      <div class="sched-hint" id="sched-read-hint"></div>
 
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
         <div style="font-family: var(--mono); font-size: 0.74rem; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase;">Reading Phases</div>
@@ -125,12 +143,27 @@ PAGES.openBookSchedule = async (queueId, app) => {
         ${phases.map((ph, idx) => renderPhaseRow(ph, idx, phases.length)).join('')}
       </div>
 
+      <div class="sched-h" style="margin-top:1rem;">Revision</div>
+      <label style="display:flex;align-items:center;gap:0.6rem;font-size:0.88rem;min-height:40px;">
+        <input type="checkbox" id="sched-rev-on" ${revOff ? '' : 'checked'} style="width:20px;height:20px;">
+        Revise this book after reading it
+      </label>
+      <div id="sched-rev-box" style="display:${revOff ? 'none' : 'block'};">
+        <div class="form-group" style="margin:0.4rem 0 0.6rem;">
+          <label>Pages a day</label>
+          <input type="number" id="sched-rev-pages" min="1" inputmode="numeric" value="${parseInt(queueItem.custom_review_pages) || ''}" placeholder="${revDefPages} (your default)">
+        </div>
+        ${chips('sd-chip sd-rev', revDays)}
+        <div class="sched-hint" id="sched-rev-hint"></div>
+      </div>
+      <div style="height:1rem;"></div>
+
       <div style="background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem; margin-bottom: 1.5rem; font-family: var(--mono); font-size: 0.74rem; color: var(--text3); line-height: 1.7;" id="sched-preview">
         Calculating...
       </div>
 
       <div class="modal-actions">
-        <button class="btn btn-danger btn-sm" id="btn-clear-sched">Reset to default</button>
+        <button class="btn btn-danger btn-sm" id="btn-clear-sched">Use my defaults</button>
         <button class="btn btn-secondary" onclick="APP.closeModal()">Cancel</button>
         <button class="btn btn-primary" id="btn-save-sched">Save Schedule</button>
       </div>
@@ -138,36 +171,45 @@ PAGES.openBookSchedule = async (queueId, app) => {
   };
 
   const isAlongside = () => (document.querySelector('input[name="sched-mode"]:checked') || {}).value === 'alongside';
+  // The book as this form would save it (used for the preview and the "own schedule" line)
+  const formQueueItem = () => {
+    const rp = parseInt(document.getElementById('sched-rev-pages')?.value) || null;
+    return { ...queueItem,
+      start_page: parseInt(document.getElementById('sched-start-page')?.value) || 1,
+      pinned_start_date: isAlongside() ? (document.getElementById('sched-start-date')?.value || null) : null,
+      read_days: readDays.length ? readDays.join(',') : null,
+      review_days: revDays.length ? revDays.join(',') : null,
+      custom_review_pages: rp, review_off: revOff };
+  };
+  const formPhases = () => {
+    const along = isAlongside() ? parseInt(document.getElementById('sched-alongside-pages')?.value) : NaN;
+    if (along > 0) return [{ queue_id: queueId, position: 1, label: 'Alongside', phase_type: 'custom', daily_pages: along, every_day: false }];
+    const def = phases.length === 1 && phases[0].phase_type === 'routine' && !phases[0].duration_days;
+    return def ? [] : phases.map((p, i) => ({ ...p, queue_id: queueId, position: i + 1 }));
+  };
   const rebuildPreview = () => {
-    const startDate = (isAlongside() && document.getElementById('sched-start-date')?.value) || (app.schedule.find(x => x.queueId === queueId) || {}).readStart || SCHEDULER.formatDate(new Date());
-    const startPage = parseInt(document.getElementById('sched-start-page')?.value) || 1;
-    const pages = book?.pages || 200;
-    const pagesLeft = pages - startPage + 1;
-
-    // Quick estimate
-    if (phases.length === 1 && phases[0].phase_type === 'routine') {
-      const weeklyPages = Object.values(app.routine).reduce((s, v) => s + (parseInt(v) || 0), 0);
-      if (weeklyPages > 0) {
-        const weeksNeeded = Math.ceil(pagesLeft / weeklyPages);
-        const finishDate = SCHEDULER.addDays(startDate, weeksNeeded * 7);
-        document.getElementById('sched-preview').innerHTML =
-          `At your routine pace · ${weeksNeeded} weeks · Finish ~${SCHEDULER.formatDateDisplay(finishDate)}`;
-      }
-    } else {
-      let totalDays = 0;
-      let remaining = pagesLeft;
-      for (const ph of phases) {
-        if (remaining <= 0) break;
-        const dpd = parseInt(ph.daily_pages) || 15;
-        const dur = parseInt(ph.duration_days) || Math.ceil(remaining / Math.max(1, dpd));
-        const pagesInPhase = Math.min(remaining, dpd * dur);
-        remaining -= pagesInPhase;
-        totalDays += dur;
-      }
-      const finishDate = SCHEDULER.addDays(startDate, totalDays);
-      document.getElementById('sched-preview').innerHTML =
-        `${phases.length} phase${phases.length > 1 ? 's' : ''} · ~${totalDays} days · Finish ~${SCHEDULER.formatDateDisplay(finishDate)}`;
-    }
+    readFromDOM();
+    const q = formQueueItem(), ph = formPhases();
+    const startDate = q.pinned_start_date || (app.schedule.find(x => x.queueId === queueId) || {}).readStart || SCHEDULER.formatDate(new Date());
+    const rh = document.getElementById('sched-read-hint');
+    if (rh) rh.textContent = readDays.length ? 'Only on these days. Tap a day to take it off; none picked = your routine.' : 'Following your routine: ' + dayList(routineDays) + '. Tap days to give this book its own.';
+    const vh = document.getElementById('sched-rev-hint');
+    if (vh) vh.textContent = revDays.length ? 'Revision only on these days.' : 'Following your revision days: ' + dayList(revDefDays) + '. Tap days to choose others.';
+    const own = SCHEDULER.hasOwnSchedule(q, ph);
+    const ob = document.getElementById('sched-own');
+    if (ob) ob.innerHTML = own
+      ? `<span>📅 <b>Own schedule</b> · ${SCHEDULER.ownScheduleSummary(q, ph) || 'custom'}</span><button type="button" id="btn-own-reset">Use my defaults</button>`
+      : `<span>Follows your default reading and revision settings.</span>`;
+    const rb = document.getElementById('btn-own-reset');
+    if (rb) rb.onclick = () => document.getElementById('btn-clear-sched').click();
+    const pv = document.getElementById('sched-preview');
+    try {
+      const r = SCHEDULER.buildBookPlan(book || { pages: 200 }, q, ph, app.routine || {}, app.reviewRoutine || {}, app.calendarRules || [], startDate, {});
+      const rd = r.plan.filter(x => x.type === 'reading' && x.pages > 0).length;
+      const vd = r.plan.filter(x => x.type === 'review' && x.pages > 0).length;
+      pv.innerHTML = `Reading: ${rd} day${rd === 1 ? '' : 's'}, from ${SCHEDULER.formatDateDisplay(r.readStart)} to ${SCHEDULER.formatDateDisplay(r.readEnd)}`
+        + (q.review_off ? '<br>No revision' : `<br>Revision: ${vd} day${vd === 1 ? '' : 's'}, ends ${SCHEDULER.formatDateDisplay(r.reviewEnd)}`);
+    } catch (e) { pv.textContent = ''; }
   };
 
   const readFromDOM = () => {
@@ -235,6 +277,21 @@ PAGES.openBookSchedule = async (queueId, app) => {
   const overlay = app.showModal(renderModal());
 
   bindPhaseEvents();
+  const bindOwn = () => {
+    document.querySelectorAll('.sd-read').forEach(b => b.onclick = () => {
+      const d = b.dataset.day; readDays = readDays.includes(d) ? readDays.filter(x => x !== d) : DAYS7.filter(x => x === d || readDays.includes(x));
+      b.classList.toggle('on', readDays.includes(d)); b.setAttribute('aria-pressed', readDays.includes(d)); rebuildPreview();
+    });
+    document.querySelectorAll('.sd-rev').forEach(b => b.onclick = () => {
+      const d = b.dataset.day; revDays = revDays.includes(d) ? revDays.filter(x => x !== d) : DAYS7.filter(x => x === d || revDays.includes(x));
+      b.classList.toggle('on', revDays.includes(d)); b.setAttribute('aria-pressed', revDays.includes(d)); rebuildPreview();
+    });
+    document.getElementById('sched-rev-on').onchange = e => { revOff = !e.target.checked; document.getElementById('sched-rev-box').style.display = revOff ? 'none' : 'block'; rebuildPreview(); };
+    document.getElementById('sched-rev-pages').oninput = rebuildPreview;
+    document.getElementById('sched-start-page').oninput = rebuildPreview;
+    const ap = document.getElementById('sched-alongside-pages'); if (ap) ap.oninput = rebuildPreview;
+  };
+  bindOwn();
   rebuildPreview();
 
   document.getElementById('btn-add-phase').addEventListener('click', () => {
@@ -247,13 +304,14 @@ PAGES.openBookSchedule = async (queueId, app) => {
   });
 
   document.getElementById('btn-clear-sched').addEventListener('click', async () => {
-    if (!confirm('Reset to default schedule (one phase, global routine)?')) return;
+    if (!confirm('Use your default reading and revision settings for this book again?')) return;
     try {
       // Delete all existing phases for this queue item
       const existing = app.phases.filter(p => p.queue_id === queueId);
       for (const p of existing) await DB.delete('book_phases', p.id);
       const sR = app.schedule.find(x => x.queueId === queueId);
-      await DB.update('yearly_queue', queueId, { pinned_start_date: null, start_page: 1, current_page: sR && sR.anchored ? Math.max(1, (sR.furthest || 0) + 1) : 1 });
+      await DB.update('yearly_queue', queueId, { pinned_start_date: null, start_page: 1, current_page: sR && sR.anchored ? Math.max(1, (sR.furthest || 0) + 1) : 1,
+        read_days: null, review_days: null, custom_review_pages: null, review_off: false });
       app.closeModal();
       app.notify('Schedule reset to default', 'success');
       await app.refreshData();
@@ -295,10 +353,15 @@ PAGES.openBookSchedule = async (queueId, app) => {
 
     try {
       // Save queue item updates. Progress already made is kept.
+      const rp = parseInt(document.getElementById('sched-rev-pages').value) || null;
       await DB.update('yearly_queue', queueId, {
         pinned_start_date: startDate,
         start_page: startPage,
-        current_page: Math.max(startPage, reached + 1)
+        current_page: Math.max(startPage, reached + 1),
+        read_days: readDays.length ? readDays.join(',') : null,
+        review_days: revDays.length ? revDays.join(',') : null,
+        custom_review_pages: rp,
+        review_off: revOff
       });
 
       // Delete old phases and re-insert
