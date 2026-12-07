@@ -286,6 +286,17 @@ input,textarea,select{font-family:var(--font);font-size:14px;color:var(--tx)}
 #where-pill{position:absolute;left:46px;top:50%;transform:translateY(-50%);z-index:41;font-size:11px;font-weight:700;white-space:nowrap;padding:3px 7px;line-height:1.15;text-align:left;border-radius:9px;border:0;background:#18130e;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.2);transition:opacity .6s;opacity:1}
 .pt-clip{position:fixed;overflow:hidden;pointer-events:none;z-index:20}
 .pt-ghost{position:absolute;top:0;display:flex;flex-direction:column;justify-content:center;padding:0 22px;box-sizing:border-box}
+.tasks-sticky{position:sticky;z-index:8;background:var(--bg)}
+.nt-btn{font-size:12px;background:none;border:none;padding:0 3px;color:var(--tx4);white-space:nowrap}
+.nt-btn.has{color:var(--acc);font-weight:700}
+.nt-day{font-size:11px;font-weight:700;color:var(--tx4);text-transform:uppercase;letter-spacing:.06em;margin:.7rem 0 .25rem}
+.nt-row{display:flex;align-items:flex-start;gap:8px;padding:.25rem 0;border-bottom:.5px solid var(--bd)}
+.nt-row.used .nt-in{color:var(--tx4);text-decoration:line-through}
+.nt-cb{width:18px;height:18px;border:1.5px solid var(--bd2);border-radius:4px;flex-shrink:0;margin-top:5px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ok);cursor:pointer}
+.nt-row.used .nt-cb{background:var(--sur2)}
+.nt-in{flex:1;border:none;background:transparent;font-size:14px;color:var(--tx);padding:4px 0;resize:none;font-family:inherit;line-height:1.35;min-height:22px}
+.nt-in:focus{outline:none}
+.nt-del{background:none;border:none;color:var(--tx4);font-size:14px;padding:4px}
 .aw-tag{display:inline-block;position:relative;font-size:11px;font-weight:700;letter-spacing:.03em;line-height:1;padding:3px 6px;border-radius:5px;margin-right:6px;vertical-align:1px;cursor:pointer;white-space:nowrap}
 .aw-tag::after{content:'';position:absolute;inset:-9px -5px}
 .aw-hide{display:none!important}
@@ -1411,6 +1422,13 @@ body.audio-on #toast{bottom:calc(var(--nav) + var(--audio-bar-h,54px) + 10px + e
   </div>
 </div>
 
+<!-- TASK NOTES -->
+<div class="md-wrap" id="notes-modal" style="position:fixed;inset:0;z-index:610;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45)" onclick="if(event.target===this)closeTaskNotes()">
+  <div class="md" style="background:var(--sur);border-radius:14px 14px 0 0;width:100%;max-width:520px;padding:1rem 1.1rem 1.4rem;max-height:80vh;overflow-y:auto;box-shadow:0 -6px 28px rgba(0,0,0,.18)">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:.2rem"><div style="font-size:15px;font-weight:700;color:var(--tx);flex:1" id="notes-title">Notes</div><button onclick="closeTaskNotes()" style="background:none;border:none;font-size:18px;color:var(--tx3)">✕</button></div>
+    <div id="notes-body"></div>
+  </div>
+</div>
 <!-- TASK MODAL -->
 <div class="md-wrap" id="task-md">
   <div class="md">
@@ -2253,7 +2271,7 @@ async function loadWorkData(){
   try{
     // Load plan tasks + categories
     const{data:wd}=await supaFrom('work_app_data').select('key,value')
-      .in('key',['settings','ttCustom','ttDefaults','dayStructure','globalDefault','slotTimes']);
+      .in('key',['settings','ttCustom','ttDefaults','dayStructure','globalDefault','slotTimes','specialDays']);
     if(wd){
       let _ds=null,_dsKey=null,_w1=null,_td=null,_tc=null,_ov=null;
       wd.forEach(row=>{
@@ -2281,6 +2299,7 @@ async function loadWorkData(){
         if(row.key==='globalDefault'&&v){
           window._workGlobalDefault=v;
         }
+        if(row.key==='specialDays'){window._wSpecial=(v&&typeof v==='object')?v:{};try{localStorage.setItem('omni_wspecial',JSON.stringify(window._wSpecial));}catch(e){}}
       });
       if(wd.length)_wttApply({c:_tc,d:_td,w1:_w1,ds:_ds||_dsKey,ov:_ov},true);
     }else{console.warn('work_app_data: no data');}
@@ -2440,6 +2459,95 @@ function _wttApply(w,save){
 // Last timetable seen on this device, so an offline start shows it rather than the old grid.
 try{const _c=JSON.parse(localStorage.getItem('omni_wtt')||'null');if(_c&&_c.d)_wttApply(_c,false);}catch(e){}
 
+
+// ── Work's special days (read only): {'YYYY-MM-DD':{title,color,on,blocks:[{id,st,et,t}]}} ──
+// A day with on:true replaces Work's normal timetable for that date with its blocks and title.
+try{window._wSpecial=JSON.parse(localStorage.getItem('omni_wspecial')||'null')||{};}catch(e){window._wSpecial={};}
+function _wSpecialDay(dateStr){
+  const d=window._wSpecial&&window._wSpecial[dateStr];
+  if(!d||!d.on)return null;
+  const ok=x=>typeof x==='string'&&/^\d\d:\d\d$/.test(x);
+  const blocks=(Array.isArray(d.blocks)?d.blocks:[]).filter(b=>b&&ok(b.st)).map(b=>({st:b.st,et:ok(b.et)?b.et:'',t:String(b.t||'').trim()})).sort((a,b)=>t2m(a.st)-t2m(b.st));
+  return{title:String(d.title||'Special day'),color:d.color||'',blocks};
+}
+function _wSpecialCell(t,dateStr,sp){
+  const i=WSLOTS.findIndex(s=>s.t===t);const next=i>=0&&WSLOTS[i+1]?t2m(WSLOTS[i+1].t):1440;
+  const m=t2m(t);
+  const here=sp.blocks.filter(b=>t2m(b.st)>=m&&t2m(b.st)<next);
+  if(here.length){
+    const end=here.reduce((a,b)=>Math.max(a,b.et?t2m(b.et):t2m(b.st)),0);
+    const hh=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
+    return{l:here.map(b=>b.t||sp.title).join(' · '),tp:'go',customStartTime:here[0].st,customEndTime:end>t2m(here[0].st)?hh(Math.min(end,1439)):null,_special:sp.title};
+  }
+  const cov=sp.blocks.find(b=>b.et&&t2m(b.st)<m&&t2m(b.et)>m);
+  if(cov)return{l:cov.t||sp.title,tp:'go',isSpanContinue:true,_special:sp.title};
+  const dn=DS[new Date(dateStr+'T12:00:00').getDay()];const row=WSLOTS.find(s=>s.t===t)||WSLOTS_STATIC.find(s=>s.t===t);
+  if(row&&row[dn]&&row[dn].tp==='sleep')return{...row[dn]};
+  return{l:'Free',tp:'free'};
+}
+
+// ── Notes on a task: task.notes=[{id,t,d:'YYYY-MM-DD' (local),used}] — part of the task, so they sync with it ──
+function _ntList(id){const t=(OTASKS||[]).find(x=>x&&x.id===id);return t?(Array.isArray(t.notes)?t.notes:[]):null;}
+function _ntBtn(t){
+  if(!t||t.src!=='omni'||!t.id)return'';
+  const n=(_ntList(t.id)||[]).length;
+  return`<button class="nt-btn${n?' has':''}" onclick="event.stopPropagation();openTaskNotes('${t.id}')" title="Notes">📝${n?' '+n:''}</button>`;
+}
+let _ntId=null,_ntSaveT=null;
+function openTaskNotes(id){
+  const t=(OTASKS||[]).find(x=>x&&x.id===id);if(!t)return;
+  _ntId=id;el('notes-title').textContent='Notes · '+String(t.text||'').replace(/^(\s*[A-Z0-9 ]{1,12}:\s*)+/,'').slice(0,60);
+  _ntRender();el('notes-modal').style.display='flex';
+  setTimeout(()=>{const i=document.querySelector('#notes-body .nt-new');if(i)i.focus();},60);
+}
+function closeTaskNotes(){
+  if(_ntSaveT){clearTimeout(_ntSaveT);_ntSaveT=null;_ntSave();}
+  el('notes-modal').style.display='none';_ntId=null;renderDay();
+}
+function _ntEsc(x){return String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function _ntDayLbl(d){
+  const t=todayStr();if(d===t)return'Today';
+  const y=new Date();y.setDate(y.getDate()-1);if(d===_ld(y))return'Yesterday';
+  const x=new Date(d+'T12:00:00');return DS[x.getDay()]+' '+x.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][x.getMonth()]+(x.getFullYear()!==new Date().getFullYear()?' '+x.getFullYear():'');
+}
+function _ntRowHTML(n){
+  return`<div class="nt-row${n.used?' used':''}" data-nid="${n.id}"><div class="nt-cb" onclick="ntUsed('${n.id}')" title="Used">${n.used?'✓':''}</div>
+    <textarea class="nt-in" rows="1" oninput="ntEdit(this)">${_ntEsc(n.t)}</textarea><button class="nt-del" onclick="ntDel('${n.id}')" title="Delete">✕</button></div>`;
+}
+function _ntRender(){
+  const b=el('notes-body'),L=_ntList(_ntId);if(!b||!L)return;
+  const days=[...new Set(L.map(n=>n.d))].sort().reverse();
+  let h=days.map(d=>`<div class="nt-day">${_ntDayLbl(d)}</div>`+L.filter(n=>n.d===d).map(_ntRowHTML).join('')).join('');
+  if(!L.length)h='<div style="font-size:12px;color:var(--tx4);margin:.4rem 0">No notes yet. Type below; it saves as you go.</div>';
+  h+=`<div class="nt-row" style="border-bottom:none;margin-top:.5rem"><div class="nt-cb" style="visibility:hidden"></div><textarea class="nt-in nt-new" rows="1" placeholder="Add a note…" oninput="ntEdit(this)"></textarea></div>`;
+  b.innerHTML=h;b.querySelectorAll('.nt-in').forEach(_ntGrow);
+}
+function _ntGrow(a){a.style.height='auto';a.style.height=Math.max(22,a.scrollHeight)+'px';}
+function ntEdit(a){
+  _ntGrow(a);
+  const t=(OTASKS||[]).find(x=>x&&x.id===_ntId);if(!t)return;
+  if(!Array.isArray(t.notes))t.notes=[];
+  const row=a.closest('.nt-row');let id=row&&row.dataset.nid;
+  if(!id){
+    if(!a.value.trim())return;
+    // the empty line becomes a note; a fresh empty line appears under it
+    id='n'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    t.notes.push({id,t:a.value,d:todayStr(),used:false});
+    row.dataset.nid=id;a.classList.remove('nt-new');a.placeholder='';
+    row.insertAdjacentHTML('afterend',`<div class="nt-row" style="border-bottom:none"><div class="nt-cb" style="visibility:hidden"></div><textarea class="nt-in nt-new" rows="1" placeholder="Add a note…" oninput="ntEdit(this)"></textarea></div>`);
+    const cb=row.querySelector('.nt-cb');if(cb){cb.style.visibility='';cb.setAttribute('onclick',`ntUsed('${id}')`);}
+    if(!row.querySelector('.nt-del'))row.insertAdjacentHTML('beforeend',`<button class="nt-del" onclick="ntDel('${id}')" title="Delete">✕</button>`);
+  }else{const n=t.notes.find(x=>x.id===id);if(n)n.t=a.value;}
+  clearTimeout(_ntSaveT);_ntSaveT=setTimeout(()=>{_ntSaveT=null;_ntSave();},700);
+}
+function ntUsed(id){const L=_ntList(_ntId)||[];const n=L.find(x=>x.id===id);if(!n)return;n.used=!n.used;_ntRender();_ntSave();}
+function ntDel(id){const t=(OTASKS||[]).find(x=>x&&x.id===_ntId);if(!t||!Array.isArray(t.notes))return;t.notes=t.notes.filter(x=>x.id!==id);_ntRender();_ntSave();}
+async function _ntSave(){
+  const t=(OTASKS||[]).find(x=>x&&x.id===_ntId);
+  if(t&&Array.isArray(t.notes))t.notes=t.notes.filter(n=>String(n.t||'').trim()||n.used);   // empty notes are dropped
+  await saveOmniTasks();
+}
+
 // A personal event that overlaps a busy Work slot (not free, not sleep) says so on its own line.
 function _psClash(sl,evts){
   const a=t2m(sl.time),b0=t2m(sl.end||sl.endTime||'00:00'),b=b0>a?b0:a+1;
@@ -2489,6 +2597,7 @@ function _wEntry(wIdx,dateStr){
 }
 // What a slot shows on a date: {l, tp (Omni type), customStartTime, customEndTime, ...}
 function _wCellAt(t,dateStr){
+  const _sp=_wSpecialDay(dateStr);if(_sp)return _wSpecialCell(t,dateStr,_sp);
   const dn=DS[new Date(dateStr+'T12:00:00').getDay()];
   const wIdx=_wIdxForTime(t);
   let e=wIdx>=0?_wEntry(wIdx,dateStr):null;
@@ -3054,8 +3163,9 @@ function _wherePill(){
 }
 
 // ── Sticky (tier 3) tasks in their own box; "By group / By priority" toggle (per device) ──
-function _taskSortMode(){try{return localStorage.getItem('omni_task_sort')==='prio'?'prio':'group';}catch(e){return'group';}}
-function toggleTaskSort(){try{localStorage.setItem('omni_task_sort',_taskSortMode()==='prio'?'group':'prio');}catch(e){}renderDay();}
+// Kept in omni_settings 'task_sort' so phone and computer agree (this device's old choice is the fallback)
+function _taskSortMode(){if(S.task_sort==='prio'||S.task_sort==='group')return S.task_sort;try{return localStorage.getItem('omni_task_sort')==='prio'?'prio':'group';}catch(e){return'group';}}
+function toggleTaskSort(){const m=_taskSortMode()==='prio'?'group':'prio';try{localStorage.setItem('omni_task_sort',m);}catch(e){}S.task_sort=m;renderDay();saveSetting('task_sort',m);}
 // Work's own priority for a Work task shown here (planPrio: per week for recurring tasks)
 function _workRowPrio(r){
   try{
@@ -3095,6 +3205,10 @@ function _stickyLayout(){
       bar.insertBefore(s,bar.firstChild);
     }
     if(bar)bar.querySelectorAll('#task-sort-seg button').forEach(b2=>b2.classList.toggle('on',_taskSortMode()===b2.dataset.mode));
+    // The tasks header (with the sort switch) stays in view while the list scrolls, under the day bar
+    const hdrRow=root.firstElementChild;
+    if(hdrRow){const cb=el('day-ctrl-bar');const top=cb?(parseInt(cb.style.top)||0)+cb.offsetHeight:110;
+      hdrRow.classList.add('tasks-sticky');hdrRow.style.top=top+'px';}
     const rowsOf=g=>[...g.children].filter(c=>c.classList&&c.classList.contains('task-row'));
     const groups=[...root.children].slice(1).filter(g=>rowsOf(g).length);
     const meta=g=>{const sp=g.firstElementChild?g.firstElementChild.querySelectorAll('span'):[];
@@ -3254,12 +3368,22 @@ function _awNorm(a){
   return out;
 }
 function _awList(){const l=Array.isArray(S.action_words)?_awNorm(S.action_words):[];return l.length?l:_AW_DEF;}
+// Several words may lead a task ("CHECK: EMAIL: Vance: dorm list"): keep taking the text before the
+// next colon while it is a listed word not already taken; stop at the first part that is not.
+// Returns {w,c (first tag), rest, tags:[{w,c}…]} or null.
 function _awParse(text){
-  const t=String(text==null?'':text),i=t.indexOf(':');if(i<=0)return null;
-  const h=t.slice(0,i).trim().toUpperCase();if(!h)return null;
-  const m=_awList().find(x=>x.w===h);
-  return m?{w:m.w,c:m.c,rest:t.slice(i+1).trim()}:null;
+  let t=String(text==null?'':text);const tags=[],L=_awList();
+  for(;;){
+    const i=t.indexOf(':');if(i<1)break;
+    const h=t.slice(0,i).trim().toUpperCase();
+    const m=L.find(x=>x.w===h);
+    if(!m||tags.some(x=>x.w===m.w))break;
+    tags.push({w:m.w,c:m.c});t=t.slice(i+1).replace(/^\s+/,'');
+  }
+  if(!tags.length)return null;
+  return{w:tags[0].w,c:tags[0].c,rest:t.trim(),tags};
 }
+function _awPrefix(tags){return tags.map(x=>x.w+': ').join('');}
 function _awInk(hex){const n=parseInt(hex.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;return(r*299+g*587+b*114)/1000>165?'#1a1208':'#fff';}
 let _awFilter=null;
 function _awDecorate(view){
@@ -3275,13 +3399,16 @@ function _awDecorate(view){
         const row=e.closest('.task-row,.slot-task-row,[data-ptid]')||e.parentElement;
         const tn=[...e.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
         const p=tn?_awParse(tn.textContent):null;
-        e.dataset.aw=p?p.w:'';if(row)row.dataset.awRow=p?p.w:'';
+        // data-aw = first tag (sorting); data-aw-row = all tags, '|' between (filtering)
+        e.dataset.aw=p?p.w:'';if(row)row.dataset.awRow=p?p.tags.map(x=>x.w).join('|'):'';
         if(!p)return;
         tn.textContent=p.rest;
-        const tag=document.createElement('span');tag.className='aw-tag';tag.setAttribute('role','button');
-        tag.textContent=p.w;tag.dataset.w=p.w;tag.style.background=p.c;tag.style.color=_awInk(p.c);
-        tag.onclick=ev=>{ev.stopPropagation();ev.preventDefault();_awSetFilter(_awFilter===p.w?null:p.w);};
-        e.insertBefore(tag,tn);
+        p.tags.forEach(x=>{
+          const tag=document.createElement('span');tag.className='aw-tag';tag.setAttribute('role','button');
+          tag.textContent=x.w;tag.dataset.w=x.w;tag.style.background=x.c;tag.style.color=_awInk(x.c);
+          tag.onclick=ev=>{ev.stopPropagation();ev.preventDefault();_awSetFilter(_awFilter===x.w?null:x.w);};
+          e.insertBefore(tag,tn);
+        });
       });
     });
     _awApplyFilter();
@@ -3289,7 +3416,7 @@ function _awDecorate(view){
 }
 function _awSetFilter(w){_awFilter=w||null;_awApplyFilter();}
 function _awApplyFilter(){
-  document.querySelectorAll('[data-aw-row]').forEach(r=>r.classList.toggle('aw-hide',!!_awFilter&&r.dataset.awRow!==_awFilter));
+  document.querySelectorAll('[data-aw-row]').forEach(r=>r.classList.toggle('aw-hide',!!_awFilter&&String(r.dataset.awRow).split('|').indexOf(_awFilter)<0));
   let bar=document.getElementById('aw-bar');
   if(!bar){bar=document.createElement('button');bar.id='aw-bar';bar.onclick=()=>_awSetFilter(null);document.body.appendChild(bar);}
   bar.textContent=_awFilter?('Showing '+_awFilter+' only  \u2715  Show all'):'';
@@ -3301,14 +3428,16 @@ const _AWT={tm:['aw-chips','tm-text','aw-sugg'],oqc:['oqc-aw','oqc-in','oqc-sugg
 function _awRenderFor(k){
   const ids=_AWT[k]||_AWT.tm,box=el(ids[0]),i=el(ids[1]);if(!box||!i)return;
   const cur=_awParse(i.value);
-  box.innerHTML=_awList().map(x=>'<button type="button" class="aw-chip'+(cur&&cur.w===x.w?' on':'')+'" style="--awc:'+x.c+'" data-w="'+_awEsc(x.w)+'" onmousedown="event.preventDefault()" onclick="_awPick(this.dataset.w,\''+k+'\')">'+_awEsc(x.w)+'</button>').join('');
+  box.innerHTML=_awList().map(x=>'<button type="button" class="aw-chip'+(cur&&cur.tags.some(y=>y.w===x.w)?' on':'')+'" style="--awc:'+x.c+'" data-w="'+_awEsc(x.w)+'" onmousedown="event.preventDefault()" onclick="_awPick(this.dataset.w,\''+k+'\')">'+_awEsc(x.w)+'</button>').join('');
   _awSuggFor(k);
 }
 function _awChipsRender(){_awRenderFor('tm');}
 function _awPick(w,k){
   const ids=_AWT[k]||_AWT.tm,i=el(ids[1]),p=_awParse(i.value);
-  if(p&&p.w===w)i.value=p.rest;                               // tapping the lit chip takes the word off
-  else i.value=w+': '+(p?p.rest:i.value.trim());              // puts it at the start, replacing another action word
+  let tags=p?p.tags.slice():[];const rest=p?p.rest:i.value.replace(/^\s+/,'');
+  if(tags.some(x=>x.w===w))tags=tags.filter(x=>x.w!==w);      // a lit chip: takes only that word off
+  else{const a=_awList().find(x=>x.w===w);if(a)tags.push({w:a.w,c:a.c});}   // others add on, in tap order
+  i.value=_awPrefix(tags)+rest;
   try{i.focus();i.setSelectionRange(i.value.length,i.value.length);}catch(e){}
   _awRenderFor(k||'tm');
 }
@@ -3316,13 +3445,14 @@ function _awHist(){try{const h=JSON.parse(localStorage.getItem('omni_aw_hist')||
 function _awMid(p){if(!p)return'';const j=p.rest.indexOf(':');return j>0?p.rest.slice(0,j).trim():'';}
 function _awRemember(text){
   const p=_awParse(text),m=_awMid(p);if(!m)return;
-  const h=_awHist();h[p.w]=[m,...(h[p.w]||[]).filter(x=>String(x).toLowerCase()!==m.toLowerCase())].slice(0,12);
+  const w=p.tags[p.tags.length-1].w;                           // remembered under the last word picked
+  const h=_awHist();h[w]=[m,...(h[w]||[]).filter(x=>String(x).toLowerCase()!==m.toLowerCase())].slice(0,12);
   try{localStorage.setItem('omni_aw_hist',JSON.stringify(h));}catch(e){}
 }
 function _awMiddles(w){                                        // most recent first
   const out=[],add=m=>{m=String(m||'').trim();if(m&&!out.some(x=>x.toLowerCase()===m.toLowerCase()))out.push(m);};
   (_awHist()[w]||[]).forEach(add);
-  [...(OTASKS||[])].reverse().concat(WTASKS||[]).forEach(t=>{const p=_awParse(t&&t.text);if(p&&p.w===w)add(_awMid(p));});
+  [...(OTASKS||[])].reverse().concat(WTASKS||[]).forEach(t=>{const p=_awParse(t&&t.text);if(p&&p.tags.some(x=>x.w===w))add(_awMid(p));});
   return out;
 }
 function _awSuggFor(k){
@@ -3330,13 +3460,13 @@ function _awSuggFor(k){
   const p=_awParse(i.value);
   if(!p||p.rest.indexOf(':')>=0){box.innerHTML='';return;}     // no action word yet, or the middle is already written
   const typed=p.rest.toLowerCase();
-  const ms=_awMiddles(p.w).filter(m=>m.toLowerCase().indexOf(typed)===0).slice(0,6);
+  const ms=_awMiddles(p.tags[p.tags.length-1].w).filter(m=>m.toLowerCase().indexOf(typed)===0).slice(0,6);
   box.innerHTML=ms.map(m=>'<button type="button" class="aw-sug" data-m="'+_awEsc(m)+'" onmousedown="event.preventDefault()" onclick="_awFill(this.dataset.m,\''+k+'\')">'+_awEsc(m)+'</button>').join('');
 }
 function _awSuggRender(){_awSuggFor('tm');}
 function _awFill(m,k){
   const ids=_AWT[k]||_AWT.tm,i=el(ids[1]),p=_awParse(i.value);if(!p)return;
-  i.value=p.w+': '+m+': ';
+  i.value=_awPrefix(p.tags)+m+': ';
   try{i.focus();i.setSelectionRange(i.value.length,i.value.length);}catch(e){}
   _awRenderFor(k||'tm');
 }
@@ -3415,6 +3545,7 @@ async function _awOrderOnce(){
 }
 function _awRowRank(r){
   let w=r.dataset.awRow;if(w==null){const e=r.querySelector('[data-aw]');w=e?e.dataset.aw:'';}
+  w=String(w||'').split('|')[0];                               // sorted by the first word
   if(!w)return 999;const i=_awList().findIndex(x=>x.w===w);return i<0?999:i;
 }
 function _taskSort(view){
@@ -3851,7 +3982,7 @@ const _ESC_CLOSE={
   'combo-md':()=>closeComboModal(),'laundry-md':()=>closeLaundryCheck(),'sess-md':()=>closeSessModal(),
   'ex-md':()=>closeExModal(),'prog-md':()=>closeProgModal(),'rh-md':()=>closeRhModal(),
   'slot-picker-sh':()=>closeSlotPicker(),'hab-time-sh':()=>closeSheet('hab-time-sh'),
-  'act-modal':()=>closeActivities(),'personal-slot-modal':()=>closePersonalSlotModal(),
+  'act-modal':()=>closeActivities(),'notes-modal':()=>closeTaskNotes(),'personal-slot-modal':()=>closePersonalSlotModal(),
   'live-overlay':()=>{if(typeof _gymLiveOpen!=='undefined'&&_gymLiveOpen)closeGymLive();else closeLive();},
   'pkcat-md':()=>closePKCatModal(),'pkitem-md':()=>closePKItemModal(),'pklist-md':()=>closePKListModal(),
   'pkper-md':()=>closePKPerModal(),'pklitem-md':()=>closePKLItemModal(),'pklcat-md':()=>closePKLCatModal(),
@@ -4183,7 +4314,7 @@ function _renderDayNow(){
 
   let slotsHtml=_holiday
     ? `<div style="display:flex;align-items:center;justify-content:space-between;padding:.3rem .6rem .1rem"><div class="sec-lbl" style="padding:0;color:#4a90d0">Holiday</div></div>`
-    : `<div style="display:flex;align-items:center;justify-content:space-between;padding:.3rem .6rem .1rem"><div class="sec-lbl" style="padding:0">Timetable</div>${slotsCol?'<span style="font-size:11px;color:var(--tx4)">collapsed</span>':''}</div>`;
+    : `<div style="display:flex;align-items:center;justify-content:space-between;padding:.3rem .6rem .1rem"><div class="sec-lbl" style="padding:0">Timetable${(()=>{const sp=_wSpecialDay(dateStr);return sp?` <span style="text-transform:none;letter-spacing:0;color:${/^#[0-9a-f]{6}$/i.test(sp.color)?sp.color:'var(--acc)'};font-weight:700">· ★ ${sp.title.replace(/[<>&"]/g,'')}</span>`:'';})()}</div>${slotsCol?'<span style="font-size:11px;color:var(--tx4)">collapsed</span>':''}</div>`;
 
   if(slotsCol){
     slotsHtml+=collapsedSummary;
@@ -4267,7 +4398,7 @@ function _renderDayNow(){
       if(isSleep){
         // Sleep slot: minimal display, no actions
         const sSt=_slotTasks(allTasks,sl.time,dateStr);
-        slotsHtml+=`<div class="slot sleep-slot${isCur?' now':''}" data-time="${sl.time}" data-end="${endT}" data-date="${dateStr}"><div class="slot-hdr">${trHtml}<span class="slot-pip" style="background:#a0968a"></span><span class="slot-lbl" style="color:var(--tx4);font-style:italic">Sleep</span>${badge}<button class="slot-add" onclick="openSlotTaskPicker('${sl.time}','${dateStr}')" title="Add to this slot">+</button></div>${isCur?'<div class="slot-now-bar"></div>':''}${sSt.length?`<div class="slot-tasks">${sSt.map(t=>{const removeBtn=t.src==='work'?`<button onclick="removeWorkHint('${t.id}');renderDay()" style="font-size:11px;color:var(--tx4);background:none;border:none;padding:0 2px">×</button>`:`<button onclick="unassignTask('${t.id}','${dateStr}');renderDay()" style="font-size:11px;color:var(--tx4);background:none;border:none;padding:0 2px">×</button>`;return`<div class="slot-task-row"><div class="slot-task-cb${t.done?' on':''}" onclick="toggleDone('${t.dk}',this);setTimeout(renderDay,50)">${t.done?'<span style="color:var(--ok);font-size:11px">✓</span>':''}</div><div class="slot-task-tx${t.done?' done':''}">${t.text}</div>${removeBtn}</div>`;}).join('')}</div>`:''}</div>`;
+        slotsHtml+=`<div class="slot sleep-slot${isCur?' now':''}" data-time="${sl.time}" data-end="${endT}" data-date="${dateStr}"><div class="slot-hdr">${trHtml}<span class="slot-pip" style="background:#a0968a"></span><span class="slot-lbl" style="color:var(--tx4);font-style:italic">Sleep</span>${badge}<button class="slot-add" onclick="openSlotTaskPicker('${sl.time}','${dateStr}')" title="Add to this slot">+</button></div>${isCur?'<div class="slot-now-bar"></div>':''}${sSt.length?`<div class="slot-tasks">${sSt.map(t=>{const removeBtn=t.src==='work'?`<button onclick="removeWorkHint('${t.id}');renderDay()" style="font-size:11px;color:var(--tx4);background:none;border:none;padding:0 2px">×</button>`:`<button onclick="unassignTask('${t.id}','${dateStr}');renderDay()" style="font-size:11px;color:var(--tx4);background:none;border:none;padding:0 2px">×</button>`;return`<div class="slot-task-row"><div class="slot-task-cb${t.done?' on':''}" onclick="toggleDone('${t.dk}',this);setTimeout(renderDay,50)">${t.done?'<span style="color:var(--ok);font-size:11px">✓</span>':''}</div><div class="slot-task-tx${t.done?' done':''}">${t.text}</div>${_ntBtn(t)}${removeBtn}</div>`;}).join('')}</div>`:''}</div>`;
         return;
       }
         slotsHtml+=`<div class="slot${isCur?' now':isNxt?' nxt':''}${isFree?' free-slot':''}" data-time="${sl.time}" data-end="${endT}" data-date="${dateStr}"><div class="slot-hdr">${trHtml}<span class="slot-pip" style="background:${catCol(sl.tp)}"></span><span class="slot-lbl">${isFree?'':sl.label}</span>${badge}<button class="slot-notes-btn${hasN?' has-notes':''}" onclick="openNotes(${sl.idx},'${dateStr}','${sl.label}')">${hasN?'📝':'·'}</button><button class="slot-add" onclick="openSlotTaskPicker('${sl.time}','${dateStr}')" title="Add to this slot">+</button></div>${isCur?'<div class="slot-now-bar"></div>':''}${st.length?`<div class="slot-tasks">${st.map(t=>{
@@ -4283,7 +4414,7 @@ function _renderDayNow(){
     const slotCbClick=isGym2?`switchTab('gym')`:isHabit&&t.habType==='gym'?(gymHabLogged?`unlogGymQuick()`:`logGymQuick()`):isHabit&&String(t.habType).startsWith('act:')?`actTick('${t.habType.slice(4)}','${dateStr||_dayDate()}')`:isHabit?`_tickHabitAndRefresh('${t.habType}','${dateStr}')`:`toggleDone('${t.dk}',this);setTimeout(renderDay,50)`;
     const gymHabDone=isHabit&&t.habType==='gym'?!!HAB_DATA.gym:false;
     const slotCbInner=isGym2?(t.gymDone?'<span style="color:var(--ok);font-size:11px">✓</span>':'🏋️'):isHabit&&t.habType==='gym'?(gymHabDone?'<span style="color:var(--ok);font-size:11px">✓</span>':'🏋️'):((t.done||t.gymDone)?'<span style="color:var(--ok);font-size:11px">✓</span>':'');
-    return`<div class="slot-task-row"><div class="slot-task-cb${(t.done||t.gymDone)?' on':''}" onclick="${slotCbClick}">${slotCbInner}</div><div class="slot-task-tx${t.done?' done':''}">${t.text}</div>${removeBtn}</div>`;
+    return`<div class="slot-task-row"><div class="slot-task-cb${(t.done||t.gymDone)?' on':''}" onclick="${slotCbClick}">${slotCbInner}</div><div class="slot-task-tx${t.done?' done':''}">${t.text}</div>${_ntBtn(t)}${removeBtn}</div>`;
   }).join('')}</div>`:''}</div>`;
     });
 
@@ -4320,7 +4451,7 @@ function _renderDayNow(){
       const workByCat={};const workUncat=[];const personal=[];
       // Gym tasks belong in habits section only, not in tasks
       unsched.forEach(t=>{if(t.src==='omni'){personal.push(t);}else if(t.src==='work'){if(_isHoliday())return;const cid=t._t?.cat||t._t?.category||'';if(cid&&catMap2[cid]){if(!workByCat[cid])workByCat[cid]=[];workByCat[cid].push(t);}else workUncat.push(t);}});
-      if(personal.length){const pDone=personal.filter(t=>t.done).length;const pTotal=personal.length;const pAllDone=pDone===pTotal;const pKey='omni_cat_col_personal';const pCol=localStorage.getItem(pKey)==='1';th+=`<div style="margin:0 .6rem .25rem;border-radius:var(--r);overflow:hidden;border:1px solid #b8582844"><div style="padding:.3rem .7rem;background:${pAllDone?'rgba(184,88,40,.15)':'rgba(184,88,40,.07)'};border-bottom:${pCol?'none':'1px solid rgba(184,88,40,.15)'};display:flex;align-items:center;gap:6px;cursor:pointer" onclick="toggleCatCollapse('personal')"><span style="width:8px;height:8px;border-radius:50%;background:var(--acc);flex-shrink:0"></span><span style="font-size:11px;font-weight:700;color:var(--acc);flex:1;text-transform:uppercase;letter-spacing:.06em">Personal</span><span style="font-size:11px;color:${pAllDone?'var(--ok)':'var(--tx4)'}">${pAllDone?'✓ All done':''+pDone+'/'+pTotal}</span><span style="font-size:11px;color:var(--tx4);margin-left:3px">${pCol?'▶':'▼'}</span></div>`;if(!pCol){personal.forEach(t=>{const isGym=t.src==='gym';const u=t.tier===2&&t.urg;const m=isGym?(t.gymDone?'Logged ✓':'Tap gym tab'):t.tier===1?'Today':t.tier===2?(u?'⚠ Last day':'Window'):'Sticky';const ttime2=t._t?.taskTime;const cbFn=isGym?"switchTab('gym')":"toggleDone('"+t.dk+"',this);setTimeout(renderDay,50)";const icon=t.done?'✓':isGym?'🏋️':'';const iconSize=isGym&&!t.done?15:11;const editBtn=isGym?'':'<button onclick="openEditTask(\'' +t.id+'\')" style="font-size:12px;color:var(--tx4);background:none;border:none;padding:0 2px">✎</button>';const linkBtn=(t._t?.appLink&&APP_LINKS[t._t.appLink])?`<button onclick="openAppLink('${t._t.appLink}')" title="Open ${APP_LINKS[t._t.appLink].name}" style="font-size:11px;font-weight:700;color:var(--acc);background:rgba(184,88,40,.09);border:1px solid rgba(184,88,40,.25);border-radius:5px;padding:1px 6px;margin-right:2px">${APP_LINKS[t._t.appLink].name} ↗</button>`:'';th+=`<div class="task-row t${t.tier}${u?' urg':''}"><div class="task-cb${t.done?' on':''}" onclick="${cbFn}">${(t.done||isGym)?'<span style="font-size:'+iconSize+'px">'+icon+'</span>':''}</div><div style="flex:1"><div class="task-tx${t.done?' done':''}"> ${t.text}${ttime2?' <span style="font-size:11px;font-weight:700;color:var(--acc);background:rgba(184,88,40,.1);padding:1px 5px;border-radius:8px;margin-left:4px">⌖ '+ttime2+'</span>':''}</div><div class="task-meta">${m}</div></div>${linkBtn}${editBtn}</div>`;});}th+=`</div>`;}
+      if(personal.length){const pDone=personal.filter(t=>t.done).length;const pTotal=personal.length;const pAllDone=pDone===pTotal;const pKey='omni_cat_col_personal';const pCol=localStorage.getItem(pKey)==='1';th+=`<div style="margin:0 .6rem .25rem;border-radius:var(--r);overflow:hidden;border:1px solid #b8582844"><div style="padding:.3rem .7rem;background:${pAllDone?'rgba(184,88,40,.15)':'rgba(184,88,40,.07)'};border-bottom:${pCol?'none':'1px solid rgba(184,88,40,.15)'};display:flex;align-items:center;gap:6px;cursor:pointer" onclick="toggleCatCollapse('personal')"><span style="width:8px;height:8px;border-radius:50%;background:var(--acc);flex-shrink:0"></span><span style="font-size:11px;font-weight:700;color:var(--acc);flex:1;text-transform:uppercase;letter-spacing:.06em">Personal</span><span style="font-size:11px;color:${pAllDone?'var(--ok)':'var(--tx4)'}">${pAllDone?'✓ All done':''+pDone+'/'+pTotal}</span><span style="font-size:11px;color:var(--tx4);margin-left:3px">${pCol?'▶':'▼'}</span></div>`;if(!pCol){personal.forEach(t=>{const isGym=t.src==='gym';const u=t.tier===2&&t.urg;const m=isGym?(t.gymDone?'Logged ✓':'Tap gym tab'):t.tier===1?'Today':t.tier===2?(u?'⚠ Last day':'Window'):'Sticky';const ttime2=t._t?.taskTime;const cbFn=isGym?"switchTab('gym')":"toggleDone('"+t.dk+"',this);setTimeout(renderDay,50)";const icon=t.done?'✓':isGym?'🏋️':'';const iconSize=isGym&&!t.done?15:11;const editBtn=isGym?'':_ntBtn(t)+'<button onclick="openEditTask(\'' +t.id+'\')" style="font-size:12px;color:var(--tx4);background:none;border:none;padding:0 2px">✎</button>';const linkBtn=(t._t?.appLink&&APP_LINKS[t._t.appLink])?`<button onclick="openAppLink('${t._t.appLink}')" title="Open ${APP_LINKS[t._t.appLink].name}" style="font-size:11px;font-weight:700;color:var(--acc);background:rgba(184,88,40,.09);border:1px solid rgba(184,88,40,.25);border-radius:5px;padding:1px 6px;margin-right:2px">${APP_LINKS[t._t.appLink].name} ↗</button>`:'';th+=`<div class="task-row t${t.tier}${u?' urg':''}"><div class="task-cb${t.done?' on':''}" onclick="${cbFn}">${(t.done||isGym)?'<span style="font-size:'+iconSize+'px">'+icon+'</span>':''}</div><div style="flex:1"><div class="task-tx${t.done?' done':''}"> ${t.text}${ttime2?' <span style="font-size:11px;font-weight:700;color:var(--acc);background:rgba(184,88,40,.1);padding:1px 5px;border-radius:8px;margin-left:4px">⌖ '+ttime2+'</span>':''}</div><div class="task-meta">${m}</div></div>${linkBtn}${editBtn}</div>`;});}th+=`</div>`;}
       WCATS.forEach(cat=>{const cts=workByCat[cat.id];if(!cts?.length)return;const catDone=cts.filter(t=>t.done).length;const catTotal=cts.length;const allCatDone=catDone===catTotal;const catColKey='omni_cat_col_'+cat.id;const catCol2=localStorage.getItem(catColKey)==='1';th+=`<div style="margin:0 .6rem .25rem;border-radius:var(--r);overflow:hidden;border:1px solid ${cat.color}44"><div style="padding:.3rem .7rem;background:${allCatDone?cat.color+'22':cat.color+'12'};border-bottom:${catCol2?'none':'1px solid '+cat.color+'22'};display:flex;align-items:center;gap:6px;cursor:pointer" onclick="toggleCatCollapse('${cat.id}')"><span style="width:8px;height:8px;border-radius:50%;background:${cat.color};flex-shrink:0"></span><span style="font-size:11px;font-weight:700;color:${cat.color};flex:1;text-transform:uppercase;letter-spacing:.06em">${cat.name}</span><span style="font-size:11px;color:${allCatDone?'var(--ok)':'var(--tx4)'}">${allCatDone?'✓ All done':''+catDone+'/'+catTotal}</span><span style="font-size:11px;color:var(--tx4);margin-left:3px">${catCol2?'▶':'▼'}</span></div>`;if(!catCol2){cts.forEach(t=>{const u=t.tier===2&&t.urg;const ttime=t._t?.taskTime;th+=`<div class="task-row t${t.tier}${u?' urg':''}"><div class="task-cb${t.done?' on':''}" onclick="toggleDone('${t.dk}',this);setTimeout(renderDay,50)">${t.done?'<span style="color:var(--ok);font-size:11px">✓</span>':''}</div><div style="flex:1"><div class="task-tx${t.done?' done':''}">${t.text}${ttime?' <span style="font-size:11px;font-weight:700;color:var(--acc);background:rgba(184,88,40,.1);padding:1px 5px;border-radius:8px;margin-left:4px">⌖ '+ttime+'</span>':''}</div><div class="task-meta">${u?'⚠ Last day':t.tier===1?'Today':t.tier===2?'This week':'Ongoing'}</div></div></div>`;});}th+=`</div>`;});
       if(workUncat.length){const ucDone=workUncat.filter(t=>t.done).length;const ucTotal=workUncat.length;const ucAllDone=ucDone===ucTotal;const ucKey='omni_cat_col_other';const ucCol=localStorage.getItem(ucKey)==='1';th+=`<div style="margin:0 .6rem .25rem;border-radius:var(--r);overflow:hidden;border:1px solid var(--bd)"><div style="padding:.3rem .7rem;background:${ucAllDone?'var(--bg3)':'var(--bg2)'};border-bottom:${ucCol?'none':'1px solid var(--bd)'};display:flex;align-items:center;gap:6px;cursor:pointer" onclick="toggleCatCollapse('other')"><span style="width:8px;height:8px;border-radius:50%;background:var(--tx4);flex-shrink:0"></span><span style="font-size:11px;font-weight:700;color:var(--tx3);flex:1;text-transform:uppercase;letter-spacing:.06em">Other</span><span style="font-size:11px;color:${ucAllDone?'var(--ok)':'var(--tx4)'}">${ucAllDone?'✓ All done':''+ucDone+'/'+ucTotal}</span><span style="font-size:11px;color:var(--tx4);margin-left:3px">${ucCol?'▶':'▼'}</span></div>`;if(!ucCol){workUncat.forEach(t=>{const u=t.tier===2&&t.urg;const ttime=t._t?.taskTime;th+=`<div class="task-row t${t.tier}${u?' urg':''} src-work"><div class="task-cb${t.done?' on':''}" onclick="toggleDone('${t.dk}',this);setTimeout(renderDay,50)">${t.done?'<span style="color:var(--ok);font-size:11px">✓</span>':''}</div><div style="flex:1"><div class="task-tx${t.done?' done':''}">${t.text}${ttime?' <span style="font-size:11px;font-weight:700;color:var(--acc);background:rgba(184,88,40,.1);padding:1px 5px;border-radius:8px;margin-left:4px">⌖ '+ttime+'</span>':''}</div><div class="task-meta">Work · ${u?'⚠ Last day':t.tier===1?'Today':t.tier===2?'Window':'Ongoing'}</div></div></div>`;});}th+=`</div>`;}
     } else {
