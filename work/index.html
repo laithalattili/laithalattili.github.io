@@ -697,6 +697,25 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .boarder-badge{font-size:10px;font-weight:600;padding:2px 6px;border-radius:10px;flex-shrink:0;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc}
 .duty-section{margin-bottom:1rem}
 .duty-section-title{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;padding:.4rem 0;margin-bottom:.35rem;border-bottom:1px solid var(--border3)}
+.ov-box{background:#fff;border:1.5px solid #ffc9c9;border-radius:10px;margin:0 0 .6rem;overflow:hidden}
+.ov-hdr{width:100%;display:flex;align-items:center;gap:8px;padding:9px 11px;background:#fff5f5;border:none;cursor:pointer;font-size:12px;font-weight:800;color:#c92a2a;text-align:left}
+.ov-hdr>span:first-child{flex:1}
+.ov-n{background:#e03131;color:#fff;border-radius:10px;padding:1px 8px;font-size:11px}
+.ov-chev{color:#e03131;font-size:11px}
+.ov-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid #fff0f0}
+.ov-row input{flex-shrink:0;width:17px;height:17px}
+.ov-main{flex:1;min-width:0;cursor:pointer}
+.ov-txt{font-size:13px;line-height:1.3;color:var(--text)}
+.ov-why{font-size:10.5px;color:#e03131;font-weight:600;margin-top:2px}
+.ov-acts{display:flex;gap:4px;flex-shrink:0}
+.ov-acts button{font-size:10.5px;font-weight:700;padding:5px 7px;border:1px solid var(--border);border-radius:7px;background:#fff;color:#495057;cursor:pointer}
+.ov-acts .ov-drop{color:#868e96}
+.ov-old{border-top:1px solid #fff0f0}
+.ov-old-hdr{width:100%;text-align:left;padding:7px 11px;border:none;background:#fafafa;font-size:11px;font-weight:700;color:#868e96;cursor:pointer}
+.ov-dropall{display:block;margin:6px 10px 9px auto;font-size:11px;font-weight:700;padding:6px 10px;border:1px solid #ffc9c9;border-radius:8px;background:#fff;color:#c92a2a;cursor:pointer}
+.due-pill{display:inline-block;font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:7px;margin-left:5px;vertical-align:1px;white-space:nowrap}
+.tab-plan .tab-icon{position:relative}
+.ov-badge{position:absolute;top:-6px;right:-9px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#e03131;color:#fff;font-size:9.5px;font-weight:800;line-height:16px;text-align:center;border:1.5px solid #fff}
 .duty-times{background:#fff;border:1px solid var(--border);border-radius:10px;margin:0 0 10px;overflow:hidden}
 .duty-times-row{display:flex;align-items:center;gap:10px;padding:8px 10px}
 .duty-times-row+.duty-times-row{border-top:1px solid var(--border3)}
@@ -3107,7 +3126,7 @@ function _unlockWork(){
   document.getElementById('pin-screen').style.display='none';
   showSyncLoader();
   const _supaTimeout=setTimeout(()=>{hideSyncLoader();if(document.getElementById('main-app').style.display!=='block'){document.getElementById('main-app').style.display='block';document.getElementById('sticky-header').classList.add('visible');initApp();}},5000);
-  supaLoad().then(()=>{clearTimeout(_supaTimeout);hideSyncLoader();document.getElementById('main-app').style.display='block';document.getElementById('sticky-header').classList.add('visible');initApp();});
+  supaLoad().then(()=>{try{setTimeout(()=>{loadDetLog();_detSyncLog();updateDetTimeSub();renderBuiltinFlowsList();},0);}catch(e){}clearTimeout(_supaTimeout);hideSyncLoader();document.getElementById('main-app').style.display='block';document.getElementById('sticky-header').classList.add('visible');initApp();});
 }
 function pinPress(d){
   if(_pinBusy||pinEntry.length>=6)return;
@@ -24817,6 +24836,175 @@ function tnToPlan(id){
   try{showToastMsg('→ Added to the '+label+' plan','#495057');}catch(e){}
 }
 // small extras shown on a task row: meeting pill + notes count
+// ── Overdue + due dates ──────────────────────────────────────────────────────
+// Overdue = a dated task whose day has passed (or whose due date has passed) and
+// that was never ticked. Late days count every calendar day. Repeating and
+// sticky tasks are never "late" from their plan (a sticky can be late by its due date).
+function _ovDays(a,b){return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);}
+function _ovMonOfWeekNum(wn){const w1=getW1Ref();return _mondayOf(new Date(w1.getTime()+(wn-1)*7*864e5));}
+function _ovWeekNumOf(ds){const w1=getW1Ref();return Math.round((_mondayOf(new Date(ds+'T00:00:00'))-w1)/(7*864e5))+1;}
+const _OV_DI={Mon:0,Tue:1,Wed:2,Thu:3,Fri:4,Sat:5,Sun:6};
+// last day the task was planned for ('YYYY-MM-DD'), or null
+function _ovLastDay(t){
+  try{
+    if(t.scope==='day'){
+      if(t.date)return t.date;
+      if(t.weekNum!=null&&t.day in _OV_DI){const m=_ovMonOfWeekNum(t.weekNum);m.setDate(m.getDate()+_OV_DI[t.day]);return _dateToStr(m);}
+      return null;
+    }
+    if(t.scope==='week-day'||t.scope==='week'){
+      const m=t.weekStart?new Date(t.weekStart+'T00:00:00'):(t.weekNum!=null?_ovMonOfWeekNum(t.weekNum):null);
+      if(!m)return null;
+      m.setDate(m.getDate()+(t.scope==='week'?6:(_OV_DI[t.day]||0)));
+      return _dateToStr(m);
+    }
+  }catch(e){}
+  return null;
+}
+// the done key the task's own day/week uses
+function _ovHomeKey(t){
+  if(t.scope==='sticky')return 'plan_done_'+t.id;
+  let wn=t.weekNum;
+  if(t.scope==='day'&&t.date)wn=_ovWeekNumOf(t.date);
+  return 'plan_done_'+t.id+'_w'+wn;
+}
+function _ovDoneAnywhere(t){
+  try{
+    if(t.scope==='sticky')return localStorage.getItem('plan_done_'+t.id)==='1';
+    const pre='plan_done_'+t.id+'_w';
+    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(pre)===0&&localStorage.getItem(k)==='1')return true;}
+  }catch(e){}
+  return false;
+}
+// -> [{t, late, last, dueLate}] newest-late first. inBox: only those not already on today's list.
+function _overdueList(inBox){
+  const today=_todayStr(),out=[];
+  (S.planData||[]).forEach(t=>{
+    if(!t||t.say||t.archived||t.dropped||t.scope==='recurring')return;
+    try{if(typeof _tpAnchorFuture==='function'&&_tpAnchorFuture(t))return;}catch(e){}
+    const last=_ovLastDay(t);
+    const lateP=last&&last<today?_ovDays(last,today):0;
+    const dueLate=t.due&&t.due<today?_ovDays(t.due,today):0;
+    if(!lateP&&!dueLate)return;
+    if(_ovDoneAnywhere(t))return;
+    // due passed but the task still shows today (sticky, or planned today): it gets a red pill there instead;
+    // planned for a later day but already past due: it goes in the box too
+    if(inBox&&!lateP&&(t.scope==='sticky'||last===today))return;
+    out.push({t,late:Math.max(lateP,dueLate),last,lateP,dueLate});
+  });
+  return out.sort((a,b)=>a.late-b.late);
+}
+function _ovFmt(ds){try{return new Date(ds+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});}catch(e){return ds;}}
+function _ovLateTxt(n){return n===1?'1 day late':n+' days late';}
+// countdown pill for a task with a due date (not shown once done)
+function _duePillHtml(t,done){
+  if(!t.due||done)return '';
+  const n=_ovDays(_todayStr(),t.due);
+  let txt,bg,fg;
+  if(n<0){txt=(-n===1?'1 day':(-n)+' days')+' overdue';bg='#ffe3e3';fg='#c92a2a';}
+  else if(n===0){txt='due today';bg='#ffe3e3';fg='#c92a2a';}
+  else if(n===1){txt='due tomorrow';bg='#fff3bf';fg='#b45309';}
+  else if(n<7){txt='due '+new Date(t.due+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short'});bg='#f1f3f5';fg='#495057';}
+  else{txt='due '+_ovFmt(t.due).replace(/^\w+ /,'');bg='#f1f3f5';fg='#868e96';}
+  return `<span class="due-pill" style="background:${bg};color:${fg}">⏳ ${txt}</span>`;
+}
+function _dueUrg(t){
+  if(!t||!t.due)return 0;
+  try{if(_prioDoneFn&&_prioDoneFn(t))return 0;}catch(e){}
+  return _ovDays(_todayStr(),t.due)<=1?1:0;
+}
+function _ovRowHtml(o){
+  const t=o.t;
+  const why=o.lateP?(_ovLateTxt(o.lateP)+' · '+(t.scope==='week'?'week of '+_ovFmt(_dateToStr(_mondayOf(new Date(o.last+'T00:00:00')))):_ovFmt(o.last)))
+                   :(o.dueLate===1?'1 day':o.dueLate+' days')+' past due ('+_ovFmt(t.due)+')';
+  const extra=o.lateP&&o.dueLate?' · due '+_ovFmt(t.due):'';
+  return `<div class="ov-row" data-ov-id="${t.id}">
+    <input type="checkbox" onchange="ovDone('${t.id}')">
+    <div class="ov-main" onclick="planEditTask('${t.id}')">
+      <div class="ov-txt">${awText(t.text)}</div>
+      <div class="ov-why">${why}${extra}</div>
+    </div>
+    <div class="ov-acts">
+      <button onclick="ovMove('${t.id}',0)">Today</button>
+      <button onclick="ovPick('${t.id}',this)" title="Pick a day">📅</button>
+      <button onclick="ovDrop('${t.id}')" class="ov-drop" title="Take it off the list (kept in history)">Drop</button>
+    </div>
+  </div>`;
+}
+function _ovBoxHtml(){
+  const L=_overdueList(true);if(!L.length)return '';
+  const open=!!S.ovOpen;
+  const recent=L.filter(o=>o.late<=14),old=L.filter(o=>o.late>14);
+  let h=`<div class="ov-box${open?' open':''}" id="ov-box">
+    <button class="ov-hdr" onclick="ovToggle()"><span>⏰ Overdue</span><span class="ov-n">${L.length}</span><span class="ov-chev">${open?'▾':'▸'}</span></button>`;
+  if(open){
+    h+=recent.map(_ovRowHtml).join('');
+    if(old.length){
+      const oo=!!window._ovOldOpen;
+      h+=`<div class="ov-old"><button class="ov-old-hdr" onclick="window._ovOldOpen=!window._ovOldOpen;_ovRepaint()">${oo?'▾':'▸'} Older than 2 weeks · ${old.length}</button>
+        ${oo?old.map(_ovRowHtml).join('')+`<button class="ov-dropall" onclick="ovDropOld()">Drop all ${old.length} older</button>`:''}</div>`;
+    }
+  }
+  return h+'</div>';
+}
+function _ovRepaint(){
+  const b=document.getElementById('ov-box');
+  if(b){const html=_ovBoxHtml();if(html)b.outerHTML=html;else b.remove();}
+  _ovBadgeUpdate();
+}
+function ovToggle(){S.ovOpen=!S.ovOpen;try{saveSettings();}catch(e){}_ovRepaint();}
+function _ovTask(id){return (S.planData||[]).find(x=>x.id===id);}
+function ovDone(id){
+  const t=_ovTask(id);if(!t)return;
+  setDone(_ovHomeKey(t),true);
+  try{showToastMsg('✓ Done','#2b8a3e');}catch(e){}
+  _ovAfterChange();
+}
+function ovMove(id,ds){
+  const t=_ovTask(id);if(!t)return;
+  const d=ds||_todayStr(),dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(d+'T00:00:00').getDay()];
+  Object.assign(t,{scope:'day',date:d,day:dn,weekNum:_ovWeekNumOf(d),weekStart:null});
+  try{_savePlanNow();}catch(e){}
+  try{showToastMsg('→ Moved to '+(d===_todayStr()?'today':_ovFmt(d)),'#495057');}catch(e){}
+  _ovAfterChange();
+}
+function ovPick(id,btn){
+  const inp=document.createElement('input');inp.type='date';inp.min=_todayStr();
+  inp.style.cssText='position:absolute;opacity:0;width:1px;height:1px';
+  (btn&&btn.parentNode||document.body).appendChild(inp);
+  inp.onchange=()=>{if(inp.value)ovMove(id,inp.value);inp.remove();};
+  inp.onblur=()=>setTimeout(()=>inp.remove(),300);
+  try{inp.showPicker();}catch(e){inp.focus();inp.click();}
+}
+function ovDrop(id){
+  const t=_ovTask(id);if(!t)return;
+  t.dropped=_todayStr();try{_savePlanNow();}catch(e){}
+  try{showToastMsg('Dropped — kept in history','#495057');}catch(e){}
+  _ovAfterChange();
+}
+function ovDropOld(){
+  const old=_overdueList(true).filter(o=>o.late>14);
+  if(!old.length||!confirm('Drop all '+old.length+' tasks that are more than 2 weeks late?\n\nThey are kept in history, not deleted.'))return;
+  const d=_todayStr();old.forEach(o=>{o.t.dropped=d;});
+  try{_savePlanNow();}catch(e){}
+  _ovAfterChange();
+}
+function _ovAfterChange(){
+  try{if(ttView==='today')renderTodayView();}catch(e){}
+  try{renderWeekTasksView();}catch(e){}
+  _ovRepaint();
+}
+// red count on the Plan tab: every overdue task (box + red-pill ones on today's list)
+function _ovBadgeUpdate(){
+  try{
+    const b=document.getElementById('plan-fab');if(!b)return;
+    const n=_overdueList(false).length;
+    let el=b.querySelector('.ov-badge');
+    if(!n){if(el)el.remove();return;}
+    if(!el){el=document.createElement('span');el.className='ov-badge';(b.querySelector('.tab-icon')||b).appendChild(el);}
+    el.textContent=n>9?'9+':String(n);
+  }catch(e){}
+}
 function _taskExtras(tk){
   let h='';
   if(tk.mtitle)h+=`<span class="task-src" data-t="${_esc(tk.mtitle).replace(/"/g,'&quot;')}" onclick="event.stopPropagation();mpOpenKey('${tk.mkey||''}',this.dataset.t)">${_esc(tk.mtitle)}</span>`;
@@ -24930,8 +25118,9 @@ function _mpTaskText(i){
 }
 function _mpTaskFields(i){
   const dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-  if(i.date)return {scope:'day',date:i.date,day:dn[new Date(i.date+'T00:00:00').getDay()]};
-  return {scope:'sticky',date:null,day:null}; // no date: stays until ticked
+  if(i.date&&i.dateKind==='on')return {scope:'day',date:i.date,day:dn[new Date(i.date+'T00:00:00').getDay()],due:null};
+  if(i.date)return {scope:'sticky',date:null,day:null,due:i.date}; // "By": stays until ticked, with a deadline
+  return {scope:'sticky',date:null,day:null,due:null}; // no date: stays until ticked
 }
 function _mpSyncTask(i){
   if(!i.taskId)return;
@@ -26623,6 +26812,7 @@ function renderTodayView(){
 
   // Inject plan tasks for this day
   const _wNumDay=getWeekNumber(weekOffset);
+  const _isTodayView=_dateToStr(date)===_todayStr();
   const _planTs=(S.planData||[]).filter(t=>{
     if(t.say||t.archived)return false; // say-points live in the To say strip, not the task list
     if(_tpAnchorFuture(t))return false; // planned into a coming period — lives in its slot
@@ -26674,7 +26864,7 @@ function renderTodayView(){
         <div class="plan-task-cat-dot" style="background:${_cat.color}"></div>
         <input type="checkbox" ${_done?'checked':''} onchange="planToggleDone('${t.id}')">
         <div class="plan-task-label tn-tap${_done?' done':''}" onclick="tnOpen('${t.id}',event)">
-          ${awText(t.text)}${t.time?` <span style="font-size:10px;color:${_done?'#adb5bd':_cat.color};margin-left:4px">⏱${t.time}</span>`:''}${_taskExtras(t)}
+          ${awText(t.text)}${t.time?` <span style="font-size:10px;color:${_done?'#adb5bd':_cat.color};margin-left:4px">⏱${t.time}</span>`:''}${_duePillHtml(t,_done)}${_taskExtras(t)}
         </div>
         ${_prioDotsHtml(t)}
       </div>`;
@@ -26711,6 +26901,7 @@ function renderTodayView(){
     }
 
     html+=`<div style="margin-top:.75rem;padding:.5rem .25rem 0">
+      ${_isTodayView?_ovBoxHtml():''}
       <div class="task-sort-hdr" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem">
         <div style="font-size:10px;font-weight:700;color:#868e96;text-transform:uppercase;letter-spacing:.06em">Tasks</div>
         <button onclick="toggleTaskSort()" style="font-size:10px;font-weight:700;padding:4px 9px;border-radius:7px;border:1px solid var(--border);background:#fff;color:${_taskSortMode()==='prio'?'#e03131':'#495057'};cursor:pointer">⇅ ${_taskSortMode()==='prio'?'By priority':'By category'}</button>
@@ -26720,7 +26911,9 @@ function renderTodayView(){
     </div>`;
   }
 
+  if(!_planTs.length&&_isTodayView){const _ob=_ovBoxHtml();if(_ob)html+=`<div style="margin-top:.75rem;padding:.5rem .25rem 0">${_ob}</div>`;}
   el.innerHTML=_dayPointsSummaryHtml(dayName,offset)+html;
+  _ovBadgeUpdate();
   _ttAfterRender(()=>curIdx>=0?document.getElementById('tslot-'+curIdx):null,_keepY);
 }
 
@@ -27575,6 +27768,7 @@ function isTutorWeek(offset){
   return d>=0&&Math.floor(d/7)%2===0;
 }
 function renderWeekTasksView(){
+  try{setTimeout(_ovBadgeUpdate,0);}catch(e){}
   const el=document.getElementById('tt-week-view');if(!el)return;
   const wNum=getWeekNumber(ttWeekOffset);
   const mon=getWeekMondayFor(ttWeekOffset);
@@ -27635,7 +27829,7 @@ function renderWeekTasksView(){
   const _monStr=mon.toLocaleDateString('en-CA');
   const _doneAnywhere=t=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('plan_done_'+t.id)===0&&localStorage.getItem(k)==='1')return true;}}catch(e){}return false;};
   const carried=tasks.filter(t=>{
-    if(t.archived||t.scope==='sticky'||t.scope==='recurring')return false;
+    if(t.archived||t.dropped||t.scope==='sticky'||t.scope==='recurring')return false;
     if(_tpAnchorFuture(t)||_doneAnywhere(t))return false;
     if(t.scope==='day'&&t.date)return t.date<_monStr;
     if(t.scope==='week'||t.scope==='week-day'){
@@ -27684,7 +27878,7 @@ function renderWeekTasksView(){
       <div class="plan-task-cat-dot" style="background:${cat.color}"></div>
       <input type="checkbox" ${done?'checked':''} onchange="planToggleDone('${t.id}')">
       <div style="flex:1">
-        <div class="plan-task-label tn-tap${done?' done':''}" onclick="tnOpen('${t.id}',event)">${awText(t.text)}${_taskExtras(t)}</div>
+        <div class="plan-task-label tn-tap${done?' done':''}" onclick="tnOpen('${t.id}',event)">${awText(t.text)}${_duePillHtml(t,done)}${_taskExtras(t)}</div>
         ${metaParts.length?`<div class="plan-task-meta">${metaParts.join(' · ')}</div>`:''}
       </div>
       ${_prioDotsHtml(t)}
@@ -27871,7 +28065,7 @@ function toggleTaskSort(){
   try{if(ttView==='today')renderTodayView();}catch(e){}
 }
 function _prioSortFlat(list){
-  return list.map((x,n)=>({x,n})).sort((a,b)=>(planPrioEff(b.x)-planPrioEff(a.x))||(_awRank(a.x)-_awRank(b.x))||(a.n-b.n)).map(o=>o.x);
+  return list.map((x,n)=>({x,n})).sort((a,b)=>(_dueUrg(b.x)-_dueUrg(a.x))||(planPrioEff(b.x)-planPrioEff(a.x))||(_awRank(a.x)-_awRank(b.x))||(a.n-b.n)).map(o=>o.x);
 }
 // Sticky block: category-first with small visible category labels (By category mode),
 // or one dots-first list (By priority mode). rowFn draws one task.
@@ -28142,6 +28336,15 @@ function _openPlanTaskModal(existing,defaultDay,defaultCat){
     </div>
 
     <!-- Time (for date and recurring) -->
+    <div id="ptm-due-row" style="margin-bottom:.75rem">
+      <label style="font-size:11px;font-weight:600;color:#495057;display:block;margin-bottom:4px">DUE BY <span style="font-weight:400;color:#adb5bd">(optional deadline)</span></label>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input type="date" id="ptm-due" value="${t.due||''}" style="flex:1;min-width:0;box-sizing:border-box;font-size:13px;padding:8px 10px;border:1.5px solid var(--border);border-radius:9px;background:#fff">
+        <button type="button" onclick="ptmDueQuick('fri')" style="font-size:11px;font-weight:600;padding:8px 9px;border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer">Fri</button>
+        <button type="button" onclick="ptmDueQuick(7)" style="font-size:11px;font-weight:600;padding:8px 9px;border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer">+1 wk</button>
+        <button type="button" onclick="document.getElementById('ptm-due').value=''" title="No deadline" style="font-size:12px;padding:8px 9px;border:1px solid var(--border);border-radius:8px;background:#fff;color:#868e96;cursor:pointer">✕</button>
+      </div>
+    </div>
     <div id="ptm-time-row" style="margin-bottom:.75rem;${(showDate||showRecur)?'':'display:none'}">
       <label style="font-size:11px;font-weight:600;color:#495057;display:block;margin-bottom:4px">TIME <span style="font-weight:400;color:#adb5bd">(optional)</span></label>
       <input type="time" id="ptm-time" value="${t.time||''}"
@@ -28220,6 +28423,11 @@ function ptmWhenSync(){
   if(h)h.textContent={day:'Shows on that date only.',week:(ttWeekOffset===0?'Shows all this week, with no particular day.':'Shows all of week '+getWeekNumber(ttWeekOffset)+' (the week you are looking at), with no particular day.'),
     recurring:'Comes back on a chosen day every week, 2 weeks or month.',sticky:'Stays on every day until you tick it.'}[v]||'';
 }
+function ptmDueQuick(n){
+  const d=new Date();
+  if(n==='fri'){const add=(5-d.getDay()+7)%7;d.setDate(d.getDate()+add);}else d.setDate(d.getDate()+n);
+  const e=document.getElementById('ptm-due');if(e)e.value=_dateToStr(d);
+}
 function ptmDateQuick(n){const d=new Date();d.setDate(d.getDate()+n);const e=document.getElementById('ptm-date');if(e)e.value=_dateToStr(d);}
 function planModalScopeChange(){
   const scope=document.getElementById('ptm-scope')?.value;
@@ -28284,6 +28492,8 @@ function planSaveTask(id){
     delete task.say;delete task.archived;delete task.delivered_at;delete task.via;delete task.grades;
     if(!(getContext(cat)||{}).kind)delete task.sub;
   }
+  {const _due=(document.getElementById('ptm-due')||{}).value||'';if(_due)task.due=_due;else delete task.due;}
+  if(task.dropped)delete task.dropped; // editing a dropped task brings it back
   if(idx>=0)S.planData[idx]=task;
   else S.planData.push(task);
 
@@ -31650,6 +31860,7 @@ function showPlanTab(btn){
   updateGlobalDefaultBtn();
 }
 function showSettingsTab(){
+  try{updateDetTimeSub();}catch(e){}
   if(ttEditMode)lockEditMode();
   setTimeout(()=>{try{renderPeopleSettings();}catch(e){}},0);
   const sb=document.getElementById('settings-locked'),sc=document.getElementById('settings-content');
@@ -33110,7 +33321,11 @@ const BUILTIN_FLOW_DEFAULTS = {
 };
 function getBuiltinFlow(id){
   const stored = (S.builtinFlows||{})[id]||{};
-  return Object.assign({}, BUILTIN_FLOW_DEFAULTS[id]||{}, stored);
+  const f=Object.assign({}, BUILTIN_FLOW_DEFAULTS[id]||{}, stored);
+  // detention subtitles always follow Settings → Detention Times & Rooms
+  if(id==='sat-det')f.subtitle='Device misuse · '+(sv('det-sat-start')||'13:30')+'–'+(sv('det-sat-end')||'15:30')+' · '+(sv('det-sat-room')||'A201');
+  if(id==='week-det')f.subtitle='Morning detention · '+(sv('det-wd-time')||'10:35')+' · '+(sv('det-wd-room')||'A201');
+  return f;
 }
 function renderBuiltinFlowsList(){
   const el=document.getElementById('builtin-flows-list'); if(!el)return;
@@ -33905,14 +34120,37 @@ function saveDetTime(){
   if(wdT&&wdT.value)S['det-wd-time']=wdT.value;
   if(wdR&&wdR.value)S['det-wd-room']=wdR.value;
   saveSettings();try{localStorage.setItem('planData',JSON.stringify(S.planData||[]));localStorage.setItem('planCategories',JSON.stringify(S.planCategories||[]));}catch(e){}
+  _detSyncLog();
   updateDetTimeSub();
+  // an open detention email screen updates straight away
+  try{if(document.getElementById('workflow-sat-det')?.classList.contains('active'))updateSatDet();}catch(e){}
+  try{if(document.getElementById('workflow-week-det')?.classList.contains('active'))updateWeekDet();}catch(e){}
+  try{renderBuiltinFlowsList();}catch(e){}
   const sdDisp=document.getElementById('sd-time-display');
   if(sdDisp)sdDisp.textContent=(sv('det-sat-start')||'13:30')+'–'+(sv('det-sat-end')||'15:30')+' · Room '+(sv('det-sat-room')||'A201');
   const wdDisp=document.getElementById('wd-time-display');
   if(wdDisp)wdDisp.textContent=(sv('det-wd-time')||'10:35')+' · Room '+(sv('det-wd-room')||'A201');
 }
 
+function _detSyncLog(){
+  // detentions already logged for today or later follow the new time/room
+  try{
+    const t=_todayStr();let ch=false;
+    (DET_LOG||[]).forEach(r=>{
+      if(r.date<t)return;
+      const room=r.kind==='sat'?(sv('det-sat-room')||'A201'):(sv('det-wd-room')||'A201');
+      const st=r.kind==='sat'?(sv('det-sat-start')||'13:30'):(sv('det-wd-time')||'10:35');
+      const en=r.kind==='sat'?(sv('det-sat-end')||'15:30'):null;
+      if(r.room!==room||r.start!==st||r.end!==en){r.room=room;r.start=st;r.end=en;ch=true;}
+    });
+    if(ch)saveDetLog();
+  }catch(e){}
+}
 function updateDetTimeSub(){
+  const sd=document.getElementById('sd-time-display');
+  if(sd)sd.textContent=(sv('det-sat-start')||'13:30')+'–'+(sv('det-sat-end')||'15:30')+' · Room '+(sv('det-sat-room')||'A201');
+  const wd=document.getElementById('wd-time-display');
+  if(wd)wd.textContent=(sv('det-wd-time')||'10:35')+' · Room '+(sv('det-wd-room')||'A201');
   const sub=document.getElementById('det-times-sub');
   if(sub)sub.textContent='Sat: '+(sv('det-sat-start')||'13:30')+'–'+(sv('det-sat-end')||'15:30')+' '+(sv('det-sat-room')||'A201')+' · WD: '+(sv('det-wd-time')||'10:35')+' '+(sv('det-wd-room')||'A201');
 }
@@ -40318,7 +40556,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v281';
+const APP_BUILD='v283';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
