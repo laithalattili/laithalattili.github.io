@@ -697,6 +697,20 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .boarder-badge{font-size:10px;font-weight:600;padding:2px 6px;border-radius:10px;flex-shrink:0;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc}
 .duty-section{margin-bottom:1rem}
 .duty-section-title{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;padding:.4rem 0;margin-bottom:.35rem;border-bottom:1px solid var(--border3)}
+.duty-ab-grid{display:grid;grid-template-columns:40px 1fr 1fr;gap:6px;margin-bottom:4px}
+.duty-ab-days,.duty-ab-col{display:flex;flex-direction:column;gap:4px}
+.duty-ab-col{border:2px solid transparent;border-radius:10px;padding:3px}
+.duty-ab-col.cur{border-color:#1c7ed6;background:#f1f8ff}
+.duty-ab-days{padding:5px 0}
+.duty-ab-hdr,.duty-ab-hdr-sp{height:38px;flex-shrink:0}
+.duty-ab-hdr{border:1px solid var(--border);border-radius:8px;background:#fff;font-size:12px;font-weight:800;color:var(--text2);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}
+.duty-ab-col.cur .duty-ab-hdr{background:#1c7ed6;border-color:#1c7ed6;color:#fff}
+.duty-ab-now{font-size:9px;font-weight:700;opacity:.9;text-transform:uppercase;letter-spacing:.04em}
+.duty-ab-cell{min-height:44px;background:#fff;border:1px solid var(--border);border-radius:var(--rsm);padding:4px;display:flex;flex-wrap:wrap;gap:3px;align-content:center}
+.duty-ab-days .duty-ab-cell{border:none;background:none;padding:0}
+.duty-ab-day{width:100%;height:100%;min-height:44px;border:none;background:none;font-size:12px;font-weight:800;color:var(--text2);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0}
+.duty-ab-day span{font-size:9px;color:#adb5bd;font-weight:600}
+.duty-ab-cell .duty-tutor-chip{padding:2px 6px;font-size:10.5px}
 .duty-day-row{display:flex;align-items:center;gap:10px;padding:.5rem .6rem;background:#fff;border:1px solid var(--border);border-radius:var(--rsm);margin-bottom:4px}
 .duty-day-label{font-size:12px;font-weight:700;color:var(--text2);width:36px;flex-shrink:0}
 .duty-tutors{flex:1;font-size:12px;color:var(--text);display:flex;flex-wrap:wrap;gap:4px}
@@ -24076,18 +24090,25 @@ function _awApply(v){
   });
   ACTION_WORDS=out.length?out:AW_DEFAULT.slice();
 }
-// -> {w,c,rest} when the text starts with a listed action word and a colon, else null
+// -> {w,c,rest,tags} when the text starts with one or more listed action words, each followed by
+// a colon ("CHECK: EMAIL: Vance: ..."), else null. w/c = the first word; rest = text after all of them.
 function awParse(text){
-  const s=String(text==null?'':text),i=s.indexOf(':');
-  if(i<1)return null;
-  const head=s.slice(0,i).trim().toUpperCase();
-  const a=ACTION_WORDS.find(x=>x.w===head);
-  return a?{w:a.w,c:a.c,rest:s.slice(i+1).replace(/^\s+/,'')}:null;
+  let s=String(text==null?'':text);const tags=[];
+  for(;;){
+    const i=s.indexOf(':');if(i<1)break;
+    const head=s.slice(0,i).trim().toUpperCase();
+    const a=ACTION_WORDS.find(x=>x.w===head);
+    if(!a||tags.some(t=>t.w===a.w))break;
+    tags.push({w:a.w,c:a.c});s=s.slice(i+1).replace(/^\s+/,'');
+  }
+  if(!tags.length)return null;
+  return {w:tags[0].w,c:tags[0].c,rest:s,tags};
 }
-// Task text for a list row: coloured tag + the rest; unchanged when there is no action word
+function _awPrefix(tags){return tags.map(t=>t.w+': ').join('');}
+// Task text for a list row: coloured tags + the rest; unchanged when there is no action word
 function awText(text){
   const a=awParse(text);if(!a)return text;
-  return '<span class="aw-tag" style="background:'+a.c+'" onclick="awFilter(\''+a.w+'\',event)">'+a.w+'</span>'+a.rest;
+  return a.tags.map(t=>'<span class="aw-tag" style="background:'+t.c+'" onclick="awFilter(\''+t.w+'\',event)">'+t.w+'</span>').join('')+a.rest;
 }
 let _awFilter=null;
 function awFilter(w,ev){
@@ -24096,7 +24117,7 @@ function awFilter(w,ev){
   try{renderWeekTasksView();}catch(e){}
   try{if(ttView==='today')renderTodayView();}catch(e){}
 }
-function _awPass(t){if(!_awFilter)return true;const a=awParse(t&&t.text);return !!a&&a.w===_awFilter;}
+function _awPass(t){if(!_awFilter)return true;const a=awParse(t&&t.text);return !!a&&a.tags.some(x=>x.w===_awFilter);}
 function _awBarHtml(){
   if(!_awFilter)return'';
   const a=ACTION_WORDS.find(x=>x.w===_awFilter)||{c:'#868e96'};
@@ -24107,19 +24128,22 @@ function _awChipsRender(inpId,boxId){
   inpId=inpId||'qc-input';boxId=boxId||'qc-aw';
   const el=document.getElementById(boxId);if(!el)return;
   const cur=awParse((document.getElementById(inpId)||{}).value||'');
-  el.innerHTML=ACTION_WORDS.map(a=>'<button type="button" class="aw-chip'+(cur&&cur.w===a.w?' on':'')+'" style="--awc:'+a.c+'" onmousedown="event.preventDefault()" onclick="awPick(\''+a.w+'\',\''+inpId+'\')">'+a.w+'</button>').join('');
+  el.innerHTML=ACTION_WORDS.map(a=>'<button type="button" class="aw-chip'+(cur&&cur.tags.some(t=>t.w===a.w)?' on':'')+'" style="--awc:'+a.c+'" onmousedown="event.preventDefault()" onclick="awPick(\''+a.w+'\',\''+inpId+'\')">'+a.w+'</button>').join('');
 }
 function awPick(w,inpId){
   const inp=document.getElementById(inpId||'qc-input');if(!inp)return;
   const cur=awParse(inp.value);
   const rest=cur?cur.rest:inp.value.replace(/^\s+/,'');
-  inp.value=(cur&&cur.w===w)?rest:(w+': '+rest);       // tapping the active chip removes it
+  let tags=cur?cur.tags.slice():[];
+  if(tags.some(t=>t.w===w))tags=tags.filter(t=>t.w!==w);   // tapping an active chip removes it
+  else{const a=ACTION_WORDS.find(x=>x.w===w);if(a)tags.push({w:a.w,c:a.c});}  // others add on, in tap order
+  inp.value=_awPrefix(tags)+rest;
   inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(e){}
   try{inp.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}
 }
 function _awMiddles(w){
   const seen={},out=[];
-  const add=txt=>{const a=awParse(txt);if(!a||a.w!==w)return;const j=a.rest.indexOf(':');if(j<1)return;
+  const add=txt=>{const a=awParse(txt);if(!a||!a.tags.some(t=>t.w===w))return;const j=a.rest.indexOf(':');if(j<1)return;
     const m=a.rest.slice(0,j).trim();const k=m.toLowerCase();if(m&&m.length<=30&&!seen[k]){seen[k]=1;out.push(m);}};
   (S.planData||[]).slice().reverse().forEach(x=>add(x&&x.text));
   (typeof OMNI_TASKS!=='undefined'?OMNI_TASKS:[]).slice().reverse().forEach(x=>add(x&&x.text));
@@ -24131,12 +24155,12 @@ function _awMidRender(inpId,boxId){
   const a=awParse(inp.value);
   if(!a||a.rest.indexOf(':')>=0){el.innerHTML='';return;}       // only while the middle part is being typed
   const typed=a.rest.trim().toLowerCase();
-  const list=_awMiddles(a.w).filter(m=>!typed||m.toLowerCase().indexOf(typed)===0).slice(0,6);
+  const list=_awMiddles(a.tags[a.tags.length-1].w).filter(m=>!typed||m.toLowerCase().indexOf(typed)===0).slice(0,6);
   el.innerHTML=list.map(m=>'<button type="button" class="aw-mid" onmousedown="event.preventDefault()" data-m="'+_omniEsc(m)+'" onclick="awPickMid(this.getAttribute(\'data-m\'),\''+inpId+'\')">'+_omniEsc(m)+'</button>').join('');
 }
 function awPickMid(m,inpId){
   const inp=document.getElementById(inpId||'qc-input');if(!inp)return;const a=awParse(inp.value);if(!a)return;
-  inp.value=a.w+': '+m+': ';
+  inp.value=_awPrefix(a.tags)+m+': ';
   inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(e){}
   try{inp.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}
 }
@@ -32177,6 +32201,12 @@ function _dutyRotaIsA(dateStr){
   while(cur<end&&g++<800){if(_dutyWorkingWeek(cur))n++;cur.setDate(cur.getDate()+7);}
   return n%2===0?a.isA:!a.isA;
 }
+function dutyAbHdrTap(isA){
+  if(_dutyRotaIsA(_todayStr())===!!isA)return; // already the current week
+  const wk=_dutyWorkingWeek(_mondayOf(new Date(_todayStr()+'T00:00:00')));
+  if(!confirm('Make '+(wk?'this week':'the next school week')+' duty week '+(isA?'A':'B')+'?\n\nEvery week after it will follow from this.'))return;
+  dutySetThisWeek(isA);
+}
 function dutySetThisWeek(isA){
   DUTY_META.rotaAnchor={date:_dateToStr(_mondayOf(new Date(_todayStr()+'T00:00:00'))),isA:!!isA};
   saveDuties();renderDutiesPanel();
@@ -32321,7 +32351,7 @@ function renderDutiesPanel(){
 
   let html='<div class="duty-section">';
   html+=`<div class="duty-section-title">🌙 Weekly rota · boarding night duty</div>
-  <div style="font-size:10.5px;color:var(--text3);margin:-2px 0 8px">This is the pattern that repeats every week. Tap a tutor chip to set weekly / A weeks / B weeks and their time.</div>
+  <div style="font-size:10.5px;color:var(--text3);margin:-2px 0 8px">The pattern that repeats. Tap a tutor to set every week / A weeks / B weeks and their time.</div>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:.5rem;font-size:11px;color:var(--text3)">
     <span>Default window</span>
     <input type="time" value="${DUTY_META.prepStart}" onchange="DUTY_META.prepStart=this.value;saveDuties();renderDutiesPanel()" style="font-size:11px;padding:3px 6px;border:1px solid var(--border);border-radius:var(--rxs)">
@@ -32332,30 +32362,38 @@ function renderDutiesPanel(){
     <span>to</span>
     <input type="time" value="${DUTY_META.boardEnd}" onchange="DUTY_META.boardEnd=this.value;saveDuties();renderDutiesPanel()" style="font-size:11px;padding:3px 6px;border:1px solid var(--border);border-radius:var(--rxs)">
   </div>`;
-  {
-    const usesAB=TUTORS.some(t=>NIGHT_DUTIES[t.name]&&_dutyTutorMeta(t.name).freq!=='weekly');
-    if(usesAB){
-      const tw=_dutyRotaIsA(_todayStr());
-      const _wk=_dutyWorkingWeek(_mondayOf(new Date(_todayStr()+'T00:00:00')));
-      html+=`<div id="duty-ab-bar" style="display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:7px 10px;background:#f1f3f5;border-radius:8px;font-size:11.5px">
-        <span style="flex:1">${_wk?'This week is <b>duty week '+(tw?'A':'B')+'</b>':'No school this week · next school week is <b>duty week '+(tw?'A':'B')+'</b>'}</span>
-        <span style="font-size:10px;color:#868e96">wrong?</span>
-        <button onclick="dutySetThisWeek(${!tw})" style="font-size:11px;font-weight:700;padding:4px 9px;border-radius:7px;border:1px solid var(--border);background:#fff;cursor:pointer">Make it ${tw?'B':'A'}</button>
+  const _usesAB=TUTORS.some(t=>NIGHT_DUTIES[t.name]&&_dutyTutorMeta(t.name).freq!=='weekly');
+  const _chip=(n,m)=>`<span class="duty-tutor-chip" onclick="openDutyTutorMeta('${n.replace(/'/g,"\\'")}')" style="cursor:pointer" title="Frequency and time">${n.split(' ')[0]}<span style="opacity:.7;font-size:9px"> ${m.start}</span></span>`;
+  if(_usesAB){
+    // Two columns: duty week A and duty week B. Weekly tutors appear in both.
+    // The column for this week (or the next school week) is outlined; tap the other header to switch.
+    const tw=_dutyRotaIsA(_todayStr());
+    const _wk=_dutyWorkingWeek(_mondayOf(new Date(_todayStr()+'T00:00:00')));
+    const col=isA=>{
+      const cur=isA===tw;
+      return `<div class="duty-ab-col${cur?' cur':''}" data-ab="${isA?'A':'B'}">
+        <button class="duty-ab-hdr" onclick="dutyAbHdrTap(${isA})">Week ${isA?'A':'B'}${cur?`<span class="duty-ab-now">${_wk?'This week':'Next school week'}</span>`:''}</button>
+        ${dayOrder.map(day=>{
+          const ts=(byDay[day]||[]).filter(n=>{const f=_dutyTutorMeta(n).freq;return f==='weekly'||f===(isA?'A':'B');});
+          return `<div class="duty-ab-cell">${ts.map(n=>_chip(n,_dutyTutorMeta(n))).join('')||'<span style="color:#ced4da;font-size:11px">—</span>'}</div>`;
+        }).join('')}
       </div>`;
-    }
-  }
+    };
+    html+=`<div class="duty-ab-grid">
+      <div class="duty-ab-days"><div class="duty-ab-hdr-sp"></div>${dayOrder.map(day=>`<div class="duty-ab-cell"><button class="duty-ab-day" onclick="openNightDutyEdit('${day}')" title="Change rota">${day}<span>✎</span></button></div>`).join('')}</div>
+      ${col(true)}${col(false)}
+    </div>
+    <div style="font-size:10px;color:#adb5bd;margin:4px 0 2px">Tap a day to change its rota · tap the other week's title if this week is wrong.</div>`;
+  }else{
   dayOrder.forEach(day=>{
     const tutors=byDay[day]||[];
     html+=`<div class="duty-day-row">
       <div class="duty-day-label">${dayFull[day].slice(0,3)}</div>
-      <div class="duty-tutors">${tutors.map(n=>{
-        const m=_dutyTutorMeta(n);
-        const fLbl=m.freq==='weekly'?'':(m.freq==='A'?' ·A':' ·B');
-        return `<span class="duty-tutor-chip" onclick="openDutyTutorMeta('${n.replace(/'/g,"\\'")}')" style="cursor:pointer" title="Frequency and time">${n.split(' ')[0]}<span style="opacity:.7;font-size:9px">${fLbl} ${m.start}</span></span>`;
-      }).join('')||'<span style="color:#adb5bd;font-size:11px">Noneassigned</span>'}</div>
+      <div class="duty-tutors">${tutors.map(n=>_chip(n,_dutyTutorMeta(n))).join('')||'<span style="color:#adb5bd;font-size:11px">None assigned</span>'}</div>
       <button class="duty-edit-btn" onclick="openNightDutyEdit('${day}')">Change rota</button>
     </div>`;
   });
+  }
   if(noduty.length){
     html+=`<div style="font-size:11px;color:#adb5bd;margin-top:.35rem">No day assigned: ${noduty.map(t=>t.name.split(' ')[0]).join(', ')}</div>`;
   }
@@ -40223,7 +40261,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v277';
+const APP_BUILD='v278';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
