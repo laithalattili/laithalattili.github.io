@@ -24918,9 +24918,9 @@ function _ovRowHtml(o){
   const why=o.lateP?(_ovLateTxt(o.lateP)+' · '+(t.scope==='week'?'week of '+_ovFmt(_dateToStr(_mondayOf(new Date(o.last+'T00:00:00')))):_ovFmt(o.last)))
                    :(o.dueLate===1?'1 day':o.dueLate+' days')+' past due ('+_ovFmt(t.due)+')';
   const extra=o.lateP&&o.dueLate?' · due '+_ovFmt(t.due):'';
-  return `<div class="ov-row" data-ov-id="${t.id}">
+  return `<div class="ov-row" data-ov-id="${t.id}" data-task-id="${t.id}">
     <input type="checkbox" onchange="ovDone('${t.id}')">
-    <div class="ov-main" onclick="planEditTask('${t.id}')">
+    <div class="ov-main tn-tap" onclick="tnOpen('${t.id}',event)">
       <div class="ov-txt">${awText(t.text)}</div>
       <div class="ov-why">${why}${extra}</div>
     </div>
@@ -28045,6 +28045,7 @@ function planPrio(t){
 // A ticked task shows no dots and sorts as "no priority"; the value is kept, so unticking brings
 // the dots back. Each list sets _prioDoneFn to its own "is this ticked here?" before rendering.
 let _prioDoneFn=null;
+function _doneRank(t){try{return _prioDoneFn&&_prioDoneFn(t)?1:0;}catch(e){return 0;}}
 function planPrioEff(t){try{if(_prioDoneFn&&_prioDoneFn(t))return 0;}catch(e){}return planPrio(t);}
 // WITHIN each category: higher priority first; then grouped by action word in the list's order
 // (untagged tasks last); otherwise the original order.
@@ -28065,7 +28066,7 @@ function toggleTaskSort(){
   try{if(ttView==='today')renderTodayView();}catch(e){}
 }
 function _prioSortFlat(list){
-  return list.map((x,n)=>({x,n})).sort((a,b)=>(_dueUrg(b.x)-_dueUrg(a.x))||(planPrioEff(b.x)-planPrioEff(a.x))||(_awRank(a.x)-_awRank(b.x))||(a.n-b.n)).map(o=>o.x);
+  return list.map((x,n)=>({x,n})).sort((a,b)=>(_doneRank(a.x)-_doneRank(b.x))||(_dueUrg(b.x)-_dueUrg(a.x))||(planPrioEff(b.x)-planPrioEff(a.x))||(_awRank(a.x)-_awRank(b.x))||(a.n-b.n)).map(o=>o.x);
 }
 // Sticky block: category-first with small visible category labels (By category mode),
 // or one dots-first list (By priority mode). rowFn draws one task.
@@ -28090,7 +28091,7 @@ function _prioSortGrouped(list){
   else list.forEach((x,i)=>{if(!(x.cat in order))order[x.cat]=i;});   // no saved order: first appearance
   return list.map((x,n)=>({x,n})).sort((a,b)=>{
     const ca=order[a.x.cat]??999,cb=order[b.x.cat]??999;
-    return (ca-cb)||(planPrioEff(b.x)-planPrioEff(a.x))||(_awRank(a.x)-_awRank(b.x))||(a.n-b.n);
+    return (ca-cb)||(_doneRank(a.x)-_doneRank(b.x))||(planPrioEff(b.x)-planPrioEff(a.x))||(_awRank(a.x)-_awRank(b.x))||(a.n-b.n);
   }).map(o=>o.x);
 }
 function _prioSort(list){
@@ -28098,7 +28099,7 @@ function _prioSort(list){
   list.forEach((x,i)=>{const c=x.cat||'';(byCat[c]=byCat[c]||[]).push(i);});
   Object.keys(byCat).forEach(c=>{
     const idx=byCat[c];
-    const sorted=idx.map((i,n)=>({x:list[i],n})).sort((a,b)=>(planPrioEff(b.x)-planPrioEff(a.x))||(_awRank(a.x)-_awRank(b.x))||(a.n-b.n));
+    const sorted=idx.map((i,n)=>({x:list[i],n})).sort((a,b)=>(_doneRank(a.x)-_doneRank(b.x))||(planPrioEff(b.x)-planPrioEff(a.x))||(_awRank(a.x)-_awRank(b.x))||(a.n-b.n));
     idx.forEach((i,n)=>{out[i]=sorted[n].x;});
   });
   return out;
@@ -28157,8 +28158,15 @@ function planToggleDone(taskId){
   const k=t.scope==='sticky'?('plan_done_'+t.id):('plan_done_'+t.id+'_w'+wNum);
   const was=localStorage.getItem(k)==='1';
   setDone(k,!was);
-  renderWeekTasksView();
-  if(ttView==='today')renderTodayView();
+  // show the tick straight away; the row slides to the bottom (or back up) a moment later
+  document.querySelectorAll('.plan-task-row[data-task-id="'+taskId+'"]').forEach(r=>{
+    const cb=r.querySelector('input[type=checkbox]');if(cb)cb.checked=!was;
+    const lb=r.querySelector('.plan-task-label');if(lb)lb.classList.toggle('done',!was);
+    const dt=r.querySelector('.prio-dots');if(dt)dt.style.visibility=was?'':'hidden';
+    if(!was)r.classList.remove('p1','p2','p3','p4','p5');
+  });
+  clearTimeout(_prioTimer);
+  _prioTimer=setTimeout(_prioResort,700);
 }
 
 function planAddTask(day,cat){
@@ -28174,7 +28182,7 @@ let _ptLpTimer=null,_ptLpSuppress=false;
 function _ptLpTarget(e){
   const el=e.target;
   if(el.closest&&el.closest('input,button,a,.prio-dots,.aw-tag'))return null;
-  const row=el.closest&&el.closest('.plan-task-row[data-task-id]');
+  const row=el.closest&&el.closest('.plan-task-row[data-task-id],.ov-row[data-task-id]');
   return row&&(row.closest('#tt-week-view')||row.closest('#tt-today-view'))?row:null;
 }
 function _ptLpFire(row){
@@ -28202,7 +28210,7 @@ document.addEventListener('touchmove',function(e){
 },{passive:true}));
 // The tap that ends a long-press must not tick the checkbox or fire row buttons
 document.addEventListener('click',function(e){
-  if(_ptLpSuppress&&e.target.closest&&e.target.closest('.plan-task-row')){e.stopPropagation();e.preventDefault();}
+  if(_ptLpSuppress&&e.target.closest&&e.target.closest('.plan-task-row,.ov-row')){e.stopPropagation();e.preventDefault();}
 },true);
 // Desktop: right-click a row edits it
 document.addEventListener('contextmenu',function(e){
@@ -40556,7 +40564,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v283';
+const APP_BUILD='v284';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
