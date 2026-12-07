@@ -2190,6 +2190,25 @@ const DN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'
 const DS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function _p(n){return String(n).padStart(2,'0');}
 function isoWeek(d){const dt=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=dt.getUTCDay()||7;dt.setUTCDate(dt.getUTCDate()+4-day);const y0=new Date(Date.UTC(dt.getUTCFullYear(),0,1));return Math.ceil(((dt-y0)/86400000+1)/7);}
+// Before v44 Omni saved a Work task's tick under the calendar (ISO) week, e.g. plan_done_x_w50,
+// while Work uses its own week numbers (plan_done_x_w15). Ticks from the last 10 weeks are copied
+// to Work's number once, so they show in both apps.
+function _fixWorkTickWeeks(){
+  if(!_doneHydrated||!_workLoaded||!window._workW1)return;
+  try{if(localStorage.getItem('omni_tickweeks_v44'))return;}catch(e){return;}
+  const now=new Date();let n=0;
+  for(let i=0;i<10;i++){
+    const d=new Date(now);d.setDate(now.getDate()-7*i);d.setDate(d.getDate()-((d.getDay()+6)%7));
+    const iso=isoWeek(d),sch=_workWeekNum(_ld(d));if(iso===sch)continue;
+    (WTASKS||[]).forEach(t=>{
+      if(!t||!t.id||t.scope==='sticky')return;
+      const a='plan_done_'+t.id+'_w'+iso,b='plan_done_'+t.id+'_w'+sch;
+      if(localStorage.getItem(a)==='1'&&localStorage.getItem(b)!=='1'){setDone(b,true);n++;}
+    });
+  }
+  try{localStorage.setItem('omni_tickweeks_v44','1');}catch(e){}
+  if(n){console.log('moved',n,'Work ticks to Work week numbers');try{if(_curTab==='planner')renderDay();}catch(e){}}
+}
 function _weekKey(){const d=new Date();return d.getFullYear()+'-W'+isoWeek(d);}
 // Calendar dates are always the LOCAL date. toISOString() is UTC, which in Shanghai is still
 // the previous day until 08:00, so tasks landed a day late and ticks counted for yesterday.
@@ -2393,6 +2412,7 @@ async function loadWorkData(){
       if(ps)PERSONAL_SLOTS=ps;
     }catch(e){console.warn('Personal slots load:',e);}
     _workLoaded=true;
+    try{_fixWorkTickWeeks();}catch(e){console.warn('tick weeks',e);}
     try{localStorage.setItem('omni_wcache',JSON.stringify({t:WTASKS,c:WCATS,ts:window._termStart||null,gd:window._workGlobalDefault||null,ps:PERSONAL_SLOTS,at:Date.now()}));}catch(e){}
     if(typeof _curTab!=='undefined'&&_curTab==='planner')_omniRedraw();
   }catch(e){console.warn('Work data load error:',e);}
@@ -2861,12 +2881,16 @@ function getTasksFor(dayOffset){
   const d=new Date();d.setDate(d.getDate()+dayOffset);
   const dayName=DS[d.getDay()];
   const dateStr=_ld(d);
-  const wNum=isoWeek(d);         // week number of TARGET day
+  const wNum=isoWeek(d);         // week number of TARGET day (Omni's own tasks)
   const todayWNum=isoWeek(new Date()); // week number of TODAY (actual current week)
+  // Work numbers its weeks from its own week 1 ('tt-w1-date'), not by calendar (ISO) week. Its
+  // tasks' weekNum and their tick keys (plan_done_<id>_w<n>) use that number, so Omni must too,
+  // or a task ticked in Work shows unticked here (and the other way round).
+  const sWNum=_workWeekNum(dateStr),sToday=_workWeekNum(todayStr());
   const isSun=d.getDay()===0; // last day of ISO week (Sunday = end of ISO week)
   const res=[];
 
-  function dkWork(t){return t.scope==='sticky'?'plan_done_'+t.id:'plan_done_'+t.id+'_w'+wNum;}
+  function dkWork(t){return t.scope==='sticky'?'plan_done_'+t.id:'plan_done_'+t.id+'_w'+sWNum;}
   function dkOmni(t,tier){return 'omni_td_'+t.id+(tier===3?'':'_'+dateStr);}
   function isDone(k){return localStorage.getItem(k)==='1';}
 
@@ -2876,18 +2900,18 @@ function getTasksFor(dayOffset){
     if(t.scope==='sticky'){tier=3;show=!(isDone(dkWork(t))&&dateStr>(t.doneAt||''));}   // done sticky: gone from the next day (same rule as Work)
     else if(t.scope==='week'){
       // week tasks: show only if target day is in the SAME week as when task was created
-      tier=2;show=wNum===(t.weekNum||todayWNum);
+      tier=2;show=sWNum===(t.weekNum||sToday);
       if(show&&!isDone(dkWork(t))&&isSun)urg=true; // last day, not done
     }
-    else if(t.scope==='week-day'){tier=1;show=wNum===(t.weekNum||todayWNum)&&t.day===dayName;}
+    else if(t.scope==='week-day'){tier=1;show=sWNum===(t.weekNum||sToday)&&t.day===dayName;}
     else if(t.scope==='day'){
       tier=1;
       if(t.date){const dd=new Date(t.date+'T00:00:00');show=dd.toDateString()===d.toDateString();}
-      else show=t.day===dayName&&wNum===(t.weekNum||todayWNum);
+      else show=t.day===dayName&&sWNum===(t.weekNum||sToday);
     }
     else if(t.scope==='recurring'){
       tier=1;const rd=t.recurDay||t.day;
-      if(t.recur==='biweekly'){const diff=wNum-(t.weekNum||1);show=rd===dayName&&diff%2===0;}
+      if(t.recur==='biweekly'){const diff=sWNum-(t.weekNum||1);show=rd===dayName&&diff%2===0;}
       else show=rd===dayName;
     }
     if(!show)continue;
@@ -3022,6 +3046,7 @@ async function hydrateDoneState(){
     if(error)throw error;
     (data||[]).forEach(r=>{try{localStorage.setItem(r.key,r.done?'1':'0');}catch(e){}});
     _doneHydrated=true;
+    try{_fixWorkTickWeeks();}catch(e){console.warn('tick weeks',e);}
     await _doneFlushQueue();
   }catch(e){console.warn('done hydrate failed',e.message);}
 }
