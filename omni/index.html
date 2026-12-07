@@ -287,6 +287,71 @@ input,textarea,select{font-family:var(--font);font-size:14px;color:var(--tx)}
 .pt-clip{position:fixed;overflow:hidden;pointer-events:none;z-index:20}
 .pt-ghost{position:absolute;top:0;display:flex;flex-direction:column;justify-content:center;padding:0 22px;box-sizing:border-box}
 .tasks-sticky{position:sticky;z-index:8;background:var(--bg)}
+.pv-more{margin-left:auto;min-width:40px;font-size:18px;line-height:1;color:var(--tx2);background:var(--sur);border:1px solid var(--bd);border-radius:8px;padding:0 8px}
+.day-strip{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;min-width:0}
+.ds-chip{display:flex;flex-direction:column;align-items:center;gap:0;padding:3px 0 2px;border:none;border-radius:9px;background:var(--sur);color:var(--tx);min-height:44px}
+.ds-chip span{font-size:11px;font-weight:600;color:var(--tx4);letter-spacing:.03em}
+.ds-chip b{font-size:15px;font-weight:700;line-height:1.05}
+.ds-chip i{font-style:normal;font-size:11px;letter-spacing:0;color:var(--acc);line-height:1.2}
+.ds-chip.td b{color:var(--acc)}
+.ds-chip.on{background:var(--acc);color:#fff}.ds-chip.on span,.ds-chip.on i,.ds-chip.on b{color:#fff}
+.ds-chip.hol:not(.on){background:#e1ece4}
+.pf-wrap{display:flex;align-items:center}
+.pf-row{flex:1;min-width:0;display:flex;gap:6px;padding:.3rem .6rem .35rem;overflow-x:auto}
+#day-where{flex-shrink:0;padding-right:.6rem}
+#day-where #where-pill{position:static;transform:none;min-height:32px}
+.pf{flex-shrink:0;border:1px solid var(--bd2);background:transparent;color:var(--tx3);border-radius:16px;font-size:11px;font-weight:600;padding:4px 10px;min-height:32px}
+.pf.on{background:var(--pc);border-color:var(--pc);color:#fff;font-weight:700}
+.slot:not(.free-slot):not(.free-run):not(.sleep-slot):not(.now-line){box-shadow:inset 4px 0 0 var(--tpc,transparent)}
+.personal-slot{--tpc:var(--acc)}
+.slot:not(.free-slot) .slot-pip{display:none}
+.free-run{display:flex;align-items:center;gap:8px;margin:0 .6rem .22rem;padding:.12rem .7rem;font-size:11px;color:var(--tx4);background:transparent!important;border:none!important;box-shadow:none!important;min-height:0}
+.free-run .mono{font-family:var(--mono)}.free-run .fr-l{flex:1}
+.fr-add{border:none;background:none;color:var(--tx4);font-size:16px;line-height:1;padding:2px 8px;min-height:32px;min-width:32px}
+.now-line{display:flex;align-items:center;gap:6px;margin:0 .6rem .3rem;padding:0;background:transparent!important;border:none!important;font-size:11px;color:var(--acc)}
+.now-line .mono{font-family:var(--mono);font-weight:600}.now-line i{flex:1;height:2px;background:var(--acc)}.now-line b{font-size:11px}
+.now-line.now{box-shadow:none!important;outline:none!important}
+.now-line .nl-free{color:var(--tx4);margin-left:4px}
+.hol-ban{margin:.35rem .6rem;padding:.65rem .8rem;border-radius:10px;background:#2f7d5b;color:#fff;display:flex;flex-direction:column;gap:5px}
+.hol-ban b{font-size:15px}.hol-ban span{font-size:12px;line-height:1.35;color:#e1ece4}
+.hol-ban div{display:flex;gap:8px;flex-wrap:wrap}.hol-ban button{min-height:32px;padding:0 12px;border-radius:8px;border:1px solid #9cc7b1;background:transparent;color:#fff;font-size:12px;font-weight:600}
+.hol-pre{margin:.35rem .6rem;padding:.45rem .7rem;border-radius:10px;background:#e1ece4;color:#1f5a40;font-size:12px;line-height:1.4}
+.hol-pre button{border:none;background:none;color:#1f5a40;font-weight:700;text-decoration:underline;padding:0 4px;min-height:32px}
+.hbtn.hol-on{background:#2f7d5b!important;color:#fff!important;border-color:#2f7d5b!important}
+.pvm-row{display:flex;align-items:center;gap:10px;width:100%;padding:.6rem 0;border:none;border-bottom:1px solid var(--bd);background:none;text-align:left;color:var(--tx)}
+.pvm-row>span:first-child{flex:1;display:flex;flex-direction:column}.pvm-row b{font-size:14px;font-weight:600}.pvm-row i{font-style:normal;font-size:11px;color:var(--tx4)}
+.pvm-sw{width:40px;height:24px;border-radius:12px;background:var(--bd2);display:flex;align-items:center;padding:2px;box-sizing:border-box;flex-shrink:0}
+.pvm-sw span{width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.pvm-sw.on{background:var(--acc)}.pvm-sw.on span{transform:translateX(16px)}
+.pvm-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:.8rem}
+.pvm-btns button{min-height:44px;border-radius:10px;border:1px solid var(--bd2);background:var(--sur);font-size:13px;font-weight:600;color:var(--tx)}
+.pvm-link{display:block;width:100%;margin-top:.6rem;border:none;background:none;color:var(--tx3);font-size:12px;padding:.4rem}
+.wk-card{margin:.5rem .6rem;padding:.6rem .7rem;background:var(--sur);border:1px solid var(--bd);border-radius:12px}
+.wk-h{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tx4);margin-bottom:.4rem}
+.wk-grid{display:grid;grid-template-columns:62px repeat(7,minmax(0,1fr));gap:3px}
+.wk-dh{border:none;background:none;display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:700;color:var(--tx4);padding:0;min-height:36px}
+.wk-dh b{font-size:13px;color:var(--tx)}.wk-dh i{font-style:normal;font-size:11px}.wk-dh.td span,.wk-dh.td b{color:var(--acc)}
+.wk-band{font-size:11px;color:var(--tx4);display:flex;align-items:center}
+.wk-cell{height:32px;min-width:32px;border-radius:6px;border:1px solid var(--bd);padding:0;display:flex;align-items:center;justify-content:center}
+.wk-cell span{font-size:11px;font-weight:700;color:#2f7d5b}
+.wk-key{display:flex;flex-wrap:wrap;gap:8px;margin-top:.45rem;font-size:11px;color:var(--tx4)}.wk-key i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px}
+.wk-goal{margin:.35rem 0}.wk-goal>div:first-child{display:flex;justify-content:space-between;font-size:13px}.wk-goal span{font-family:var(--mono);font-size:12px}
+.wk-gb{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;margin-top:3px}.wk-gb i{display:block;height:100%}
+.wk-gn{font-size:11px;color:#2f7d5b;margin-top:2px}
+.wk-day{margin:.4rem .6rem;padding:.45rem .7rem .5rem;background:var(--sur);border:1px solid var(--bd);border-radius:10px}
+.wk-day.td{border-color:var(--acc)}
+.wk-dhr{display:flex;align-items:center}.wk-dname{flex:1;text-align:left;border:none;background:none;padding:.2rem 0;min-height:32px;font-size:13px;font-weight:700;color:var(--tx)}
+.wk-ev{display:flex;gap:8px;align-items:center;font-size:12px;padding:3px 0}.wk-ev .mono{font-family:var(--mono);width:38px;font-size:11px;color:var(--tx4)}
+.wk-it{padding-left:8px;box-shadow:inset 3px 0 0 var(--c)}
+.wk-trow{display:flex;align-items:center;gap:7px;padding:4px 0 4px 7px;font-size:12px}
+.wk-cb{width:18px;height:18px;border-radius:4px;border:1.5px solid var(--bd2);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--ok);cursor:pointer}
+.wk-cb.on{background:var(--ok-bg,#e7efe9)}
+.wk-tx-edit,.wk-tx{flex:1;min-width:0}.wk-tx-edit.done,.wk-tx.done{text-decoration:line-through;color:var(--tx4)}
+.wk-src{font-size:11px;color:var(--tx4)}
+.wk-work{margin-top:4px;border:none;background:#e8eef7;color:#2f5fa0;border-radius:6px;font-size:11px;font-weight:600;padding:5px 9px;min-height:32px}
+.wk-empty{font-size:11px;color:var(--tx4);font-style:italic;padding:2px 0}
+.wk-foot{font-size:11px;color:var(--tx4);margin:.3rem .7rem 1rem}
+
 .nt-btn{font-size:12px;background:none;border:none;padding:0 3px;color:var(--tx4);white-space:nowrap}
 .nt-btn.has{color:var(--acc);font-weight:700}
 .nt-day{font-size:11px;font-weight:700;color:var(--tx4);text-transform:uppercase;letter-spacing:.06em;margin:.7rem 0 .25rem}
@@ -788,18 +853,22 @@ body.audio-on #toast{bottom:calc(var(--nav) + var(--audio-bar-h,54px) + 10px + e
         <button class="stab" data-pv="week" onclick="switchPV('week')">Week</button>
         <button class="stab" data-pv="month" onclick="switchPV('month')">Month</button>
         <button class="stab" data-pv="year" onclick="switchPV('year')">Year</button>
+        <button class="pv-more" onclick="openPVMenu()" aria-label="More options" title="More options">⋯</button>
       </div>
       <div id="pv-day">
         <div class="nav-bar" id="day-nav" style="top:37px">
-          <button class="nav-arr" onclick="navDay(-1)">‹</button>
-          <div class="nav-center">
+          <button class="nav-arr" onclick="navDay(-1)" aria-label="Previous day">‹</button>
+          <div class="nav-center" style="display:none">
             <div class="nav-lbl" id="day-lbl">–</div>
             <span class="nav-sub" id="day-sub"></span>
           </div>
+          <div id="day-strip" class="day-strip"></div>
           <button class="nav-anch here" id="day-anch" onclick="navDay(0)" title="Today">●</button>
           <button class="nav-arr" onclick="navDay(1)">›</button>
         </div>
-        <div id="day-ctrl-bar" style="display:flex;gap:5px;padding:.2rem .6rem .25rem;border-bottom:1px solid var(--bd);background:var(--bg);position:sticky;top:80px;z-index:9">
+        <div class="pf-wrap"><div id="day-filters" class="pf-row"></div><div id="day-where"></div></div>
+        <div id="day-hol"></div>
+        <div id="day-ctrl-bar" style="display:none;gap:5px;padding:.2rem .6rem .25rem;border-bottom:1px solid var(--bd);background:var(--bg);position:sticky;top:80px;z-index:9">
           <button onclick="toggleSlotsCol()" id="slots-col-bar-btn" class="dcb">Timetable</button>
           <button onclick="toggleHidePast()" id="past-col-bar-btn" class="dcb">Hide past</button>
           <button onclick="toggleTasksCol()" id="tasks-col-bar-btn" class="dcb">Tasks</button>
@@ -822,10 +891,8 @@ body.audio-on #toast{bottom:calc(var(--nav) + var(--audio-bar-h,54px) + 10px + e
           <button class="nav-anch here" id="week-anch" onclick="navWeek(0)" title="This week">●</button>
           <button class="nav-arr" onclick="navWeek(1)">›</button>
         </div>
-        <div style="display:flex;gap:5px;padding:.25rem .6rem .3rem;border-bottom:1px solid var(--bd);background:var(--bg)">
-          <button onclick="wkCollapseAll('slots')" style="flex:1;font-size:11px;font-weight:700;color:var(--tx3);background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r3);padding:3px 8px">All slots ↕</button>
-          <button onclick="wkCollapseAll('tasks')" style="flex:1;font-size:11px;font-weight:700;color:var(--tx3);background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r3);padding:3px 8px">All tasks ↕</button>
-        </div>
+        <div id="week-filters" class="pf-row"></div>
+        <div id="week-hol"></div>
         <div id="week-days"></div>
       </div>
       <div id="pv-month" style="display:none"><div id="month-grid"></div></div>
@@ -1087,6 +1154,22 @@ body.audio-on #toast{bottom:calc(var(--nav) + var(--audio-bar-h,54px) + 10px + e
 </div>
 
 <!-- LONG-PRESS SLOT MENU -->
+<div class="sh-wrap" id="pv-menu-sh">
+  <div class="sh-bd" onclick="closePVMenu()"></div>
+  <div class="sh"><div class="sh-drag"></div><div class="sh-title">Options</div>
+    <div class="sh-body" id="pvm-body" style="padding:0 1rem calc(.8rem + env(safe-area-inset-bottom))"></div></div>
+</div>
+<div class="sh-wrap" id="tq-sh">
+  <div class="sh-bd" onclick="closeTQ()"></div>
+  <div class="sh"><div class="sh-drag"></div><div class="sh-title" id="tq-title">Task</div>
+    <div class="sh-body" style="padding:0 0 calc(.5rem + env(safe-area-inset-bottom))">
+      <button class="lp-opt" id="tq-notes" onclick="_tqDo('notes')"><span>📝</span>Notes</button>
+      <button class="lp-opt" id="tq-move" onclick="_tqDo('move')"><span>→</span>Move to the next day</button>
+      <button class="lp-opt" onclick="_tqDo('edit')"><span>✎</span>Edit</button>
+      <button class="lp-opt" onclick="_tqDo('delete')" style="color:var(--er,#b33)"><span>🗑</span>Delete</button>
+      <button class="lp-opt" onclick="closeTQ()" style="color:var(--tx3);justify-content:center;border-bottom:0">Cancel</button>
+    </div></div>
+</div>
 <div class="sh-wrap" id="lp-menu-sh">
   <div class="sh-bd" onclick="closeLPMenu()"></div>
   <div class="sh">
@@ -2271,7 +2354,7 @@ async function loadWorkData(){
   try{
     // Load plan tasks + categories
     const{data:wd}=await supaFrom('work_app_data').select('key,value')
-      .in('key',['settings','ttCustom','ttDefaults','dayStructure','globalDefault','slotTimes','specialDays']);
+      .in('key',['settings','ttCustom','ttDefaults','dayStructure','globalDefault','slotTimes','specialDays','holidaysData']);
     if(wd){
       let _ds=null,_dsKey=null,_w1=null,_td=null,_tc=null,_ov=null;
       wd.forEach(row=>{
@@ -2299,6 +2382,7 @@ async function loadWorkData(){
         if(row.key==='globalDefault'&&v){
           window._workGlobalDefault=v;
         }
+        if(row.key==='holidaysData'){_setWorkHolidays(v);try{_refreshHolidayBtn();_holAnnounce();}catch(e){}}
         if(row.key==='specialDays'){window._wSpecial=(v&&typeof v==='object')?v:{};try{localStorage.setItem('omni_wspecial',JSON.stringify(window._wSpecial));}catch(e){}}
       });
       if(wd.length)_wttApply({c:_tc,d:_td,w1:_w1,ds:_ds||_dsKey,ov:_ov},true);
@@ -2546,6 +2630,77 @@ async function _ntSave(){
   const t=(OTASKS||[]).find(x=>x&&x.id===_ntId);
   if(t&&Array.isArray(t.notes))t.notes=t.notes.filter(n=>String(n.t||'').trim()||n.used);   // empty notes are dropped
   await saveOmniTasks();
+}
+
+// ── Planner switches: Personal (always) · Work events · Work tasks — synced in omni_settings 'plan_filter' ──
+function _pf(){const f=S.plan_filter||{};return{we:f.we!==false,wt:f.wt!==false};}
+function togglePF(k){const f=_pf();f[k]=!f[k];saveSetting('plan_filter',f);if(_pv==='week')renderWeek();else renderDay();}
+function _pfRender(id){
+  const box=el(id);if(!box)return;const f=_pf();
+  box.innerHTML=`<button class="pf on" style="--pc:var(--acc)" aria-pressed="true" title="Your own events and tasks are always shown">Personal</button>`+
+    `<button class="pf${f.we?' on':''}" style="--pc:#3b6fb6" aria-pressed="${f.we}" onclick="togglePF('we')">Work events</button>`+
+    `<button class="pf${f.wt?' on':''}" style="--pc:#0d9488" aria-pressed="${f.wt}" onclick="togglePF('wt')">Work tasks</button>`;
+}
+// ── Week strip above the day: tap a day to go to it; dots show how full it is ──
+function _renderStrip(d){
+  const box=el('day-strip');if(!box)return;
+  const t0=new Date();t0.setHours(12,0,0,0);const dd=new Date(d);dd.setHours(12,0,0,0);
+  const mon=new Date(dd);mon.setDate(dd.getDate()-((dd.getDay()+6)%7));
+  const tds=todayStr(),cur=_ld(dd),pf=_pf();let h='';
+  for(let i=0;i<7;i++){
+    const x=new Date(mon);x.setDate(mon.getDate()+i);const ds=_ld(x);const off=Math.round((x-t0)/864e5);
+    let n=0;try{
+      if(pf.we&&!_isHoliday(ds))n+=getSlotsForDay(DS[x.getDay()],ds).filter(s=>!['free','sleep','personal'].includes(s.tp)).length;
+      n+=_wkPS(ds).length*2;
+    }catch(e){}
+    const dots=n>=8?'●●●':n>=4?'●●':n>0?'●':'○';
+    h+=`<button class="ds-chip${ds===cur?' on':''}${ds===tds?' td':''}${_isHoliday(ds)?' hol':''}" onclick="_dayOff=${off};_updAnch();renderDay()" aria-label="${DS[x.getDay()]} ${x.getDate()}"><span>${DS[x.getDay()].toUpperCase()}</span><b>${x.getDate()}</b><i>${_isHoliday(ds)?'🌴':dots}</i></button>`;
+  }
+  box.innerHTML=h;
+}
+// ── The ⋯ menu: the less-used day controls in one place ──
+function openPVMenu(){
+  const ds=_pv==='week'?todayStr():_dayDate();
+  const on=k=>localStorage.getItem(k)==='1';
+  const row=(lbl,sub,val,fn)=>`<button class="pvm-row" onclick="${fn};openPVMenu()"><span><b>${lbl}</b><i>${sub}</i></span><span class="pvm-sw${val?' on':''}" aria-hidden="true"><span></span></span></button>`;
+  const h=_wHolidayFor(ds);
+  let b='';
+  if(_pv==='day'){
+    b+=row('Hide past slots','Earlier slots go; unfinished tasks still show',on('omni_hide_past'),'toggleHidePast()');
+    b+=row('Night hours','Show 23:00–07:00',on('omni_night'),'toggleNight()');
+    b+=row('Collapse timetable','Show only the day\'s main items',on('omni_slots_col'),'toggleSlotsCol()');
+    b+=row('Collapse tasks','Show only the groups',on('omni_tasks_col'),'toggleTasksCol()');
+  }
+  b+=row('Holiday mode'+(_pv==='day'?' · this day':' · today'),h?_wkEsc(h.name)+(_holAuto(ds)?' · on by itself':' · starts by itself on day 3'):'Work hidden for the day',_isHoliday(ds),`toggleHoliday('${ds}')`);
+  b+=`<div class="pvm-btns"><button onclick="closePVMenu();openAddPersonalSlot('${ds}')">+ New event</button><button onclick="closePVMenu();openAddTask('${ds}')">+ New task</button></div>`;
+  b+=`<button class="pvm-link" onclick="closePVMenu();loadWorkData().then(()=>{_pv==='week'?renderWeek():renderDay()})">↻ Reload Work's timetable and tasks</button>`;
+  el('pvm-body').innerHTML=b;el('pv-menu-sh').classList.add('on');
+}
+function closePVMenu(){el('pv-menu-sh').classList.remove('on');}
+// ── Long-press a task of yours: quick actions ──
+let _tqId=null;
+function _trOpen(id){
+  const t=OTASKS.find(x=>x.id===id);if(!t)return;
+  try{closeSearch();}catch(e){}
+  _tqId=id;
+  el('tq-title').textContent=String(t.text||'').slice(0,70);
+  const n=(Array.isArray(t.notes)?t.notes:[]).length;
+  el('tq-notes').innerHTML='<span>📝</span>Notes'+(n?' ('+n+')':'');
+  el('tq-move').style.display=((t.tier||1)===1&&!t.recurring)?'':'none';
+  el('tq-sh').classList.add('on');
+}
+function closeTQ(){el('tq-sh').classList.remove('on');}
+async function _tqDo(what){
+  const id=_tqId;closeTQ();const t=OTASKS.find(x=>x.id===id);if(!t)return;
+  if(what==='notes')openTaskNotes(id);
+  else if(what==='edit')openEditTask(id);
+  else if(what==='delete'){_editTaskId=id;deleteTask();}
+  else if(what==='move'){
+    const base=t.date||(_curTab==='planner'&&_pv==='day'?_dayDate():todayStr());
+    const d=new Date(base+'T12:00:00');d.setDate(d.getDate()+1);t.date=_ld(d);delete t.day;
+    await saveOmniTasks();showToast('Moved to '+DS[d.getDay()]+' '+d.getDate()+' '+MN[d.getMonth()]);
+    if(_curTab==='planner'){_pv==='week'?renderWeek():renderDay();}
+  }
 }
 
 // A personal event that overlaps a busy Work slot (not free, not sleep) says so on its own line.
@@ -3148,7 +3303,8 @@ const _PT={
 let _wpT=null;
 function _wherePill(){
   if(_curTab!=='planner'||_pv!=='day')return;
-  const nav=el('day-nav');if(!nav)return;
+  // v43: sits at the end of the switches row, so it never covers the week strip
+  const nav=el('day-where')||el('day-nav');if(!nav)return;
   let p=document.getElementById('where-pill');
   if(!p){p=document.createElement('button');p.id='where-pill';p.onclick=e=>{e.stopPropagation();navDay(0);};nav.appendChild(p);}
   const d=new Date();d.setDate(d.getDate()+_dayOff);
@@ -3207,7 +3363,7 @@ function _stickyLayout(){
     if(bar)bar.querySelectorAll('#task-sort-seg button').forEach(b2=>b2.classList.toggle('on',_taskSortMode()===b2.dataset.mode));
     // The tasks header (with the sort switch) stays in view while the list scrolls, under the day bar
     const hdrRow=root.firstElementChild;
-    if(hdrRow){const cb=el('day-ctrl-bar');const top=cb?(parseInt(cb.style.top)||0)+cb.offsetHeight:110;
+    if(hdrRow){const cb=el('day-nav');const top=cb?(parseInt(cb.style.top)||37)+cb.offsetHeight:110;
       hdrRow.classList.add('tasks-sticky');hdrRow.style.top=top+'px';}
     const rowsOf=g=>[...g.children].filter(c=>c.classList&&c.classList.contains('task-row'));
     const groups=[...root.children].slice(1).filter(g=>rowsOf(g).length);
@@ -3246,11 +3402,6 @@ function _trRow(target){
     if(n.classList&&(n.classList.contains('slot')||n.id==='scr'))return null;
   }
   return null;
-}
-function _trOpen(id){
-  if(!OTASKS.some(t=>t.id===id))return;
-  try{closeSearch();}catch(e){}
-  openEditTask(id);
 }
 (function(){
   let tm=null,sx=0,sy=0,hit=null;
@@ -3977,7 +4128,7 @@ document.addEventListener('visibilitychange',()=>{
 // ── Keyboard (laptop) ──
 // Escape closes the top-most open sheet or modal with its own close function.
 const _ESC_CLOSE={
-  'lp-menu-sh':()=>closeLPMenu(),'settings-sh':()=>closeSettings(),'notes-sh':()=>closeNotes(),
+  'lp-menu-sh':()=>closeLPMenu(),'pv-menu-sh':()=>closePVMenu(),'tq-sh':()=>closeTQ(),'settings-sh':()=>closeSettings(),'notes-sh':()=>closeNotes(),
   'task-md':()=>closeTaskModal(),'outfit-pick-md':()=>closeOutfitPick(),'item-md':()=>closeItemModal(),
   'combo-md':()=>closeComboModal(),'laundry-md':()=>closeLaundryCheck(),'sess-md':()=>closeSessModal(),
   'ex-md':()=>closeExModal(),'prog-md':()=>closeProgModal(),'rh-md':()=>closeRhModal(),
@@ -4188,6 +4339,7 @@ function _renderDayNow(){
   const dayName=DS[d.getDay()];const dateStr=_ld(d);
   const isToday=_dayOff===0;
   _habUseCached(dateStr);_habTTSnap=dateStr+'|'+JSON.stringify(HAB_DATA);
+  try{_renderStrip(d);_pfRender('day-filters');const hb=el('day-hol');if(hb)hb.innerHTML=_holBannerHTML(dateStr,false);}catch(e){console.warn('strip',e);}
   {const pb=el('past-col-bar-btn');if(pb){pb.classList.toggle('on',localStorage.getItem('omni_hide_past')==='1');pb.style.display=isToday?'':'none';}
    const sb=el('slots-col-bar-btn');if(sb)sb.classList.toggle('on',localStorage.getItem('omni_slots_col')==='1');}
   if(el('day-lbl'))el('day-lbl').textContent=_dayOff===0?'Today':_dayOff===-1?'Yesterday':_dayOff===1?'Tomorrow':DN[d.getDay()];
@@ -4207,7 +4359,7 @@ function _renderDayNow(){
   _todayPS.forEach(ps=>{if(ps.start_time)_psMap[ps.start_time]=ps;});
   // Build unified work events using spec algorithm
   const _personalEvts=_todayPS.filter(ps=>!!ps.start_time).map(ps=>({time:ps.start_time,end:ps.end_time||'',endTime:ps.end_time||'',label:ps.title,tp:'personal',idx:-1,src:'personal',psId:ps.id,ps}));
-  const _holiday=_isHoliday();
+  const _holiday=_isHoliday(dateStr),_pfv=_pf();
   const skippedSlots=new Set();
   const _workEvts=[];
   // Build Work app index → WSLOTS index map
@@ -4247,7 +4399,7 @@ function _renderDayNow(){
     // Skip free work slots covered by a personal event's time range
     const _slotM2=t2m(realStart);
     const _psCover=_personalEvts.some(function(p){var ps=t2m(p.time),pe=t2m(p.end||p.endTime||'00:00');return pe>0&&_slotM2>=ps&&_slotM2<pe;});
-    if((!_psCover||tp!=='free')&&!(_holiday&&!['free','sleep'].includes(tp)))_workEvts.push({time:realStart,end:realEnd,endTime:realEnd,label,tp,idx:ii,src:'work'});
+    if((!_psCover||tp!=='free')&&!((_holiday||!_pfv.we)&&!['free','sleep'].includes(tp)))_workEvts.push({time:realStart,end:realEnd,endTime:realEnd,label,tp,idx:ii,src:'work'});
   }
   // Add overnight sleep slots when night mode on
   if(showNight){
@@ -4285,7 +4437,8 @@ function _renderDayNow(){
     return isToday&&!_isCurrentSlot(sl)&&['lesson','duty','go','tmtg','support','commitment'].includes(sl.tp)&&
       futs.slice(0,fi).every(s=>!['lesson','duty','go','tmtg','support','commitment'].includes(s.tp)||_isCurrentSlot(s));
   }
-  const allTasks=getTasksFor(_dayOff);
+  // Work tasks follow the "Work tasks" switch, and are hidden on holiday
+  const allTasks=getTasksFor(_dayOff).filter(t=>t.src!=='work'||(_pfv.wt&&!_holiday));
   const pastSlots=[],futSlots=[];
   // Split into past/future using time comparison
   // Add nextSlotTime to each slot for render fallback
@@ -4350,10 +4503,14 @@ function _renderDayNow(){
       });
       slotsHtml+=`</div>`;
     }
-    // Current and future slots
+    // Current and future slots. Empty time folds into one thin line ("11:00–12:30 · free  +").
+    let _run=null;
+    const _flushRun=()=>{if(!_run)return;
+      slotsHtml+=`<div class="slot free-run" data-time="${_run.s}" data-end="${_run.e}" data-date="${dateStr}"><span class="mono">${_run.s}–${_run.e}</span><span class="fr-l">free</span><button class="fr-add" onclick="openLPMenu('${_run.s}','${dateStr}','${_run.e}')" aria-label="Add something at ${_run.s}">+</button></div>`;
+      _run=null;};
     futSlots.forEach((sl,fi)=>{
       // Personal slots render differently
-      if(sl.src==='personal'&&sl.psId){
+      if(sl.src==='personal'&&sl.psId){_flushRun();
         const ps=sl.ps||_todayPS.find(p=>p.id===sl.psId);
         if(!ps){return;}
         const pst=_slotTasks(allTasks,sl.time,dateStr);
@@ -4385,6 +4542,17 @@ function _renderDayNow(){
       const endT=sl.endTime||sl.end||'00:00';
       const st=_slotTasks(allTasks,sl.time,dateStr);
       const hasN=hasNotes(sl.idx,dateStr);
+      if(isFree&&sl.tp==='free'&&!st.length&&!hasN){
+        if(isCur){
+          _flushRun();
+          const nm=new Date();const nowT=String(nm.getHours()).padStart(2,'0')+':'+String(nm.getMinutes()).padStart(2,'0');
+          slotsHtml+=`<div class="slot now now-line" data-time="${sl.time}" data-end="${endT}" data-date="${dateStr}"><span class="mono">${nowT}</span><i></i><b>NOW</b><span class="nl-free">free until ${endT}</span></div>`;
+          return;
+        }
+        if(!_run)_run={s:sl.time,e:endT};else _run.e=endT;
+        return;
+      }
+      _flushRun();
       // Bold: end time of current slot, start time of next slot
       const boldEnd=isCur;
       const boldStart=isNxt;
@@ -4401,7 +4569,7 @@ function _renderDayNow(){
         slotsHtml+=`<div class="slot sleep-slot${isCur?' now':''}" data-time="${sl.time}" data-end="${endT}" data-date="${dateStr}"><div class="slot-hdr">${trHtml}<span class="slot-pip" style="background:#a0968a"></span><span class="slot-lbl" style="color:var(--tx4);font-style:italic">Sleep</span>${badge}<button class="slot-add" onclick="openSlotTaskPicker('${sl.time}','${dateStr}')" title="Add to this slot">+</button></div>${isCur?'<div class="slot-now-bar"></div>':''}${sSt.length?`<div class="slot-tasks">${sSt.map(t=>{const removeBtn=t.src==='work'?`<button onclick="removeWorkHint('${t.id}');renderDay()" style="font-size:11px;color:var(--tx4);background:none;border:none;padding:0 2px">×</button>`:`<button onclick="unassignTask('${t.id}','${dateStr}');renderDay()" style="font-size:11px;color:var(--tx4);background:none;border:none;padding:0 2px">×</button>`;return`<div class="slot-task-row"><div class="slot-task-cb${t.done?' on':''}" onclick="toggleDone('${t.dk}',this);setTimeout(renderDay,50)">${t.done?'<span style="color:var(--ok);font-size:11px">✓</span>':''}</div><div class="slot-task-tx${t.done?' done':''}">${t.text}</div>${_ntBtn(t)}${removeBtn}</div>`;}).join('')}</div>`:''}</div>`;
         return;
       }
-        slotsHtml+=`<div class="slot${isCur?' now':isNxt?' nxt':''}${isFree?' free-slot':''}" data-time="${sl.time}" data-end="${endT}" data-date="${dateStr}"><div class="slot-hdr">${trHtml}<span class="slot-pip" style="background:${catCol(sl.tp)}"></span><span class="slot-lbl">${isFree?'':sl.label}</span>${badge}<button class="slot-notes-btn${hasN?' has-notes':''}" onclick="openNotes(${sl.idx},'${dateStr}','${sl.label}')">${hasN?'📝':'·'}</button><button class="slot-add" onclick="openSlotTaskPicker('${sl.time}','${dateStr}')" title="Add to this slot">+</button></div>${isCur?'<div class="slot-now-bar"></div>':''}${st.length?`<div class="slot-tasks">${st.map(t=>{
+        slotsHtml+=`<div class="slot${isCur?' now':isNxt?' nxt':''}${isFree?' free-slot':''}" style="--tpc:${catCol(sl.tp)}" data-time="${sl.time}" data-end="${endT}" data-date="${dateStr}"><div class="slot-hdr">${trHtml}<span class="slot-pip" style="background:${catCol(sl.tp)}"></span><span class="slot-lbl">${isFree?'':sl.label}</span>${badge}<button class="slot-notes-btn${hasN?' has-notes':''}" onclick="openNotes(${sl.idx},'${dateStr}','${sl.label}')">${hasN?'📝':'·'}</button><button class="slot-add" onclick="openSlotTaskPicker('${sl.time}','${dateStr}')" title="Add to this slot">+</button></div>${isCur?'<div class="slot-now-bar"></div>':''}${st.length?`<div class="slot-tasks">${st.map(t=>{
     const isWork=t.src==='work';const isGym2=t.src==='gym';const isHabit=t.src==='habit';
     const removeBtn=isWork
       ? `<button onclick="removeWorkHint('${t.id}');renderDay()" style="font-size:11px;color:var(--tx4);background:none;border:none;padding:0 2px">×</button>`
@@ -4418,6 +4586,7 @@ function _renderDayNow(){
   }).join('')}</div>`:''}</div>`;
     });
 
+    _flushRun();
     if(!allSlots.length)slotsHtml+='<div class="empty"><div class="empty-i">🏖️</div><div class="empty-t">No slots today</div></div>';
     // Render any personal slots after the last work slot (e.g. 23:00+)
   }
@@ -4450,7 +4619,7 @@ function _renderDayNow(){
       const catMap2={};WCATS.forEach(c=>{catMap2[c.id]=c;});
       const workByCat={};const workUncat=[];const personal=[];
       // Gym tasks belong in habits section only, not in tasks
-      unsched.forEach(t=>{if(t.src==='omni'){personal.push(t);}else if(t.src==='work'){if(_isHoliday())return;const cid=t._t?.cat||t._t?.category||'';if(cid&&catMap2[cid]){if(!workByCat[cid])workByCat[cid]=[];workByCat[cid].push(t);}else workUncat.push(t);}});
+      unsched.forEach(t=>{if(t.src==='omni'){personal.push(t);}else if(t.src==='work'){if(_holiday)return;const cid=t._t?.cat||t._t?.category||'';if(cid&&catMap2[cid]){if(!workByCat[cid])workByCat[cid]=[];workByCat[cid].push(t);}else workUncat.push(t);}});
       if(personal.length){const pDone=personal.filter(t=>t.done).length;const pTotal=personal.length;const pAllDone=pDone===pTotal;const pKey='omni_cat_col_personal';const pCol=localStorage.getItem(pKey)==='1';th+=`<div style="margin:0 .6rem .25rem;border-radius:var(--r);overflow:hidden;border:1px solid #b8582844"><div style="padding:.3rem .7rem;background:${pAllDone?'rgba(184,88,40,.15)':'rgba(184,88,40,.07)'};border-bottom:${pCol?'none':'1px solid rgba(184,88,40,.15)'};display:flex;align-items:center;gap:6px;cursor:pointer" onclick="toggleCatCollapse('personal')"><span style="width:8px;height:8px;border-radius:50%;background:var(--acc);flex-shrink:0"></span><span style="font-size:11px;font-weight:700;color:var(--acc);flex:1;text-transform:uppercase;letter-spacing:.06em">Personal</span><span style="font-size:11px;color:${pAllDone?'var(--ok)':'var(--tx4)'}">${pAllDone?'✓ All done':''+pDone+'/'+pTotal}</span><span style="font-size:11px;color:var(--tx4);margin-left:3px">${pCol?'▶':'▼'}</span></div>`;if(!pCol){personal.forEach(t=>{const isGym=t.src==='gym';const u=t.tier===2&&t.urg;const m=isGym?(t.gymDone?'Logged ✓':'Tap gym tab'):t.tier===1?'Today':t.tier===2?(u?'⚠ Last day':'Window'):'Sticky';const ttime2=t._t?.taskTime;const cbFn=isGym?"switchTab('gym')":"toggleDone('"+t.dk+"',this);setTimeout(renderDay,50)";const icon=t.done?'✓':isGym?'🏋️':'';const iconSize=isGym&&!t.done?15:11;const editBtn=isGym?'':_ntBtn(t)+'<button onclick="openEditTask(\'' +t.id+'\')" style="font-size:12px;color:var(--tx4);background:none;border:none;padding:0 2px">✎</button>';const linkBtn=(t._t?.appLink&&APP_LINKS[t._t.appLink])?`<button onclick="openAppLink('${t._t.appLink}')" title="Open ${APP_LINKS[t._t.appLink].name}" style="font-size:11px;font-weight:700;color:var(--acc);background:rgba(184,88,40,.09);border:1px solid rgba(184,88,40,.25);border-radius:5px;padding:1px 6px;margin-right:2px">${APP_LINKS[t._t.appLink].name} ↗</button>`:'';th+=`<div class="task-row t${t.tier}${u?' urg':''}"><div class="task-cb${t.done?' on':''}" onclick="${cbFn}">${(t.done||isGym)?'<span style="font-size:'+iconSize+'px">'+icon+'</span>':''}</div><div style="flex:1"><div class="task-tx${t.done?' done':''}"> ${t.text}${ttime2?' <span style="font-size:11px;font-weight:700;color:var(--acc);background:rgba(184,88,40,.1);padding:1px 5px;border-radius:8px;margin-left:4px">⌖ '+ttime2+'</span>':''}</div><div class="task-meta">${m}</div></div>${linkBtn}${editBtn}</div>`;});}th+=`</div>`;}
       WCATS.forEach(cat=>{const cts=workByCat[cat.id];if(!cts?.length)return;const catDone=cts.filter(t=>t.done).length;const catTotal=cts.length;const allCatDone=catDone===catTotal;const catColKey='omni_cat_col_'+cat.id;const catCol2=localStorage.getItem(catColKey)==='1';th+=`<div style="margin:0 .6rem .25rem;border-radius:var(--r);overflow:hidden;border:1px solid ${cat.color}44"><div style="padding:.3rem .7rem;background:${allCatDone?cat.color+'22':cat.color+'12'};border-bottom:${catCol2?'none':'1px solid '+cat.color+'22'};display:flex;align-items:center;gap:6px;cursor:pointer" onclick="toggleCatCollapse('${cat.id}')"><span style="width:8px;height:8px;border-radius:50%;background:${cat.color};flex-shrink:0"></span><span style="font-size:11px;font-weight:700;color:${cat.color};flex:1;text-transform:uppercase;letter-spacing:.06em">${cat.name}</span><span style="font-size:11px;color:${allCatDone?'var(--ok)':'var(--tx4)'}">${allCatDone?'✓ All done':''+catDone+'/'+catTotal}</span><span style="font-size:11px;color:var(--tx4);margin-left:3px">${catCol2?'▶':'▼'}</span></div>`;if(!catCol2){cts.forEach(t=>{const u=t.tier===2&&t.urg;const ttime=t._t?.taskTime;th+=`<div class="task-row t${t.tier}${u?' urg':''}"><div class="task-cb${t.done?' on':''}" onclick="toggleDone('${t.dk}',this);setTimeout(renderDay,50)">${t.done?'<span style="color:var(--ok);font-size:11px">✓</span>':''}</div><div style="flex:1"><div class="task-tx${t.done?' done':''}">${t.text}${ttime?' <span style="font-size:11px;font-weight:700;color:var(--acc);background:rgba(184,88,40,.1);padding:1px 5px;border-radius:8px;margin-left:4px">⌖ '+ttime+'</span>':''}</div><div class="task-meta">${u?'⚠ Last day':t.tier===1?'Today':t.tier===2?'This week':'Ongoing'}</div></div></div>`;});}th+=`</div>`;});
       if(workUncat.length){const ucDone=workUncat.filter(t=>t.done).length;const ucTotal=workUncat.length;const ucAllDone=ucDone===ucTotal;const ucKey='omni_cat_col_other';const ucCol=localStorage.getItem(ucKey)==='1';th+=`<div style="margin:0 .6rem .25rem;border-radius:var(--r);overflow:hidden;border:1px solid var(--bd)"><div style="padding:.3rem .7rem;background:${ucAllDone?'var(--bg3)':'var(--bg2)'};border-bottom:${ucCol?'none':'1px solid var(--bd)'};display:flex;align-items:center;gap:6px;cursor:pointer" onclick="toggleCatCollapse('other')"><span style="width:8px;height:8px;border-radius:50%;background:var(--tx4);flex-shrink:0"></span><span style="font-size:11px;font-weight:700;color:var(--tx3);flex:1;text-transform:uppercase;letter-spacing:.06em">Other</span><span style="font-size:11px;color:${ucAllDone?'var(--ok)':'var(--tx4)'}">${ucAllDone?'✓ All done':''+ucDone+'/'+ucTotal}</span><span style="font-size:11px;color:var(--tx4);margin-left:3px">${ucCol?'▶':'▼'}</span></div>`;if(!ucCol){workUncat.forEach(t=>{const u=t.tier===2&&t.urg;const ttime=t._t?.taskTime;th+=`<div class="task-row t${t.tier}${u?' urg':''} src-work"><div class="task-cb${t.done?' on':''}" onclick="toggleDone('${t.dk}',this);setTimeout(renderDay,50)">${t.done?'<span style="color:var(--ok);font-size:11px">✓</span>':''}</div><div style="flex:1"><div class="task-tx${t.done?' done':''}">${t.text}${ttime?' <span style="font-size:11px;font-weight:700;color:var(--acc);background:rgba(184,88,40,.1);padding:1px 5px;border-radius:8px;margin-left:4px">⌖ '+ttime+'</span>':''}</div><div class="task-meta">Work · ${u?'⚠ Last day':t.tier===1?'Today':t.tier===2?'Window':'Ongoing'}</div></div></div>`;});}th+=`</div>`;}
@@ -4492,7 +4661,7 @@ function _scrollToNow(){
   const nowEl=document.querySelector('#day-slots .slot.now');
   const scr=document.getElementById('scr');
   if(!nowEl||!scr)return;
-  const bar=document.getElementById('day-ctrl-bar');
+  const bar=document.getElementById('day-nav');                // the sticky bar above the timetable
   const barH=bar?bar.getBoundingClientRect().bottom:110;
   // nowEl.getBoundingClientRect().top = position relative to viewport
   // We want it to be just below the sticky bar
@@ -4544,107 +4713,108 @@ function _pastCollapse(slots){
 }
 
 // ── WEEK VIEW ─────────────────────────────────────
+// ── Week view: the week at a glance, this week's goals, then a personal-first agenda ──
+// Every task appears once: dated tasks under their day; tasks with a window ("due this week") and
+// sticky tasks in their own boxes. Work events shrink to one line per day that opens on tap.
+function _wkBand(t){const m=t2m(t);return m<720?0:m<1020?1:2;}
+function _wkPS(ds){
+  const dn=DS[new Date(ds+'T12:00:00').getDay()];
+  return(PERSONAL_SLOTS||[]).filter(ps=>ps.recurrence==='once'?ps.date===ds:ps.recurrence==='weekly'?ps.day_of_week===dn:ps.recurrence==='daily');
+}
+function _wkToggleWork(ds){const k='omni_wkx_'+ds;try{localStorage.setItem(k,localStorage.getItem(k)==='1'?'0':'1');}catch(e){}renderWeek();}
+function _wkEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function _wkTaskRow(t,off,edge){
+  const mine=t.src==='omni';
+  const cb=`<div class="wk-cb${t.done?' on':''}" onclick="wkTick('${t.dk}',this,${off})">${t.done?'✓':''}</div>`;
+  const tx=mine?`<span class="wk-tx-edit${t.done?' done':''}" onclick="openEditTask('${t.id}')">${t.text}</span>`:`<span class="wk-tx${t.done?' done':''}">${t.text}</span>`;
+  return`<div class="wk-trow" style="box-shadow:inset 3px 0 0 ${edge}">${cb}${tx}${mine?_ntBtn(t):'<span class="wk-src">Work</span>'}</div>`;
+}
 function renderWeek(){
   const today=new Date();
-  const mon=new Date(today);const dow=today.getDay()||7;mon.setDate(today.getDate()-dow+1+_weekOff*7);
-  const fri=new Date(mon);fri.setDate(mon.getDate()+6);
-  const isThisWeek=_weekOff===0;
+  const mon=new Date(today);const dow=today.getDay()||7;mon.setDate(today.getDate()-dow+1+_weekOff*7);mon.setHours(12,0,0,0);
+  const sun=new Date(mon);sun.setDate(mon.getDate()+6);
   const lbl=_weekOff===0?'This week':_weekOff===-1?'Last week':_weekOff===1?'Next week':(_weekOff>0?'+':'')+_weekOff+' weeks';
   el('week-lbl').textContent=lbl;
-  el('week-sub').textContent=`${mon.getDate()} ${MN[mon.getMonth()]} – ${fri.getDate()} ${MN[fri.getMonth()]} ${fri.getFullYear()}`;
-
-  const full=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-  const short=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-  let html='';
-
-  for(let di=0;di<7;di++){
-    const d=new Date(mon);d.setDate(mon.getDate()+di);
-    const dayShort=short[di];
-    const isToday=d.toDateString()===today.toDateString();
-    const off=Math.round((d-today)/86400000);
-    const wSlots=getSlotsForDay(dayShort,_ld(d)).filter(s=>!['free','personal'].includes(s.tp));
-    const tasks=getTasksFor(off).filter(t=>!t.done);
-
-    const wkSlotCol=localStorage.getItem('omni_wksc_'+off)==='1';
-    const wkTaskCol=localStorage.getItem('omni_wktc_'+off)==='1';
-    const wkTaskExp=localStorage.getItem('omni_wkex_'+off)==='1';
-    const allDayTasks=getTasksFor(off);
-    const undoneTasks=allDayTasks.filter(t=>!t.done);
-    const doneTasks=allDayTasks.filter(t=>t.done);
-    html+=`<div>
-      <div class="wd-hdr${isToday?' is-today':''}" data-off="${off}" onclick="wkToggleDay(${off})" style="cursor:pointer" title="Tap to collapse or expand. Hold to open this day.">
-        <span class="wd-name${isToday?' td':''}">${full[di]}</span>
-        <span class="wd-date${isToday?' td':''}">${d.getDate()} ${MN[d.getMonth()]}</span>
-        ${isToday?'<span class="wd-today">TODAY</span>':''}
-        <span style="flex:1"></span>
-        <button class="wd-add" onclick="event.stopPropagation();openAddTask('${_ld(d)}')" title="Add a task on this day">+</button>
-        <span style="font-size:11px;color:var(--tx4);margin-right:4px">${wkSlotCol&&wkTaskCol?'▶':'▼'}</span>
-      </div>
-      <div style="padding:.2rem 0">`;
-    if(!wSlots.length&&!allDayTasks.length){
-      html+=`<div style="padding:.32rem .6rem;font-size:11px;color:var(--tx4);font-style:italic">Free</div>`;
-    }
-    if(!wkSlotCol){
-      wSlots.forEach(sl=>{
-        html+=`<div style="display:flex;align-items:center;gap:7px;padding:.28rem .6rem;border-bottom:.3px solid var(--bd)"><span style="font-family:var(--mono);font-size:11px;color:var(--tx3);width:34px;flex-shrink:0">${sl.time}</span><span style="width:6px;height:6px;border-radius:50%;background:${catCol(sl.tp)};flex-shrink:0"></span><span style="font-size:12px;font-weight:500;color:var(--tx);flex:1">${sl.label}</span></div>`;
-      });
-    }
-    if(!wkTaskCol){
-      const catMap2={};WCATS.forEach(c=>{catMap2[c.id]=c;});
-      const wkByCat={};const wkUncat=[];const wkPersonal=[];
-      undoneTasks.forEach(t=>{
-        if(t.src==='work'){if(t._t?.cat&&catMap2[t._t.cat]){if(!wkByCat[t._t.cat])wkByCat[t._t.cat]=[];wkByCat[t._t.cat].push(t);}else wkUncat.push(t);}
-        else wkPersonal.push(t);
-      });
-      // Render personal first, then work categories — each collapsible
-      const wkCatKey=d=>'omni_wkcat_'+off+'_'+d;
-      const wkCatCol=d=>localStorage.getItem(wkCatKey(d))==='1';
-      // Personal
-      if(wkPersonal.length){
-        const pCol=wkCatCol('personal');
-        html+=`<div style="display:flex;align-items:center;gap:5px;padding:.22rem .6rem .18rem;background:rgba(184,88,40,.07);border-bottom:.5px solid rgba(184,88,40,.15);cursor:pointer" onclick="var k='${wkCatKey('personal')}';localStorage.setItem(k,localStorage.getItem(k)==='1'?'0':'1');renderWeek()">
-          <span style="width:6px;height:6px;border-radius:50%;background:var(--acc);flex-shrink:0"></span>
-          <span style="font-size:11px;font-weight:700;color:var(--acc);flex:1;text-transform:uppercase;letter-spacing:.06em">Personal</span>
-          <span style="font-size:11px;color:var(--tx4)">${wkPersonal.length}</span>
-          <span style="font-size:11px;color:var(--tx4);margin-left:2px">${pCol?'▶':'▼'}</span>
-        </div>`;
-        if(!pCol){wkPersonal.forEach(t=>{
-          html+=`<div style="display:flex;align-items:center;gap:6px;padding:.28rem .6rem;border-bottom:.3px solid var(--bd);border-left:3px solid var(--acc)44"><div style="width:14px;height:14px;border-radius:2px;border:1.5px solid var(--acc);flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:${t.done?'var(--ok-bg)':'transparent'}" onclick="wkTick('${t.dk}',this,${off})">${t.done?'<span style="color:var(--ok);font-size:11px">✓</span>':''}</div><span class="wk-tx-edit" onclick="openEditTask('${t.id}')" style="font-size:11px;color:${t.done?'var(--tx4)':'var(--tx2)'};flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;padding:4px 0;${t.done?'text-decoration:line-through':''}">${t.text}</span></div>`;
-        });}
-      }
-      // Work categories
-      WCATS.forEach(cat=>{
-        const cts=wkByCat[cat.id];if(!cts?.length)return;
-        const cCol=wkCatCol(cat.id);
-        html+=`<div style="display:flex;align-items:center;gap:5px;padding:.22rem .6rem .18rem;background:${cat.color}11;border-bottom:.5px solid ${cat.color}22;cursor:pointer" onclick="var k='${wkCatKey(cat.id)}';localStorage.setItem(k,localStorage.getItem(k)==='1'?'0':'1');renderWeek()">
-          <span style="width:6px;height:6px;border-radius:50%;background:${cat.color};flex-shrink:0"></span>
-          <span style="font-size:11px;font-weight:700;color:${cat.color};flex:1;text-transform:uppercase;letter-spacing:.06em">${cat.name}</span>
-          <span style="font-size:11px;color:var(--tx4)">${cts.length}</span>
-          <span style="font-size:11px;color:var(--tx4);margin-left:2px">${cCol?'▶':'▼'}</span>
-        </div>`;
-        if(!cCol){cts.forEach(t=>{
-          const tc=t.tier===1?cat.color:t.tier===2&&t.urg?'var(--wa)':cat.color+'99';
-          html+=`<div style="display:flex;align-items:center;gap:6px;padding:.28rem .6rem;border-bottom:.3px solid var(--bd);border-left:3px solid ${cat.color}55"><div style="width:14px;height:14px;border-radius:2px;border:1.5px solid ${tc};flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:${t.done?'var(--ok-bg)':'transparent'}" onclick="wkTick('${t.dk}',this,${off})">${t.done?'<span style="color:var(--ok);font-size:11px">✓</span>':''}</div><span style="font-size:11px;color:${t.done?'var(--tx4)':'var(--tx2)'};flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${t.done?'text-decoration:line-through':''}">${t.text}</span></div>`;
-        });}
-      });
-      // Uncategorised work
-      if(wkUncat.length){
-        const uCol=wkCatCol('other');
-        html+=`<div style="display:flex;align-items:center;gap:5px;padding:.22rem .6rem .18rem;background:var(--bg2);border-bottom:.5px solid var(--bd);cursor:pointer" onclick="var k='${wkCatKey('other')}';localStorage.setItem(k,localStorage.getItem(k)==='1'?'0':'1');renderWeek()">
-          <span style="width:6px;height:6px;border-radius:50%;background:var(--tx4);flex-shrink:0"></span>
-          <span style="font-size:11px;font-weight:700;color:var(--tx3);flex:1;text-transform:uppercase;letter-spacing:.06em">Other</span>
-          <span style="font-size:11px;color:var(--tx4)">${wkUncat.length}</span>
-          <span style="font-size:11px;color:var(--tx4);margin-left:2px">${uCol?'▶':'▼'}</span>
-        </div>`;
-        if(!uCol){wkUncat.forEach(t=>{
-          html+=`<div style="display:flex;align-items:center;gap:6px;padding:.28rem .6rem;border-bottom:.3px solid var(--bd)"><div style="width:14px;height:14px;border-radius:2px;border:1.5px solid var(--bd2);flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:${t.done?'var(--ok-bg)':'transparent'}" onclick="wkTick('${t.dk}',this,${off})">${t.done?'<span style="color:var(--ok);font-size:11px">✓</span>':''}</div><span style="font-size:11px;color:${t.done?'var(--tx4)':'var(--tx2)'};flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${t.done?'text-decoration:line-through':''}">${t.text}</span></div>`;
-        });}
-      }
-      if(doneTasks.length)html+=`<div style="padding:.18rem .6rem;font-size:11px;color:var(--tx4)">✓ ${doneTasks.length} done</div>`;
-    }
-    html+=`</div></div>`;
+  el('week-sub').textContent=`${mon.getDate()} ${MN[mon.getMonth()]} – ${sun.getDate()} ${MN[sun.getMonth()]} ${sun.getFullYear()}`;
+  const pf=_pf(),tds=todayStr();
+  const t0=new Date(today);t0.setHours(12,0,0,0);
+  const days=[];
+  for(let i=0;i<7;i++){
+    const d=new Date(mon);d.setDate(mon.getDate()+i);const ds=_ld(d);
+    const off=Math.round((d-t0)/864e5);const hol=_isHoliday(ds);
+    const work=(pf.we&&!hol)?getSlotsForDay(DS[d.getDay()],ds).filter(s=>!['free','sleep','personal'].includes(s.tp)):[];
+    const ps=_wkPS(ds).filter(p=>p.start_time);
+    const acts=(typeof _actsFor==='function'?_actsFor(ds):[]).filter(a=>a.kind==='fixed');
+    const all=getTasksFor(off).filter(t=>t.src!=='work'||(pf.wt&&!hol));
+    days.push({d,ds,off,hol,work,ps,acts,all,i});
   }
-  el('week-days').innerHTML=html;
+  // the week at a glance: how busy each morning / afternoon / evening is
+  const lv=days.map(x=>{const b=[0,0,0];
+    x.work.forEach(s=>b[_wkBand(s.time)]++);x.ps.forEach(p=>b[_wkBand(p.start_time)]+=2);
+    x.acts.forEach(a=>{if(a.time)b[_wkBand(a.time)]+=2;});
+    return b.map(n=>n>=2?2:n);});
+  const col=['var(--sur)','#e9c9b0','#c98a62'];
+  let g='<div class="wk-card"><div class="wk-h">The week at a glance</div><div class="wk-grid"><div></div>';
+  days.forEach(x=>{g+=`<button class="wk-dh${x.ds===tds?' td':''}" onclick="_wkOpenDay(${x.off})"><span>${DS[x.d.getDay()].toUpperCase()}</span><b>${x.d.getDate()}</b>${x.hol?'<i>🌴</i>':''}</button>`;});
+  ['Morning','Afternoon','Evening'].forEach((nm,r)=>{
+    g+=`<div class="wk-band">${nm}</div>`;
+    days.forEach((x,i)=>{const v=lv[i][r];g+=`<button class="wk-cell" style="background:${col[v]}" onclick="_wkOpenDay(${x.off})" aria-label="${DS[x.d.getDay()]} ${nm.toLowerCase()}">${r===2&&v===0?'<span>free</span>':''}</button>`;});
+  });
+  g+='</div><div class="wk-key"><span><i style="background:#c98a62"></i>busy</span><span><i style="background:#e9c9b0"></i>some</span><span><i style="background:var(--sur);border:1px solid var(--bd2)"></i>free</span><span style="margin-left:auto">tap a day to open it</span></div></div>';
+  // this week's goals
+  const wsd=days[0].ds,wed=days[6].ds;
+  const freeEve=days.filter((x,i)=>lv[i][2]===0&&x.ds>=tds).map(x=>DS[x.d.getDay()]);
+  const bar=(name,done,of,note,c)=>`<div class="wk-goal"><div><b>${_wkEsc(name)}</b><span>${done} / ${of}</span></div><div class="wk-gb"><i style="width:${Math.min(100,of?done/of*100:0)}%;background:${c}"></i></div>${note?`<div class="wk-gn">${_wkEsc(note)}</div>`:''}</div>`;
+  let goals='';
+  try{
+    if(typeof GPROG!=='undefined'&&GPROG&&GPROG.days){
+      const planned=Object.values(GPROG.days).filter(Boolean).length;
+      const done=(GSESS||[]).filter(s=>s.date>=wsd&&s.date<=wed&&!String(s.id).startsWith('tmp_')).length;
+      if(planned)goals+=bar('Gym',done,planned,done<planned&&freeEve.length?'Free evenings: '+freeEve.join(', '):'','var(--acc)');
+    }
+  }catch(e){}
+  try{(_actList()||[]).filter(a=>a.kind==='weekly').forEach(a=>{
+    const n=_actCount(a,wsd),of=+a.times||1,left=_actLeft(a,wsd);
+    goals+=bar(a.name,n,of,n<of?(left.length?'Left: '+left.join(', ')+' · ':'')+(freeEve.length?'free evenings: '+freeEve.join(', '):''):'',a.color||'var(--ok)');
+  });}catch(e){}
+  if(_weekOff===0){try{const fc=JSON.parse(localStorage.getItem('omni_fin_cache')||'null');
+    if(fc&&fc.fin&&fc.fin.budget_total)goals+=`<div class="wk-goal"><div><b>Budget this month</b><span>${fc.fin.currency||''} ${Math.round(fc.fin.spent_total||0).toLocaleString()} / ${Math.round(fc.fin.budget_total).toLocaleString()}</span></div></div>`;}catch(e){}}
+  if(goals)g+=`<div class="wk-card"><div class="wk-h">This week's goals</div>${goals}</div>`;
+  // agenda
+  g+='<div class="wk-h" style="margin:.7rem .7rem .3rem">Agenda</div>';
+  const once={2:{},3:{}};
+  days.forEach(x=>{
+    x.all.forEach(t=>{if(t.tier===2||t.tier===3){if(!once[t.tier][t.id]||x.ds===tds)once[t.tier][t.id]={t,off:x.off};}});
+    const dated=x.all.filter(t=>(t.tier||1)===1);
+    const open=dated.filter(t=>!t.done).length;
+    const wOpen=localStorage.getItem('omni_wkx_'+x.ds)==='1';
+    const items=[];
+    x.ps.forEach(p=>items.push({t:p.start_time,h:`<span class="wk-it" style="--c:var(--acc)">${_wkEsc(p.title)}</span>`}));
+    x.acts.forEach(a=>items.push({t:a.time||'',h:`<span class="wk-it" style="--c:${a.color||'var(--ok)'}">${_wkEsc(a.name)}</span>`}));
+    items.sort((a,b)=>(a.t||'99').localeCompare(b.t||'99'));
+    const isTd=x.ds===tds;
+    const name=`${DS[x.d.getDay()]} ${x.d.getDate()}${isTd?' · today':''}${x.hol?' · 🌴 holiday':''}`;
+    g+=`<div class="wk-day${isTd?' td':''}" data-off="${x.off}"><div class="wk-dhr"><button class="wk-dname" onclick="_wkOpenDay(${x.off})">${name}</button><button class="wd-add" onclick="openAddTask('${x.ds}')" aria-label="Add a task on ${DS[x.d.getDay()]}">+</button></div>`;
+    items.forEach(it=>{g+=`<div class="wk-ev"><span class="mono">${it.t||'—'}</span>${it.h}</div>`;});
+    if(dated.length){dated.forEach(t=>{g+=_wkTaskRow(t,x.off,t.src==='work'?_catColor(t._t?.cat||t._t?.category):'#6366f1');});}
+    if(x.work.length){
+      g+=`<button class="wk-work" onclick="_wkToggleWork('${x.ds}')">Work: ${x.work.length} event${x.work.length>1?'s':''} ${wOpen?'▾':'›'}</button>`;
+      if(wOpen)x.work.forEach(s=>{g+=`<div class="wk-ev"><span class="mono">${s.time}</span><span class="wk-it" style="--c:${catCol(s.tp)}">${_wkEsc(s.label)}</span></div>`;});
+    }
+    if(!items.length&&!dated.length&&!x.work.length)g+=`<div class="wk-empty">${x.hol?'Holiday · nothing planned':'Nothing planned'}</div>`;
+    g+='</div>';
+  });
+  const box=(title,map)=>{const L=Object.values(map);if(!L.length)return'';
+    return`<div class="wk-day"><div class="wk-dhr"><span class="wk-dname">${title}</span></div>${L.map(o=>_wkTaskRow(o.t,o.off,o.t.src==='work'?_catColor(o.t._t?.cat||o.t._t?.category):'#6366f1')).join('')}</div>`;};
+  g+=box('Due this week, any day',once[2])+box('Sticky · until done',once[3]);
+  g+='<div class="wk-foot">Each task appears once: on its day, or in the boxes above if it has no single day.</div>';
+  const hb=el('week-hol');if(hb)hb.innerHTML=_holBannerHTML(days.find(x=>x.hol)?.ds||null,true);
+  el('week-days').innerHTML=g;
+  _pfRender('week-filters');
+  // this week's activity ticks may not be on this device yet
+  try{const ws=_actWeekStart(wsd),at=_actWkAt[ws];
+    if(!renderWeek._al&&(!at||Date.now()-at>20000)){renderWeek._al=1;
+      _actFetchWeek(ws).then(()=>{renderWeek._al=0;if(_pv==='week'&&_curTab==='planner')renderWeek();},()=>{renderWeek._al=0;});}}catch(e){}
 }
 
 function wkTick(dk,cbEl,off){
@@ -6912,41 +7082,82 @@ const APP_LINKS={
 };
 function openAppLink(key){const a=APP_LINKS[key];if(a)window.open(a.url,'_blank');}
 
-// ── HOLIDAY MODE ──────────────────────────────────────────────────────────────
-// Holiday dates from Finance app (cached after first dashboard load)
-let HOL_DATES=null; // {start,end} or null
-function _holidayInfo(){
-  // Returns {inHoliday,start,end,totalDays,dayNum,daysLeft,pct} or null
-  if(!HOL_DATES?.start||!HOL_DATES?.end)return null;
-  const today=todayStr();
-  if(today<HOL_DATES.start||today>HOL_DATES.end)return null;
-  const d0=new Date(HOL_DATES.start+'T12:00:00');
-  const d1=new Date(HOL_DATES.end+'T12:00:00');
-  const dn=new Date(today+'T12:00:00');
-  const DAY=86400000;
-  const totalDays=Math.round((d1-d0)/DAY)+1;      // inclusive
-  const dayNum=Math.round((dn-d0)/DAY)+1;          // today is day N
-  const daysLeft=Math.round((d1-dn)/DAY)+1;        // includes today
-  const pct=Math.min(100,Math.max(0,Math.round((dayNum/totalDays)*100)));
-  return{inHoliday:true,start:HOL_DATES.start,end:HOL_DATES.end,totalDays,dayNum,daysLeft,pct};
+// ── HOLIDAY MODE ───────────────────────────────────────────────────────────
+// Dates come from Work's holidays (work_app_data 'holidaysData': [{id,name,start,end}]).
+// It switches on by itself from the 3rd day of a holiday to its last day (the first two days
+// still show Work, for wrapping up). Per day, you can switch it on or off: omni_settings
+// 'holiday_over' {'YYYY-MM-DD': true|false}, synced to every device.
+let HOL_DATES=null;   // Finance's holiday dates: only for the holiday budget on the budget card
+let WHOL=[];
+try{WHOL=JSON.parse(localStorage.getItem('omni_whol')||'[]')||[];}catch(e){WHOL=[];}
+function _setWorkHolidays(v){
+  WHOL=(Array.isArray(v)?v:[]).filter(h=>h&&/^\d{4}-\d{2}-\d{2}$/.test(h.start||'')&&/^\d{4}-\d{2}-\d{2}$/.test(h.end||'')&&h.end>=h.start)
+    .map(h=>({id:String(h.id||h.start),name:String(h.name||'Holiday'),start:h.start,end:h.end}));
+  try{localStorage.setItem('omni_whol',JSON.stringify(WHOL));}catch(e){}
 }
-// Manual override: '1' forced on, '0' forced off, null/absent = auto
-function _isHoliday(){
-  const manual=localStorage.getItem('omni_holiday');
-  if(manual==='1')return true;
-  if(manual==='0')return false;
-  return !!_holidayInfo(); // auto: on when today is inside the holiday range
+function _addDays(ds,n){const d=new Date(ds+'T12:00:00');d.setDate(d.getDate()+n);return _ld(d);}
+function _wHolidayFor(ds){return WHOL.find(h=>ds>=h.start&&ds<=h.end)||null;}
+function _holAuto(ds){const h=_wHolidayFor(ds);return!!(h&&ds>=_addDays(h.start,2));}
+function _isHoliday(ds){
+  ds=ds||todayStr();
+  const o=(S.holiday_over||{})[ds];
+  if(o===true||o===false)return o;
+  return _holAuto(ds);
 }
-function toggleHoliday(){
-  const on=!_isHoliday();
-  const auto=!!_holidayInfo();
-  // If the new state matches what auto-detection would give, clear the override
-  if(on===auto)localStorage.removeItem('omni_holiday');
-  else localStorage.setItem('omni_holiday',on?'1':'0');
+function _holSet(dates,val){
+  const o={...(S.holiday_over||{})};
+  dates.forEach(d=>{if(val===_holAuto(d))delete o[d];else o[d]=val;});
+  // forget overrides older than a month
+  const old=_addDays(todayStr(),-31);Object.keys(o).forEach(k=>{if(k<old)delete o[k];});
+  saveSetting('holiday_over',o);
+}
+function _holRedraw(){
   _refreshHolidayBtn();
-  showToast(on?'Holiday mode on ✓':'Holiday mode off');
-  renderDay();
-  if(_curTab==='dashboard')renderDash();
+  try{if(_curTab==='planner'){_pv==='week'?renderWeek():renderDay();}}catch(e){}
+  try{if(_curTab==='dashboard')renderDash();}catch(e){}
+}
+// Header button and the ⋯ menu: this day (the day shown in Day view, else today)
+function toggleHoliday(ds){
+  ds=ds||(_curTab==='planner'&&_pv==='day'?_dayDate():todayStr());
+  const on=!_isHoliday(ds);_holSet([ds],on);
+  showToast(on?'Holiday mode on for '+_holDayName(ds):'Holiday mode off for '+_holDayName(ds));
+  _holRedraw();
+}
+function _holDayName(ds){const d=new Date(ds+'T12:00:00');return ds===todayStr()?'today':DS[d.getDay()]+' '+d.getDate()+' '+MN[d.getMonth()];}
+// "Turn off": the rest of this holiday, from this day on
+function holOffRest(ds){const h=_wHolidayFor(ds);const L=[];if(h){for(let d=ds;d<=h.end;d=_addDays(d,1))L.push(d);}else L.push(ds);_holSet(L,false);showToast('Holiday mode off'+(h?' for the rest of '+h.name:''));_holRedraw();}
+function holStartNow(ds){const h=_wHolidayFor(ds);if(!h)return;const L=[];for(let d=h.start;d<_addDays(h.start,2);d=_addDays(d,1))if(d>=ds)L.push(d);_holSet(L,true);showToast('Holiday mode on');_holRedraw();}
+// The banner: unmistakable while it is on; a quiet line on the first two days of a holiday
+function _holBannerHTML(ds,week){
+  if(!ds)return'';
+  const h=_wHolidayFor(ds),on=_isHoliday(ds);
+  const back=h?_addDays(h.end,1):null;
+  const bd=back?new Date(back+'T12:00:00'):null;
+  const backTxt=bd?DS[bd.getDay()]+' '+bd.getDate()+' '+MN[bd.getMonth()]:'';
+  if(on){
+    const n=h?Math.round((new Date(ds+'T12:00:00')-new Date(h.start+'T12:00:00'))/864e5)+1:0;
+    const tot=h?Math.round((new Date(h.end+'T12:00:00')-new Date(h.start+'T12:00:00'))/864e5)+1:0;
+    return`<div class="hol-ban"><b>🌴 Holiday mode is on</b><span>${h?_wkEsc(h.name)+' · day '+n+' of '+tot+' · back at work '+backTxt+'. ':''}Work events and Work tasks are hidden.</span>
+      <div>${week?'':`<button onclick="_holSet(['${ds}'],false);_holRedraw()">Show Work ${ds===todayStr()?'today':'this day'}</button>`}<button onclick="holOffRest('${ds}')">Turn off</button></div></div>`;
+  }
+  if(h&&!week)return`<div class="hol-pre">🌴 ${_wkEsc(h.name)} has started. Holiday mode switches on by itself on ${_holDayName(_addDays(h.start,2))}. <button onclick="holStartNow('${ds}')">Start now</button></div>`;
+  return'';
+}
+// Once per holiday, on the day it switches itself on
+function _holAnnounce(){
+  const t=todayStr(),h=_wHolidayFor(t);
+  if(!h||!_isHoliday(t)||!_holAuto(t))return;
+  const k='omni_hol_seen_'+h.id+'_'+h.start;
+  try{if(localStorage.getItem(k))return;localStorage.setItem(k,'1');}catch(e){return;}
+  setTimeout(()=>showToast('🌴 Holiday mode is on: Work is hidden until '+_holDayName(_addDays(h.end,1))+'. Turn it off any day from the banner.',7000),800);
+}
+function _holidayInfo(){
+  // Today's Work holiday, for the dashboard card: {inHoliday,start,end,totalDays,dayNum,daysLeft,pct,name}
+  const today=todayStr(),h=_wHolidayFor(today);if(!h)return null;
+  const DAY=86400000,d0=new Date(h.start+'T12:00:00'),d1=new Date(h.end+'T12:00:00'),dn=new Date(today+'T12:00:00');
+  const totalDays=Math.round((d1-d0)/DAY)+1,dayNum=Math.round((dn-d0)/DAY)+1,daysLeft=Math.round((d1-dn)/DAY)+1;
+  const pct=Math.min(100,Math.max(0,Math.round((dayNum/totalDays)*100)));
+  return{inHoliday:true,start:h.start,end:h.end,totalDays,dayNum,daysLeft,pct,name:h.name};
 }
 
 function _renderHolidayCard(){
@@ -6973,7 +7184,7 @@ function _renderHolidayCard(){
 }
 function _refreshHolidayBtn(){
   const b=document.getElementById('btn-holiday');
-  if(b)b.classList.toggle('active',_isHoliday());
+  if(b){const on=_isHoliday();b.classList.toggle('active',on);b.classList.toggle('hol-on',on);b.title=on?'Holiday mode is on today':'Holiday mode';}
 }
 
 // ── DEPARTURE TIMING ──────────────────────────────────────────────────────────
