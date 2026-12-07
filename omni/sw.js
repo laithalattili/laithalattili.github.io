@@ -2,7 +2,7 @@
 // The app opens from the copy saved on this device and fetches a fresh copy in the background,
 // used from the next open. With nothing saved yet (first open), the network is used.
 // Bump CACHE_V on every deploy so old copies are dropped.
-const CACHE_V = 'omni-v43';
+const CACHE_V = 'omni-v44';
 
 self.addEventListener('install', e => { self.skipWaiting(); });
 
