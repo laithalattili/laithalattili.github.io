@@ -697,6 +697,16 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .boarder-badge{font-size:10px;font-weight:600;padding:2px 6px;border-radius:10px;flex-shrink:0;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc}
 .duty-section{margin-bottom:1rem}
 .duty-section-title{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;padding:.4rem 0;margin-bottom:.35rem;border-bottom:1px solid var(--border3)}
+.duty-times{background:#fff;border:1px solid var(--border);border-radius:10px;margin:0 0 10px;overflow:hidden}
+.duty-times-row{display:flex;align-items:center;gap:10px;padding:8px 10px}
+.duty-times-row+.duty-times-row{border-top:1px solid var(--border3)}
+.duty-times-lbl{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.duty-times-lbl b{font-size:12px;color:var(--text2)}
+.duty-times-lbl span{font-size:10px;color:#adb5bd;line-height:1.25}
+.duty-times-in{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.duty-times-in span{color:#adb5bd;font-size:12px}
+.duty-times-in input{font-size:12px;font-weight:600;padding:4px 4px;border:1px solid var(--border);border-radius:7px;width:74px;background:#f8f9fa;color:var(--text2)}
+.duty-times-in input::-webkit-calendar-picker-indicator{display:none}
 .duty-ab-grid{display:grid;grid-template-columns:40px 1fr 1fr;gap:6px;margin-bottom:4px}
 .duty-ab-days,.duty-ab-col{display:flex;flex-direction:column;gap:4px}
 .duty-ab-col{border:2px solid transparent;border-radius:10px;padding:3px}
@@ -31200,7 +31210,7 @@ function renderPointsSummary(){
   const nb='font-size:15px;font-weight:700;width:34px;height:30px;border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer';
   let html=`<div style="display:flex;align-items:center;gap:6px;margin-bottom:.6rem">
     <button onclick="ptsStepDay(-1)" ${hasPrev?'':'disabled'} style="${nb};opacity:${hasPrev?1:.35}">‹</button>
-    <div style="flex:1;text-align:center;font-size:13px;font-weight:700">${_ptsDayLabel(day)}</div>
+    <div style="flex:1;text-align:center;font-size:13px;font-weight:700">${_ptsDayLabel(day)}${day!==today?' <button onclick="ptsGoDay(null)" style="margin-left:6px;font-size:10.5px;font-weight:700;padding:2px 8px;border:1px solid var(--border);border-radius:10px;background:#fff;color:#1c7ed6;cursor:pointer">Today</button>':''}</div>
     <button onclick="ptsStepDay(1)" ${hasNext?'':'disabled'} style="${nb};opacity:${hasNext?1:.35}">›</button>
   </div>`;
   const dayLog=POINTS_LOG.map((entry,i)=>({entry,i})).filter(({entry})=>entry.date===day);
@@ -31240,14 +31250,21 @@ function renderPointsSummary(){
       });
     });
   }
-  // every day that has points, newest first
-  const past=days.slice().reverse();
+  // every earlier day that has points, newest first, as a plain list
+  const past=days.filter(d=>d!==day).reverse();
   if(past.length){
-    html+=`<div style="margin-top:1rem;padding-top:.6rem;border-top:1px solid var(--border3)">
-      <div style="font-size:10px;font-weight:700;color:#868e96;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.4rem">Days with points · ${POINTS_LOG.length} entries kept</div>
-      <div style="display:flex;flex-wrap:wrap;gap:5px">${past.map(d=>{
-        const n=POINTS_LOG.filter(e=>e.date===d).length,on=d===day;
-        return `<button onclick="ptsGoDay('${d}')" style="font-size:11px;padding:4px 9px;border-radius:12px;border:1px solid ${on?'#b45309':'var(--border)'};background:${on?'#fff7ed':'#fff'};color:${on?'#b45309':'#495057'};font-weight:${on?700:500};cursor:pointer">${_ptsDayLabel(d)} · ${n}</button>`;}).join('')}</div>
+    const showAll=window._ptsAllDays,list=showAll?past:past.slice(0,7);
+    html+=`<div style="margin-top:1rem">
+      <div style="font-size:10px;font-weight:700;color:#868e96;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.35rem">Other days</div>
+      <div style="background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden">${list.map((d,k)=>{
+        const L=POINTS_LOG.filter(e=>e.date===d),hp=L.filter(e=>e.type==='hp').length,ng=L.filter(e=>e.type==='neg').length;
+        return `<div class="pts-day-row" onclick="ptsGoDay('${d}')" style="display:flex;align-items:center;gap:8px;padding:9px 11px;cursor:pointer;${k?'border-top:1px solid var(--border3)':''}">
+          <span style="flex:1;font-size:12.5px;font-weight:600;color:var(--text2)">${_ptsDayLabel(d)}</span>
+          ${hp?`<span style="font-size:11px;font-weight:700;color:#2b8a3e">+${hp} HP</span>`:''}
+          ${ng?`<span style="font-size:11px;font-weight:700;color:#c92a2a">${ng} neg</span>`:''}
+          <span style="color:#adb5bd;font-size:14px">›</span>
+        </div>`;}).join('')}</div>
+      ${past.length>7?`<button onclick="window._ptsAllDays=!window._ptsAllDays;renderPointsSummary()" style="margin-top:6px;width:100%;font-size:11.5px;font-weight:600;padding:7px;border:1px solid var(--border);border-radius:8px;background:#fff;color:#495057;cursor:pointer">${showAll?'Show fewer':'Show all '+past.length+' days'}</button>`:''}
     </div>`;
   }
   el.innerHTML=html;
@@ -32379,15 +32396,15 @@ function renderDutiesPanel(){
   let html='<div class="duty-section">';
   html+=`<div class="duty-section-title">🌙 Weekly rota · boarding night duty</div>
   <div style="font-size:10.5px;color:var(--text3);margin:-2px 0 8px">The pattern that repeats. Tap a tutor to set every week / A weeks / B weeks and their time.</div>
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:.5rem;font-size:11px;color:var(--text3)">
-    <span>Default window</span>
-    <input type="time" value="${DUTY_META.prepStart}" onchange="DUTY_META.prepStart=this.value;saveDuties();renderDutiesPanel()" style="font-size:11px;padding:3px 6px;border:1px solid var(--border);border-radius:var(--rxs)">
-    <span>to</span>
-    <input type="time" value="${DUTY_META.prepEnd}" onchange="DUTY_META.prepEnd=this.value;saveDuties();renderDutiesPanel()" style="font-size:11px;padding:3px 6px;border:1px solid var(--border);border-radius:var(--rxs)">
-    <span style="margin-left:auto">Boarding team</span>
-    <input type="time" value="${DUTY_META.boardStart}" onchange="DUTY_META.boardStart=this.value;saveDuties();renderDutiesPanel()" style="font-size:11px;padding:3px 6px;border:1px solid var(--border);border-radius:var(--rxs)">
-    <span>to</span>
-    <input type="time" value="${DUTY_META.boardEnd}" onchange="DUTY_META.boardEnd=this.value;saveDuties();renderDutiesPanel()" style="font-size:11px;padding:3px 6px;border:1px solid var(--border);border-radius:var(--rxs)">
+  <div class="duty-times">
+    <div class="duty-times-row">
+      <div class="duty-times-lbl"><b>🌙 Tutor duty</b><span>Time for tutors who have no time of their own</span></div>
+      <div class="duty-times-in"><input type="time" value="${DUTY_META.prepStart}" onchange="DUTY_META.prepStart=this.value;saveDuties();renderDutiesPanel()"><span>–</span><input type="time" value="${DUTY_META.prepEnd}" onchange="DUTY_META.prepEnd=this.value;saveDuties();renderDutiesPanel()"></div>
+    </div>
+    <div class="duty-times-row">
+      <div class="duty-times-lbl"><b>🏠 House staff</b><span>When "On duty" shows on your schedule and live screen</span></div>
+      <div class="duty-times-in"><input type="time" value="${DUTY_META.boardStart}" onchange="DUTY_META.boardStart=this.value;saveDuties();renderDutiesPanel()"><span>–</span><input type="time" value="${DUTY_META.boardEnd}" onchange="DUTY_META.boardEnd=this.value;saveDuties();renderDutiesPanel()"></div>
+    </div>
   </div>`;
   const _usesAB=TUTORS.some(t=>NIGHT_DUTIES[t.name]&&_dutyTutorMeta(t.name).freq!=='weekly');
   const _chip=(n,m)=>`<span class="duty-tutor-chip" onclick="openDutyTutorMeta('${n.replace(/'/g,"\\'")}')" style="cursor:pointer" title="Frequency and time">${n.split(' ')[0]}<span style="opacity:.7;font-size:9px"> ${m.start}</span></span>`;
@@ -40301,7 +40318,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v280';
+const APP_BUILD='v281';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
