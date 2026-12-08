@@ -65,6 +65,10 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 #main-app{display:none}
 .personal-pill{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:11px;color:#6d28d9;cursor:pointer;margin-right:8px}
 .personal-pill.wk{display:block;width:0;min-width:100%;font-size:8px;line-height:1.3;margin:1px 0 0;box-sizing:border-box}
+/* personal (Omni) items: outline the slot they sit in */
+#tt-table td:has(> .personal-pill.wk){box-shadow:inset 0 0 0 2px #a78bfa;border-radius:4px}
+[id^="tslot-"]:has(.omni-strip){outline:2px solid #a78bfa;outline-offset:-2px}
+.personal-pill.wk{background:#f5f3ff;border-radius:3px;padding:0 2px}
 .omni-strip{padding:3px 10px 4px;background:#f5f3ff;border-top:1px solid #e9d5ff;display:flex;align-items:center;flex-wrap:wrap;gap:2px;min-width:0}
 .omni-dot{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 6px;border-radius:11px;background:#ede9fe;color:#6d28d9;font-size:13px;font-weight:800;cursor:pointer;line-height:1;flex-shrink:0}
 .omni-dot.done{color:#a78bfa;background:transparent;border:1px solid #ddd6fe}
@@ -27254,7 +27258,8 @@ function renderTimetable(){
         h+=`<div style="background:#dcfce7;color:#166534;border-radius:3px;padding:2px 4px;font-size:9px;cursor:pointer;line-height:1.3;flex:1" onclick="openSlotRemainder(${idx},'${d}',${offset})">Free</div>`;
         h+='</div></td>';
       } else {
-      const _pSlots=omniForWindow(d,dayDateStrs[activeDays.indexOf(d)],t2m(getSlotTime(idx)),idx+1<SLOTS.length?t2m(getSlotTime(idx+1)):t2m(getSlotTime(idx))+30).events;
+      const _lastIdx=isSpanStart?_endSlotIdx:idx;
+      const _pSlots=omniForWindow(d,dayDateStrs[activeDays.indexOf(d)],t2m(getSlotTime(idx)),_lastIdx+1<SLOTS.length?t2m(getSlotTime(_lastIdx+1)):t2m(getSlotTime(_lastIdx))+30).events;
       const _pHtml=_pSlots.map(function(ps){return _omniPillHtml(ps,'week');}).join('');
       const _spanCls=isCleanSpan?' span-cell':'';
       // Flag badges — same truth the day view shows, so a flagged slot is
@@ -29532,7 +29537,9 @@ function renderTeachingTotals(){
   // No longer a row — count is shown inline in class header. Noop kept for compat.
 }
 
-let _hwkFilter=(()=>{try{const f=localStorage.getItem('hwkFilter')||'register';return (f==='tutees'||f==='daily')?'register':f;}catch{return 'register';}})();
+// Always open on Register after a reload (Away/Sanctions are one tap away). Opening on a
+// remembered Away tab while the Register tab looked selected hid the register (8 Dec).
+let _hwkFilter='register';
 let _hwkScope=(()=>{try{return localStorage.getItem('hwkScope')||'all';}catch{return 'all';}})(); // 'all' | 'boarders'
 let _boarderGrouping='grade'; // 'grade' | 'room'
 
@@ -29579,7 +29586,7 @@ function _hwkRenderCurrent(){
     renderHawkingRegister(el);
   } else if(f==='daily'){
     _dsDayOffset=0;
-    renderDailySummary('hawking-list-content',(_hwkScope==='boarders'?STUDENTS.filter(s=>HAWKING_STATUS[s.name]):STUDENTS),HAWKING_STATUS,_boardingSettings||{});
+    renderDailySummary('hawking-list-content',(_hwkScope==='boarders'?STUDENTS.filter(s=>(HAWKING_STATUS[s.name]||{}).boarder===true):STUDENTS),HAWKING_STATUS,_boardingSettings||{});
   } else if(f==='away'){
     renderAwayList(el);
   } else if(f==='sanctions'){
@@ -29634,7 +29641,7 @@ function setHwkFilter(f,btn){
     });
   } else if(f==='daily'){
     _dsDayOffset=0;
-    renderDailySummary('hawking-list-content',(_hwkScope==='boarders'?STUDENTS.filter(s=>HAWKING_STATUS[s.name]):STUDENTS),HAWKING_STATUS,_boardingSettings||{});
+    renderDailySummary('hawking-list-content',(_hwkScope==='boarders'?STUDENTS.filter(s=>(HAWKING_STATUS[s.name]||{}).boarder===true):STUDENTS),HAWKING_STATUS,_boardingSettings||{});
   } else if(f==='away'){
     renderAwayList(el);
   } else if(f==='sanctions'){
@@ -29690,6 +29697,7 @@ function renderHawkingList(){
   const el=document.getElementById('hawking-list-content');if(!el)return;
   // Tutees + Daily tabs are retired — anything restored from an old saved state lands on Register
   if(_hwkFilter==='tutees'||_hwkFilter==='daily'||!_hwkFilter)_hwkFilter='register';
+  document.querySelectorAll('.hwk-stab').forEach(b=>b.classList.toggle('active',b.id==='hwk-stab-'+_hwkFilter));
   document.querySelectorAll('.hwk-filter-btn').forEach(b=>b.classList.remove('active'));
   const activeBtn=document.getElementById('hwk-f-'+_hwkFilter);
   if(activeBtn)activeBtn.classList.add('active');
@@ -29699,7 +29707,7 @@ function renderHawkingList(){
   if(_hwkFilter==='sanctions'){renderSanctionsList(el);return;}
   if(_hwkFilter==='daily'){renderDailySummary('hawking-list-content',STUDENTS,HAWKING_STATUS,_boardingSettings||{});return;}
   if(_hwkFilter==='daily'){_dsDayOffset=0;
-    const dStudents=_hwkScope==='boarders'?STUDENTS.filter(s=>HAWKING_STATUS[s.name]):STUDENTS;
+    const dStudents=_hwkScope==='boarders'?STUDENTS.filter(s=>(HAWKING_STATUS[s.name]||{}).boarder===true):STUDENTS;
     renderDailySummary('hawking-list-content',dStudents,HAWKING_STATUS,_boardingSettings||{});return;}
 
   if(_hwkFilter==='rooms'){
@@ -37607,7 +37615,7 @@ function _dsNav(dir, containerId, students, boarderStatus, bs) {
   if (typeof _hwkFilter !== 'undefined') {
     _dsDayOffset = Math.min(0, _dsDayOffset + dir);
     const el = document.getElementById('hawking-list-content');
-    if (el) renderDailySummary('hawking-list-content', (_hwkScope==='boarders'?STUDENTS.filter(s=>HAWKING_STATUS[s.name]):STUDENTS), HAWKING_STATUS, _boardingSettings||{});
+    if (el) renderDailySummary('hawking-list-content', (_hwkScope==='boarders'?STUDENTS.filter(s=>(HAWKING_STATUS[s.name]||{}).boarder===true):STUDENTS), HAWKING_STATUS, _boardingSettings||{});
     return;
   }
   // Boarding app version
@@ -40564,7 +40572,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v284';
+const APP_BUILD='v285';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
