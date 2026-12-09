@@ -1052,15 +1052,19 @@ async function saveBoardingEditLeave(){
 }
 
 // ── BOARDING SESSION ──────────────────────────────────────────
+let _bSess=null; // session picked on screen; null = follow the clock
+function _bSessNow(){return _bSess||getBoardingCurrentSession();}
 function getBoardingCurrentSession(){
   const now=new Date();
   const mins=now.getHours()*60+now.getMinutes();
   const toM=t=>{if(!t)return 0;const[h,m]=(t||'00:00').split(':');return parseInt(h)*60+parseInt(m);};
-  const morning=toM(BS.morningTime||'07:15');
   const prep=toM(BS.prepTime||'19:00');
   const hoob=toM(BS.hoobTime||'21:30');
-  if(mins>=morning&&mins<prep)return'morning';
-  if(mins>=prep&&mins<hoob)return'prep';
+  // 00:00–04:00 is still last night (heads on beds); from 04:00 the morning register
+  // (wake-up checks start well before the 07:15 clearance time)
+  if(mins<240)return'hoob';
+  if(mins<prep)return'morning';
+  if(mins<hoob)return'prep';
   return'hoob';
 }
 
@@ -1854,8 +1858,9 @@ async function loadRegister(){
       _brStatesAll[s][r.student_name]={status:r.status,updatedAt:r.updated_at,updatedBy:r.updated_by,
         lateWake:r.late_wake,lateFloor:r.late_floor,lateSleep:r.late_sleep};
     });
+    _bOverlayPending();
     // Current session state
-    _brState=_brStatesAll[session]||{};
+    _brState=_brStatesAll[_bSessNow()]||{};
   }catch(e){console.warn('Register load error',e);}
   await Promise.all([loadExcusedMap(), loadBoardingPenalties(), loadBoardingNurseMap(), loadBoardingCommentMap()]);
   renderRegister();
@@ -3147,7 +3152,7 @@ function _regMakeRow(name, idx){
      (exc.leave_type!=='longterm'?`<button onclick="confirmBoardingReturn('${exc.leaveId}')" style="font-size:10px;padding:2px 8px;border-radius:4px;border:1px solid #16a34a;background:#f0fdf4;color:#16a34a;cursor:pointer;margin-top:2px;display:inline-block">✓ Return</button>`:'')
     :'';
   // Penalty toggles — only during boarding window
-  const sess=getBoardingCurrentSession();
+  const sess=_bSessNow();
   const isMorning=sess==='morning';
   const isHoob=sess==='hoob';
   const stObj=_brState[name]||{};
@@ -3240,7 +3245,7 @@ function renderRegister(){
   const total=people.length;
   const registered=total-counts.unset;
 
-  const _bSession=getBoardingCurrentSession();
+  const _bSession=_bSessNow();
   const _bSessionLabels={morning:'🌅 Morning',prep:'📋 Evening Prep',hoob:'🌙 Heads on Beds'};
   const totalEl=document.getElementById('reg-total');
   if(totalEl)totalEl.textContent=`${_bSessionLabels[_bSession]} · ${registered}/${total}`;
@@ -3393,6 +3398,74 @@ function toggleRegSection(key){
   renderRegister();
 }
 
+
+// ── SAVE QUEUE ────────────────────────────────────────────────
+// Every register change is kept on this phone until the database confirms it.
+// Weak signal = it waits and retries; nothing is lost silently. Newest change per
+// student/session replaces an older queued one.
+const _B_Q_KEY='b_pending_ops';
+function _bQ(){try{return JSON.parse(localStorage.getItem(_B_Q_KEY)||'[]');}catch(e){return [];}}
+function _bQSet(q){try{localStorage.setItem(_B_Q_KEY,JSON.stringify(q));}catch(e){}_bQBanner();}
+async function _bRunOp(op){
+  let q;
+  if(op.kind==='upsert')q=supa.from(op.table).upsert(op.row,{onConflict:op.conflict});
+  else if(op.kind==='insert')q=supa.from(op.table).insert(op.row);
+  else if(op.kind==='delete'){q=supa.from(op.table).delete();Object.entries(op.eq).forEach(([k,v])=>{q=q.eq(k,v);});}
+  const r=await q;
+  if(r&&r.error)throw r.error;
+}
+function _bSave(op){
+  op.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  let q=_bQ();
+  if(op.key)q=q.filter(o=>o.key!==op.key);
+  q.push(op);_bQSet(q);
+  _bFlush();
+}
+let _bFlushing=false,_bFlushTimer=null;
+async function _bFlush(){
+  if(_bFlushing)return;_bFlushing=true;
+  try{
+    for(let guard=0;guard<200;guard++){
+      const q=_bQ();if(!q.length)break;
+      const op=q[0];
+      try{await _bRunOp(op);}
+      catch(e){
+        op.tries=(op.tries||0)+1;op.err=String(e&&e.message||e).slice(0,80);_bQSet(q);
+        clearTimeout(_bFlushTimer);_bFlushTimer=setTimeout(_bFlush,Math.min(30000,2000*op.tries));
+        break;
+      }
+      const q2=_bQ();const i=q2.findIndex(o=>o.id===op.id);if(i>=0)q2.splice(i,1);_bQSet(q2);
+    }
+  }finally{_bFlushing=false;}
+}
+function _bQBanner(){
+  const q=_bQ();const failing=q.filter(o=>o.tries>0&&o.table==='boarding_registrations').length;
+  let el=document.getElementById('b-unsaved');
+  if(!failing){if(el)el.remove();return;}
+  if(!el){el=document.createElement('div');el.id='b-unsaved';el.onclick=()=>_bFlush();
+    el.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:9999;background:#dc2626;color:#fff;font-size:13px;font-weight:700;padding:10px 14px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.35);text-align:center;cursor:pointer';
+    document.body.appendChild(el);}
+  el.textContent='⚠ '+failing+' register change'+(failing>1?'s':'')+' not saved yet — weak signal? Retrying… (tap to retry now)';
+}
+window.addEventListener('online',()=>_bFlush());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')_bFlush();});
+setInterval(()=>{if(_bQ().length)_bFlush();},30000);
+setTimeout(()=>{if(_bQ().length)_bFlush();_bQBanner();},3000);
+// Re-apply changes still waiting in the queue on top of what the server returned
+function _bOverlayPending(){
+  const td=today();
+  _bQ().forEach(op=>{
+    if(op.table!=='boarding_registrations')return;
+    if(op.kind==='upsert'&&op.row.register_date===td){
+      const s=op.row.session_type;if(!_brStatesAll[s])_brStatesAll[s]={};
+      if(op.row.status)_brStatesAll[s][op.row.student_name]={status:op.row.status,updatedAt:op.row.updated_at,updatedBy:op.row.updated_by,
+        lateWake:op.row.late_wake,lateFloor:op.row.late_floor,lateSleep:op.row.late_sleep};
+    }else if(op.kind==='delete'&&op.eq.register_date===td&&op.eq.session_type){
+      const m=_brStatesAll[op.eq.session_type];if(m)delete m[op.eq.student_name];
+    }
+  });
+}
+
 function regTap(name,status){
   const cur=(_brState[name]||{}).status;
   // Surgical DOM update
@@ -3420,21 +3493,18 @@ function regTap(name,status){
   document.getElementById('reg-excused').textContent=`${counts.excused}~`;
 
 
-  // Sync to Supabase
+  // Save (queued: retried until the database confirms)
   const role=_identity?_identity.role:'AHSM';
+  const _session=_bSessNow(),td=today(),key='reg|'+name+'|'+td+'|'+_session;
   if(cur===status){
-    supa.from('boarding_registrations').delete().eq('student_name',name).eq('register_date',today()).then(()=>{}).catch(()=>{});
+    _bSave({key,table:'boarding_registrations',kind:'delete',eq:{student_name:name,register_date:td,session_type:_session}});
   } else {
-    const _session=getBoardingCurrentSession();
-    supa.from('boarding_registrations').upsert(
-      {student_name:name,register_date:today(),status,updated_by:role,session_type:_session,updated_at:new Date().toISOString(),
-       late_wake:(_brState[name]||{}).lateWake||false,late_floor:(_brState[name]||{}).lateFloor||false,late_sleep:(_brState[name]||{}).lateSleep||false},
-      {onConflict:'student_name,register_date,session_type'}
-    ).then(()=>{}).catch(()=>{});
-    supa.from('boarding_registration_history').insert(
-      {student_name:name,register_date:today(),previous_status:cur||null,new_status:status,changed_by:role,session_type:'boarding'}
-    ).then(()=>{}).catch(()=>{});
+    _bSave({key,table:'boarding_registrations',kind:'upsert',conflict:'student_name,register_date,session_type',
+      row:{student_name:name,register_date:td,status,updated_by:role,session_type:_session,updated_at:new Date().toISOString(),
+       late_wake:(_brState[name]||{}).lateWake||false,late_floor:(_brState[name]||{}).lateFloor||false,late_sleep:(_brState[name]||{}).lateSleep||false}});
   }
+  _bSave({table:'boarding_registration_history',kind:'insert',
+    row:{student_name:name,register_date:td,previous_status:cur||null,new_status:cur===status?'cleared':status,changed_by:role,session_type:_session}});
 }
 
 // ── DEPARTURE/RETURN CONFIRMATION ─────────────────────────────
@@ -3480,7 +3550,7 @@ function toggleBoardingPenalty(name, field){
   if(_bPenInFlight.has(guardKey))return;
   _bPenInFlight.add(guardKey);
   const role=_identity?_identity.role:'AHSM';
-  const session=getBoardingCurrentSession();
+  const session=_bSessNow();
   const td=today();
   if(!_brState[name])_brState[name]={};
   const cur=_brState[name][field]||false;
@@ -3490,14 +3560,13 @@ function toggleBoardingPenalty(name, field){
   // ── BACKGROUND DB SYNC ──
   const infraction=field==='lateWake'?'late_wake':field==='lateFloor'?'late_floor':'late_sleep';
   const hasPhonePenalty=field!=='lateFloor';
-  // Fire and forget
-  supa.from('boarding_registrations').upsert({
+  _bSave({key:'reg|'+name+'|'+td+'|'+session,table:'boarding_registrations',kind:'upsert',conflict:'student_name,register_date,session_type',row:{
     student_name:name,register_date:td,session_type:session,
     status:_brState[name].status||'',updated_by:role,updated_at:new Date().toISOString(),
     late_wake:_brState[name].lateWake||false,
     late_floor:_brState[name].lateFloor||false,
     late_sleep:_brState[name].lateSleep||false
-  },{onConflict:'student_name,register_date,session_type'}).then(()=>{},e=>console.warn('Reg save:',e));
+  }});
   if(hasPhonePenalty){
     (async()=>{
       try{
@@ -3547,7 +3616,7 @@ async function undoBoardingDeparture(leaveId){
     // Revert registrations back to unregistered for td_
     if(leave?.student_name){
       await supa.from('boarding_registrations').delete()
-        .eq('student_name',leave.student_name).eq('register_date',td);
+        .eq('student_name',leave.student_name).eq('register_date',td).eq('status','excused');
       delete _brState[leave.student_name];
     }
     showToast('↩ Departure unconfirmed','#d97706');
