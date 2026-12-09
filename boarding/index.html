@@ -109,6 +109,7 @@
   .reg-tools .sep{width:1px;height:18px;background:rgba(255,255,255,.15);flex-shrink:0;margin:0 2px}
   .reg-tools .reg-seg button{font-size:11px;padding:4px 8px}
   .reg-row .reg-btns{display:flex;gap:5px}
+  .reg-section-done{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#ecfdf3;border-bottom:1px solid #d3f9d8;cursor:pointer;font-size:12px;font-weight:700;color:#2b8a3e;letter-spacing:.03em}
   .reg-row .reg-btn{width:46px;height:42px;font-size:17px;border-radius:10px}
   .reg-row .reg-name{font-size:15px}
   .tab-content{display:none;padding:0}
@@ -3235,17 +3236,32 @@ function _regMakeRow(name, idx){
   </div>`;
 }
 
+// What a student counts as in this register (a departed/long-term leave or a routine activity = excused)
+function _bEffSt(n){
+  const raw=(_brState[n]||{}).status||'';
+  const exc=_excusedMap[n];
+  if(exc&&(exc.state==='excused'||exc.type==='activity'||exc.leave_type==='longterm'))return 'excused';
+  return raw;
+}
 function _regMakeSection(label, names){
   const key='sec_'+label;
-  const isOpen=_collapseState[key]!==false;
   const sc={present:0,absent:0,excused:0,left:0,unset:0};
-  names.forEach(n=>{const st=(_brState[n]||{}).status||'';if(st)sc[st]=(sc[st]||0)+1;else sc.unset++;});
+  names.forEach(n=>{const st=_bEffSt(n);if(st)sc[st]=(sc[st]||0)+1;else sc.unset++;});
   const secReg=names.length-sc.unset;
+  const done=!sc.unset&&names.length>0;
+  if(!done&&_collapseState[key]===true)delete _collapseState[key]; // reopened room changed: fold again once finished
+  // A finished room/grade folds by itself; tapping its line opens it again (and you can fold any group by hand)
+  const isOpen=_collapseState[key]===true?true:_collapseState[key]===false?false:!done;
+  if(done&&!isOpen){
+    const away=(sc.absent?` · <span style="color:#dc2626">${sc.absent} absent</span>`:'')+(sc.excused?` · <span style="color:#d97706">${sc.excused} away</span>`:'');
+    return {html:`<div class="reg-section-done" onclick="toggleRegSection('${key}',false)">
+      <span>✓ ${label}</span><span class="reg-section-count">${secReg}/${names.length}${away} ▸</span></div>`,count:names.length};
+  }
   let rows='';
   let idx=0;
   if(isOpen) names.forEach(n=>{idx++;rows+=_regMakeRow(n,idx);});
   return {html:`<div>
-    <div class="reg-section-hdr" onclick="toggleRegSection('${key}')">
+    <div class="reg-section-hdr" onclick="toggleRegSection('${key}',${isOpen})">
       <span class="reg-section-label">${label}</span>
       <div style="display:flex;align-items:center;gap:8px">
         <span class="reg-section-count">${secReg}/${names.length}</span>
@@ -3419,6 +3435,7 @@ function renderRegControls(counts,total){
 function setBRegFilter(f){window._bRegFilter=f||'all';renderRegister();}
 function bSetSess(k){
   _bSess=(k===getBoardingCurrentSession())?null:k;
+  Object.keys(_collapseState).forEach(k2=>delete _collapseState[k2]);
   _brState=(_brStatesAll&&_brStatesAll[k])||{};
   if(_brStatesAll&&!_brStatesAll[k])_brStatesAll[k]=_brState;
   renderRegister();
@@ -3438,8 +3455,9 @@ function initRegListeners(){
   });
 }
 
-function toggleRegSection(key){
-  _collapseState[key]=_collapseState[key]===false?true:false;
+function toggleRegSection(key,wasOpen){
+  if(wasOpen===undefined)wasOpen=_collapseState[key]!==false;
+  _collapseState[key]=!wasOpen;
   renderRegister();
 }
 
@@ -3538,6 +3556,7 @@ function regTap(name,status){
   document.getElementById('reg-excused').textContent=`${counts.excused}~`;
 
 
+  clearTimeout(window._bFoldT);window._bFoldT=setTimeout(()=>{if(_bCurrentTab==='register'&&_bRegSub==='register')renderRegister();},700);
   // Save (queued: retried until the database confirms)
   const role=_identity?_identity.role:'AHSM';
   const _session=_bSessNow(),td=today(),key='reg|'+name+'|'+td+'|'+_session;
