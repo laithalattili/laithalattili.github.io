@@ -2849,7 +2849,7 @@ try{supa.auth.onAuthStateChange(function(ev,sess){
 const SUPA_TABLE='work_app_data';
 
 // Keys that should sync to Supabase (everything important)
-const SYNC_KEYS=['nameLists','dutyPosts','tutorAttendance','freeTimePlan','meetingPoints','specialDays','ccState','settings','tutors','students','archived','ttCustom','ttDefaults',
+const SYNC_KEYS=['dutySchedule','nameLists','dutyPosts','tutorAttendance','freeTimePlan','meetingPoints','specialDays','ccState','settings','tutors','students','archived','ttCustom','ttDefaults',
   'slotNotes','calCustomEvents','hawkingStatus','classData','classLeave','pointsLog',
   'boarderRooms','hwkCollapseState','nightDuties','fridayDuties','fridayTermRange',
   'linksData','holidaysData','schoolYear','tutorMeetings','globalDefault',
@@ -3133,7 +3133,7 @@ function _unlockWork(){
   document.getElementById('pin-screen').style.display='none';
   showSyncLoader();
   const _supaTimeout=setTimeout(()=>{hideSyncLoader();if(document.getElementById('main-app').style.display!=='block'){document.getElementById('main-app').style.display='block';document.getElementById('sticky-header').classList.add('visible');initApp();}},5000);
-  supaLoad().then(()=>{try{setTimeout(()=>{loadDetLog();_detSyncLog();updateDetTimeSub();renderBuiltinFlowsList();},0);}catch(e){}clearTimeout(_supaTimeout);hideSyncLoader();document.getElementById('main-app').style.display='block';document.getElementById('sticky-header').classList.add('visible');initApp();});
+  supaLoad().then(()=>{try{setTimeout(()=>{try{dutySchedulePublish();}catch(e){}},6000);}catch(e){}try{setTimeout(()=>{loadDetLog();_detSyncLog();updateDetTimeSub();renderBuiltinFlowsList();},0);}catch(e){}clearTimeout(_supaTimeout);hideSyncLoader();document.getElementById('main-app').style.display='block';document.getElementById('sticky-header').classList.add('visible');initApp();});
 }
 function pinPress(d){
   if(_pinBusy||pinEntry.length>=6)return;
@@ -24388,7 +24388,8 @@ function _dateForDay(dayName,weekOffset){
 //              tutorAttendance {date:{off:{tutor:true},m:{'slot|tutor':'late'|'exc'}}}
 //              freeTimePlan {date:{tutor:{floor:true|false,loc:''}}}
 function _tdGet(k){try{return JSON.parse(localStorage.getItem(k)||'{}')||{};}catch(e){return{};}}
-function _tdPut(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function _tdPut(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}
+  if(k==='freeTimePlan'||k==='tutorAttendance'){clearTimeout(window._dsPubT);window._dsPubT=setTimeout(()=>{try{dutySchedulePublish();}catch(e){}},800);}}
 function tutorOffToday(name,date){const a=_tdGet('tutorAttendance')[date||_todayStr()];return !!(a&&a.off&&a.off[name]);}
 // A post can have more than one tutor. Old posts stored a single 'tutor'.
 function _tdPostTutors(p){return Array.isArray(p.tutors)?p.tutors.slice():(p.tutor?[p.tutor]:[]);}
@@ -32432,6 +32433,44 @@ function loadDuties(){
   _dutyLoadExtras();
   migrateHouseActivityFlag();
 }
+
+// ── Duty schedule for the Boarding app ─────────────────────────────────────
+// Work is the only place the rota is worked out (A/B weeks, covers, holidays).
+// It publishes the result for the next 8 weeks as 'dutySchedule'; the RT's
+// account may read that one key and nothing else of Work's data.
+function _dutyScheduleBuild(){
+  const usesAB=(TUTORS||[]).some(t=>NIGHT_DUTIES[t.name]&&_dutyTutorMeta(t.name).freq!=='weekly');
+  const ft=_tdGet('freeTimePlan')||{},att=_tdGet('tutorAttendance')||{};
+  const mon0=_mondayOf(new Date(_todayStr()+'T00:00:00'));
+  const holName=ds=>{try{const h=(HOLIDAYS||[]).find(h=>h.start<=ds&&ds<=(h.end||h.start));return h?h.name:'';}catch(e){return '';}};
+  const weeks=[];
+  for(let w=0;w<8;w++){
+    const mon=new Date(mon0);mon.setDate(mon0.getDate()+w*7);
+    const ms=_dateToStr(mon);
+    const days=[];
+    for(let k=0;k<5;k++){
+      const d=new Date(mon);d.setDate(mon.getDate()+k);const ds=_dateToStr(d);
+      const off=typeof HOL_DATES!=='undefined'&&HOL_DATES.has(ds)&&!dutyPrepIsOverridden(ds);
+      const plan=ft[ds]||{},a=(att[ds]||{}).off||{};
+      const t=off?[]:dutyPrepFor(ds).map(n=>{const m=_dutyTutorMeta(n);const f=plan[n]||{};
+        return {n,s:m.start||DUTY_META.prepStart,e:m.end||DUTY_META.prepEnd,fl:(f.floor===true||f.floor===false)?f.floor:null,loc:f.loc||'',away:!!a[n]};});
+      days.push({d:ds,dn:['Mon','Tue','Wed','Thu','Fri'][k],off,hol:off?holName(ds):'',cover:!!DUTY_OVERRIDES[ds],t});
+    }
+    weeks.push({mon:ms,ab:usesAB&&!_dutyNoSchool(mon)?(_dutyRotaIsA(ms)?'A':'B'):'',fixed:usesAB&&_dutyIsFixed(ms),noSchool:_dutyNoSchool(mon),off:_dutyOffDays(mon),days});
+  }
+  return {v:1,from:_dateToStr(mon0),house:{s:DUTY_META.boardStart,e:DUTY_META.boardEnd},weeks};
+}
+function dutySchedulePublish(){
+  try{
+    if(typeof _bootSyncGate!=='undefined'&&_bootSyncGate)return setTimeout(dutySchedulePublish,3000);
+    const sch=_dutyScheduleBuild();
+    const prev=localStorage.getItem('dutySchedule');
+    let same=false;try{const p=JSON.parse(prev||'null');same=p&&JSON.stringify({...p,made:0})===JSON.stringify({...sch,made:0});}catch(e){}
+    if(same)return;
+    sch.made=new Date().toISOString();
+    localStorage.setItem('dutySchedule',JSON.stringify(sch));
+  }catch(e){console.warn('dutySchedule',e);}
+}
 function saveDuties(){
   try{
     localStorage.setItem('nightDuties',JSON.stringify(NIGHT_DUTIES));
@@ -32440,6 +32479,7 @@ function saveDuties(){
     localStorage.setItem('dutyMeta',JSON.stringify(DUTY_META));
     localStorage.setItem('dutyOverrides',JSON.stringify(DUTY_OVERRIDES));
   }catch(e){}
+  clearTimeout(window._dsPubT);window._dsPubT=setTimeout(dutySchedulePublish,800);
 }
 
 // ══ DUTY ENGINE ════════════════════════════════════════════════════
@@ -40645,7 +40685,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v287';
+const APP_BUILD='v288';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
