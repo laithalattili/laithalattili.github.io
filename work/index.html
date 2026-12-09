@@ -23964,7 +23964,16 @@ function deleteArchivedStudent(name){
   ARCHIVED=ARCHIVED.filter(x=>x.name!==name);
   savePeople();renderSettingsPeople();
 }
-function removeTutor(name){if(!confirm('Remove tutor '+name+'? Their students will need to be reassigned.'))return;TUTORS=TUTORS.filter(t=>t.name!==name);savePeople();renderSettingsPeople();}
+function removeTutor(name){if(!confirm('Remove tutor '+name+'? Their students will need to be reassigned, and their night-duty nights are taken off the rota.'))return;TUTORS=TUTORS.filter(t=>t.name!==name);savePeople();
+  // take them off the duty rota too, so a removed tutor can't leave a night looking covered
+  try{
+    let ch=false;const td=_todayStr();
+    if(NIGHT_DUTIES[name]!==undefined){delete NIGHT_DUTIES[name];ch=true;}
+    if(DUTY_META.tutors&&DUTY_META.tutors[name]){delete DUTY_META.tutors[name];ch=true;}
+    Object.keys(DUTY_OVERRIDES||{}).forEach(d=>{if(d>=td&&Array.isArray(DUTY_OVERRIDES[d])&&DUTY_OVERRIDES[d].includes(name)){DUTY_OVERRIDES[d]=DUTY_OVERRIDES[d].filter(n=>n!==name);ch=true;}});
+    if(ch){saveDuties();try{showToastMsg('Removed '+name+' from the duty rota too — check the nights they covered','#b45309');}catch(e){}}
+  }catch(e){}
+  renderSettingsPeople();}
 function renderSettingsPeople(){
   // Tutors
   const tl=document.getElementById('tutors-list');
@@ -40685,7 +40694,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v288';
+const APP_BUILD='v289';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
