@@ -1,5 +1,5 @@
 // Hawking Boarding Mini-App — Service Worker v4
-const CACHE = 'hawking-boarding-v26';
+const CACHE = 'hawking-boarding-v27';
 const ASSETS = ['./', './index.html'];
 // Self-hosted Supabase library: cached best-effort so a missing file can never break install
 const OPTIONAL = ['./supabase.min.js'];

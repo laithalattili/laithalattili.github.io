@@ -83,6 +83,34 @@
   .fire-btn{background:#dc2626;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0}
 
   /* CONTENT */
+  .hdr-clock{display:flex;align-items:baseline;gap:6px;color:#fff;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;flex-shrink:0}
+  .hdr-date{font-size:10.5px;font-weight:500;color:#888}
+  .act-row{display:flex;gap:8px;padding:8px 12px;background:#111;border-bottom:1px solid #2a2a2a}
+  .act-btn{flex:1;height:38px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;border:none}
+  .act-fire{background:#dc2626;color:#fff;box-shadow:0 2px 10px rgba(220,38,38,.45);letter-spacing:.03em}
+  .act-leave{background:var(--accent);color:#fff}
+  .act-house{background:#2a2a2a;color:#ddd;border:1px solid #444}
+  .tabs{overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs .tab{flex:1 0 auto;padding:10px 9px;font-size:12px;white-space:nowrap}
+  .reg-sess{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#1e1e1e;border-bottom:1px solid #2a2a2a}
+  .reg-seg{display:flex;background:rgba(255,255,255,.08);border-radius:8px;padding:2px;gap:2px;flex-shrink:0}
+  .reg-seg button{font-size:11.5px;padding:5px 9px;border-radius:6px;border:none;background:transparent;color:#999;cursor:pointer;font-weight:600}
+  .reg-seg button.on{background:var(--accent);color:#fff;font-weight:800}
+  .reg-prog{flex:1;text-align:right;font-size:12px;color:#ddd;font-weight:700;white-space:nowrap}
+  .reg-prog small{font-weight:600;color:#888}
+  .reg-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 12px;background:#1a1a1a;border-bottom:1px solid #2a2a2a;overflow-x:auto;scrollbar-width:none}
+  .reg-tools::-webkit-scrollbar{display:none}
+  .reg-chip{flex-shrink:0;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:12px;cursor:pointer;border:1px solid rgba(255,255,255,.15);color:#bbb;background:transparent}
+  .reg-chip.on{background:#fff;color:#111;border-color:#fff}
+  .reg-chip.p{color:#22c55e;border-color:#16a34a}.reg-chip.p.on{background:#16a34a;color:#fff}
+  .reg-chip.a{color:#ef4444;border-color:#dc2626}.reg-chip.a.on{background:#dc2626;color:#fff}
+  .reg-chip.e{color:#f59e0b;border-color:#d97706}.reg-chip.e.on{background:#d97706;color:#fff}
+  .reg-tools .sep{width:1px;height:18px;background:rgba(255,255,255,.15);flex-shrink:0;margin:0 2px}
+  .reg-tools .reg-seg button{font-size:11px;padding:4px 8px}
+  .reg-row .reg-btns{display:flex;gap:5px}
+  .reg-row .reg-btn{width:46px;height:42px;font-size:17px;border-radius:10px}
+  .reg-row .reg-name{font-size:15px}
   .tab-content{display:none;padding:0}
   .tab-content.active{display:block}
   .reg-counts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -226,29 +254,21 @@
   <!-- STICKY TOP BLOCK -->
   <div id="sticky-top">
 
-    <!-- TOP BAR: logo + user -->
+    <!-- TOP BAR: name, time, default-tab star, user -->
     <div class="hdr">
-      <div style="font-size:13px;font-weight:700;color:#fff;flex:1">🏠 Hawking House</div>
+      <div style="font-size:13px;font-weight:700;color:#fff;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🏠 Hawking House</div>
+      <div class="hdr-clock"><span id="clock-hm">00:00</span><span id="clock-s" style="display:none"></span><span class="hdr-date" id="clock-date">—</span></div>
       <div style="display:flex;align-items:center;gap:6px">
         <button onclick="setBoardingDefaultTab()" id="b-star-btn" title="Set current tab as default"
           style="background:rgba(255,255,255,.08);color:rgba(255,255,255,.7);border:none;border-radius:7px;padding:3px 7px;font-size:15px;cursor:pointer">☆</button>
         <div class="hdr-user" id="hdr-user" onclick="showPinScreen()">—</div>
       </div>
     </div>
-
-    <!-- CLOCK BAR: centered time + fire button -->
-    <div class="clock-bar">
-      <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px">
-        <div style="display:flex;align-items:baseline;gap:0">
-          <span class="clock-time" id="clock-hm">00:00</span><span class="clock-secs" id="clock-s">:00</span>
-        </div>
-        <div class="clock-date" id="clock-date">—</div>
-        <div style="display:flex;gap:8px;margin-top:6px;align-items:center">
-          <button class="fire-big-btn" onclick="openFireRegister()">🔥 FIRE</button>
-          <button onclick="openAddLeaveModal()" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer">+ Leave</button>
-          <button onclick="openHouseActivity()" style="background:#2a2a2a;color:#ccc;border:1px solid #444;border-radius:10px;padding:10px 18px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px">🏠 House</button>
-        </div>
-      </div>
+    <!-- ACTIONS: fire, leave, house -->
+    <div class="act-row">
+      <button class="act-btn act-fire" onclick="openFireRegister()">🔥 FIRE</button>
+      <button class="act-btn act-leave" onclick="openAddLeaveModal()">+ Leave</button>
+      <button class="act-btn act-house" onclick="openHouseActivity()">🏠 House</button>
     </div>
 
     <!-- DUTY BANNER -->
@@ -259,16 +279,18 @@
 
     <!-- TABS -->
     <div class="tabs">
-      <div class="tab active" onclick="switchTab('register',this)">📋 Register</div>
-      <div class="tab" onclick="switchTab('daily',this)">📊 Daily</div>
-      <div class="tab" onclick="switchTab('calendar',this)">📅 Calendar</div>
-      <div class="tab" onclick="switchTab('info',this)">ℹ️ Info</div>
+      <div class="tab active" id="btab-register" onclick="bTab('register',this)">Register</div>
+      <div class="tab" id="btab-penalties" onclick="bTab('penalties',this)">Penalties</div>
+      <div class="tab" id="btab-leaves" onclick="bTab('leaves',this)">Leaves</div>
+      <div class="tab" onclick="switchTab('daily',this)">Daily</div>
+      <div class="tab" onclick="switchTab('calendar',this)">Calendar</div>
+      <div class="tab" onclick="switchTab('info',this)">Info</div>
     </div>
 
     <!-- REGISTER HEADER + CONTROLS (only visible on register tab) -->
     <div id="reg-sticky-sub" style="display:block">
-      <!-- Register sub-tabs -->
-      <div style="display:flex;border-bottom:1px solid rgba(255,255,255,.1);background:var(--bg2)">
+      <!-- Register sub-tabs (now shown as main tabs; kept hidden for the code that styles them) -->
+      <div style="display:none">
         <button id="rsub-register" onclick="switchRegSub('register',this)"
           style="flex:1;padding:8px 4px;background:none;border:none;border-bottom:2px solid var(--accent);color:var(--accent);font-size:12px;font-weight:700;cursor:pointer">📋 Register</button>
         <button id="rsub-penalties" onclick="switchRegSub('penalties',this)"
@@ -278,16 +300,9 @@
       </div>
       <!-- Register counts (only shown on register sub-tab) -->
       <div id="reg-sub-header" style="display:block">
-        <div class="reg-header">
-          <div class="reg-counts">
-            <span class="reg-total" id="reg-total" style="color:#e0e0e0">—</span>
-            <span class="reg-c present" id="reg-present" style="color:#22c55e">0✓</span>
-            <span class="reg-c absent" id="reg-absent" style="color:#ef4444">0✗</span>
-            <span class="reg-c excused" id="reg-excused" style="color:#f59e0b">0~</span>
-          </div>
-          <span class="reg-fetched" id="reg-fetched" style="color:#555"></span>
-        </div>
-        <div id="reg-controls"></div>
+        <div id="reg-sess" class="reg-sess"></div>
+        <div id="reg-controls" class="reg-tools"></div>
+        <div style="display:none"><span id="reg-total"></span><span id="reg-present"></span><span id="reg-absent"></span><span id="reg-excused"></span><span id="reg-fetched"></span></div>
       </div>
     </div>
 
@@ -572,7 +587,7 @@ function updateClock(){
   const tz=BS.timezone||'Asia/Shanghai';
   const now=new Date();
   const opts={timeZone:tz,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false};
-  const dateOpts={timeZone:tz,weekday:'long',day:'numeric',month:'long'};
+  const dateOpts={timeZone:tz,weekday:'short',day:'numeric',month:'short'};
   try{
     const parts=new Intl.DateTimeFormat('en-GB',opts).formatToParts(now);
     const get=t=>parts.find(p=>p.type===t)?.value||'00';
@@ -898,6 +913,23 @@ function bOpenMenu(){
   o.innerHTML=`<div style="background:#fff;width:100%;max-width:440px;border-radius:16px 16px 0 0;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)">
     <div style="padding:14px 16px 10px;font-size:13px;color:#666">Signed in as <b style="color:#111">${(_identity&&_identity.name)||''}</b>${_identity?' · '+_identity.role:''}</div>
     ${btn('Lock now','lockBoarding()')}${btn('Change my PIN','bChangePin()')}${btn('Sign out of this phone',"if(confirm('Sign out? You will need your email and password to sign in again.'))bSignOut()",true)}${btn('Cancel','bCloseMenu()')}</div>`;
+  document.body.appendChild(o);
+}
+// Tap a name: the less-used actions for that student
+function bStudentSheet(name){
+  bCloseMenu();
+  const o=document.createElement('div');o.id='b-menu';
+  o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:3000;display:flex;align-items:flex-end;justify-content:center';
+  o.onclick=e=>{if(e.target===o)bCloseMenu();};
+  const n=name.replace(/'/g,"\\'");
+  const btn=(label,fn)=>`<button onclick="bCloseMenu();${fn}" style="width:100%;padding:15px;border:none;border-top:1px solid #eee;background:#fff;font-size:15px;color:#111;cursor:pointer;text-align:left">${label}</button>`;
+  const nN=(_boardingNurseMap[name]||[]).length,nC=(_boardingCommentMap[name]||[]).length;
+  o.innerHTML=`<div style="background:#fff;width:100%;max-width:440px;border-radius:16px 16px 0 0;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)">
+    <div style="padding:14px 16px 10px;font-size:16px;font-weight:700;color:#111">${name}</div>
+    ${btn('💬 Comment'+(nC?' <span style="color:#888;font-size:13px">('+nC+' today)</span>':''),`boardingAddComment('${n}')`)}
+    ${btn('🏥 Nurse visit'+(nN?' <span style="color:#888;font-size:13px">('+nN+' today)</span>':''),`boardingLogNurse('${n}')`)}
+    ${btn('📨 Gate pass message',`openGateMsg({name:'${n}'})`)}
+    <button onclick="bCloseMenu()" style="width:100%;padding:15px;border:none;border-top:1px solid #eee;background:#f8f9fa;font-size:15px;color:#666;cursor:pointer">Cancel</button></div>`;
   document.body.appendChild(o);
 }
 function bCloseMenu(){const m=document.getElementById('b-menu');if(m)m.remove();}
@@ -1594,18 +1626,24 @@ function _applyBoardingDefault(){
   try{
     const def=JSON.parse(localStorage.getItem('boardingDefault')||'{}');
     if(def.tab){
-      const btn=document.querySelector(`.tab[onclick*="'${def.tab}'"]`);
+      const btn=document.querySelector(`.tab[onclick*="'${def.tab}'"]`)||document.getElementById('btab-register');
       if(btn)switchTab(def.tab,btn);
       if(def.tab==='register'&&def.regSub){
         const rBtn=document.getElementById('rsub-'+def.regSub);
         if(rBtn)switchRegSub(def.regSub,rBtn);
-      }
+      }else if(def.tab==='register')switchRegSub('register',document.getElementById('rsub-register'));
     }
   }catch(e){}
 }
 
+// One tab row: Register / Penalties / Leaves are pages of the register tab
+function bTab(sub,btn){
+  if(_bCurrentTab!=='register')switchTab('register',btn);
+  switchRegSub(sub,document.getElementById('rsub-'+sub));
+}
 function switchRegSub(sub, btn){
   _bRegSub = sub;
+  if(_bCurrentTab==='register')document.querySelectorAll('.tabs .tab').forEach(t=>t.classList.toggle('active',t.id==='btab-'+sub));
   if(sub==='register') window._bRegFilter='all'; // reset filter
   // Update button styles
   ['register','penalties','leaves'].forEach(s=>{
@@ -1628,7 +1666,7 @@ function switchRegSub(sub, btn){
   if(sub==='penalties') loadSubPenalties();
   if(sub==='leaves') loadSubLeaves();
   // Check holiday badge whenever Register tab opens
-  if(sub==='register'||sub==='penalties'){loadHolidaysFromSupa(supa).then(h=>{const u=getUpcomingHoliday(h);const b=document.getElementById('rsub-leaves');if(b&&u)b.innerHTML='📋 Leaves <span style="background:#f97316;color:#fff;font-size:9px;padding:1px 5px;border-radius:8px">🏖️</span>';});}
+  if(sub==='register'||sub==='penalties'){loadHolidaysFromSupa(supa).then(h=>{const u=getUpcomingHoliday(h);if(!u)return;const b=document.getElementById('rsub-leaves');if(b)b.innerHTML='📋 Leaves <span style="background:#f97316;color:#fff;font-size:9px;padding:1px 5px;border-radius:8px">🏖️</span>';const t=document.getElementById('btab-leaves');if(t)t.innerHTML='Leaves 🏖️';});}
 }
 
 async function loadSubPenalties(){
@@ -3176,7 +3214,7 @@ function _regMakeRow(name, idx){
     <span class="reg-num">${idx}.</span>
     <div style="flex:1;min-width:0">
       <div style="display:flex;align-items:center;gap:4px">
-        <span class="reg-name" onclick="boardingAddComment('${safe}')" style="cursor:pointer">${name}</span>
+        <span class="reg-name" onclick="bStudentSheet('${safe}')" style="cursor:pointer">${name}</span>
         ${_hasNurse?`<span style="font-size:10px;color:#a855f7">🏥×${(_boardingNurseMap[name]||[]).length}</span>`:''}
         ${_hasComment?'<span style="font-size:10px;color:#60a5fa">💬</span>':''}
       </div>
@@ -3188,10 +3226,6 @@ function _regMakeRow(name, idx){
       ${exc&&exc.returnPlanned&&!exc.returnedAt&&exc.returnPlanned.split('T')[0]===today()?
         `<span style="font-size:9px;background:#fef9c3;color:#854d0e;padding:1px 6px;border-radius:8px;font-weight:700;display:block;margin-top:2px">📅 Expected back td_ — call parents</span>`:''}
       ${_penBadges}${penaltyBtns}
-    </div>
-    <div style="display:flex;gap:3px;align-items:center">
-      <button onclick="boardingLogNurse('${safe}')" style="width:32px;height:32px;border-radius:7px;border:1px solid ${_hasNurse?'#a855f7':'#e5e7eb'};background:${_hasNurse?'#f3e8ff':'transparent'};color:${_hasNurse?'#7c3aed':'#bbb'};cursor:pointer;font-size:14px" title="Log nurse visit">🏥</button>
-      <button onclick="openGateMsg({name:'${safe}'})" style="width:32px;height:32px;border-radius:7px;border:1px solid #f59e0b;background:${exc?'#fffbeb':'transparent'};color:${exc?'#d97706':'#bbb'};cursor:pointer;font-size:14px" title="Gate pass message">📨</button>
     </div>
     <div class="reg-btns">
       <button class="reg-btn ${st==='present'?'active-present':''}" data-opt="present" data-regname="${safe}" style="${_boardingWindowOpen?'':'opacity:.35;cursor:not-allowed'}" ${_boardingWindowOpen?'':'disabled'}>✓</button>
@@ -3214,7 +3248,7 @@ function _regMakeSection(label, names){
     <div class="reg-section-hdr" onclick="toggleRegSection('${key}')">
       <span class="reg-section-label">${label}</span>
       <div style="display:flex;align-items:center;gap:8px">
-        <span class="reg-section-count">${secReg}/${names.length} · <span style="color:#16a34a">${sc.present||0}✓</span> <span style="color:#dc2626">${sc.absent||0}✗</span></span>
+        <span class="reg-section-count">${secReg}/${names.length}</span>
         <span style="font-size:12px;color:var(--text3)">${isOpen?'▾':'▸'}</span>
       </div>
     </div>
@@ -3223,7 +3257,6 @@ function _regMakeSection(label, names){
 }
 
 function renderRegister(){
-  renderRegControls();
   const inWindow=isWithinBoardingWindow();
   // Use cached excused map (refreshed on load and periodically)
   // Build people list based on scope
@@ -3249,6 +3282,13 @@ function renderRegister(){
   const _bSessionLabels={morning:'🌅 Morning',prep:'📋 Evening Prep',hoob:'🌙 Heads on Beds'};
   const totalEl=document.getElementById('reg-total');
   if(totalEl)totalEl.textContent=`${_bSessionLabels[_bSession]} · ${registered}/${total}`;
+  const sessEl=document.getElementById('reg-sess');
+  if(sessEl){
+    const sb=(k,l)=>`<button class="${_bSession===k?'on':''}" onclick="bSetSess('${k}')">${l}</button>`;
+    sessEl.innerHTML=`<div class="reg-seg">${sb('morning','Morning')}${sb('prep','Prep')}${sb('hoob','Bedtime')}</div>
+      <div class="reg-prog">${registered}/${total}${counts.unset?` <small>· ${counts.unset} to go</small>`:' <small>· done ✓</small>'}</div>`;
+  }
+  renderRegControls(counts,total);
   const _brf=window._bRegFilter||'all';
   const _stylePres=`cursor:pointer;padding:2px 8px;border-radius:10px;font-weight:700;background:${_brf==='present'?'#16a34a':'transparent'};color:${_brf==='present'?'#fff':'#22c55e'}`;
   const _styleAbs=`cursor:pointer;padding:2px 8px;border-radius:10px;font-weight:700;background:${_brf==='absent'?'#dc2626':'transparent'};color:${_brf==='absent'?'#fff':'#ef4444'}`;
@@ -3318,7 +3358,7 @@ function renderRegister(){
     <span onclick="setBRegFilter(_brf3==='excused'?'all':'excused')" style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;cursor:pointer;background:${_brf3==='excused'?'#d97706':'transparent'};color:${_brf3==='excused'?'#fff':'#f59e0b'};border:1px solid #d97706">${counts.excused} ~</span>
     <span onclick="setBRegFilter(_brf3==='unset'?'all':'unset')" style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;cursor:pointer;background:${_brf3==='unset'?'#6b7280':'transparent'};color:${_brf3==='unset'?'#fff':'#999'};border:1px solid rgba(255,255,255,.15)">${counts.unset} ?</span>
   </div>`;
-  document.getElementById('reg-list').innerHTML=filterBar+windowBanner+(html||'<div style="padding:2rem;text-align:center;color:var(--text3);font-size:13px">No students found.</div>');
+  document.getElementById('reg-list').innerHTML=windowBanner+(html||'<div style="padding:2rem;text-align:center;color:var(--text3);font-size:13px">No students found.</div>');
   initRegListeners();
 }
 
@@ -3362,21 +3402,26 @@ function renderPendingActions(){
 function setRegGroup(g){_regGroup=g;renderRegister();}
 function setRegScope(s){_regScope=s;renderRegister();}
 
-function renderRegControls(){
+function renderRegControls(counts,total){
   const el=document.getElementById('reg-controls');if(!el)return;
-  const acc='var(--accent)',bg2='rgba(255,255,255,.08)',tx='#888';
-  function segBtn(label,fn,active){
-    return '<button onclick="'+fn+'" style="font-size:11px;padding:4px 10px;border-radius:4px;border:none;background:'+(active?acc:'transparent')+';color:'+(active?'#fff':tx)+';cursor:pointer;font-weight:'+(active?'700':'400')+'">'+label+'</button>';
-  }
+  const f=window._bRegFilter||'all';
+  const c=counts||{present:0,absent:0,excused:0,unset:0};
+  const chip=(key,label,cls)=>`<button class="reg-chip ${cls||''}${f===key?' on':''}" onclick="setBRegFilter('${key}'===window._bRegFilter&&'${key}'!=='all'?'all':'${key}')">${label}</button>`;
   el.innerHTML=
-    '<div style="display:flex;background:'+bg2+';border-radius:6px;padding:2px;gap:2px">'+
-      segBtn('Grade',"setRegGroup('grade')",_regGroup==='grade')+
-      segBtn('Room',"setRegGroup('room')",_regGroup==='room')+
-    '</div>'+
-    '<div style="display:flex;background:'+bg2+';border-radius:6px;padding:2px;gap:2px">'+
-      segBtn('Boarders ('+getBoarders().length+')',"setRegScope('boarders')",_regScope==='boarders')+
-      segBtn('All House ('+STUDENTS.length+')',"setRegScope('house')",_regScope==='house')+
-    '</div>';
+    chip('all','All '+(total||0))+
+    chip('unset',(c.unset||0)+' to go')+
+    chip('present','✓ '+(c.present||0),'p')+
+    chip('absent','✗ '+(c.absent||0),'a')+
+    chip('excused','~ '+(c.excused||0),'e')+
+    '<div class="reg-seg"><button class="'+(_regGroup==='grade'?'on':'')+'" onclick="setRegGroup(\'grade\')">Grade</button><button class="'+(_regGroup==='room'?'on':'')+'" onclick="setRegGroup(\'room\')">Room</button></div>'+
+    '<div class="reg-seg"><button class="'+(_regScope==='boarders'?'on':'')+'" onclick="setRegScope(\'boarders\')">Boarders</button><button class="'+(_regScope==='house'?'on':'')+'" onclick="setRegScope(\'house\')">All house</button></div>';
+}
+function setBRegFilter(f){window._bRegFilter=f||'all';renderRegister();}
+function bSetSess(k){
+  _bSess=(k===getBoardingCurrentSession())?null:k;
+  _brState=(_brStatesAll&&_brStatesAll[k])||{};
+  if(_brStatesAll&&!_brStatesAll[k])_brStatesAll[k]=_brState;
+  renderRegister();
 }
 
 // Delegated register tap handler — attached once, handles all reg-btn clicks
