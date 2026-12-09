@@ -112,6 +112,26 @@
   .reg-section-done{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#ecfdf3;border-bottom:1px solid #d3f9d8;cursor:pointer;font-size:12px;font-weight:700;color:#2b8a3e;letter-spacing:.03em}
   .reg-row .reg-btn{width:46px;height:42px;font-size:17px;border-radius:10px}
   .reg-row .reg-name{font-size:15px}
+  .dty{padding:10px 10px 0}
+  .dty-wk{background:#fff;border:1px solid var(--border);border-radius:12px;margin-bottom:10px;overflow:hidden}
+  .dty-wk-h{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--bg2);font-size:12px;font-weight:800;color:var(--text2);border-bottom:1px solid var(--border)}
+  .dty-wk-h>span:first-child{flex:1}
+  .dty-ab{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:8px}
+  .dty-ab.a{background:#e7f5ff;color:#1864ab}.dty-ab.b{background:#fff4e6;color:#d9480f}
+  .dty-note{font-size:10px;color:#888;font-weight:600}
+  .dty-off{padding:12px;color:#888;font-size:12.5px;text-align:center}
+  .dty-day{display:flex;gap:10px;padding:9px 12px;border-top:1px solid #f1f3f5;align-items:flex-start}
+  .dty-day.today{background:#f1f8ff;box-shadow:inset 3px 0 0 #1c7ed6}
+  .dty-day.past{opacity:.45}
+  .dty-dn{width:46px;flex-shrink:0;font-size:13px;font-weight:800;color:var(--text2);display:flex;flex-direction:column}
+  .dty-dn small{font-size:10px;font-weight:500;color:#999}
+  .dty-ts{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+  .dty-t{font-size:13.5px;font-weight:600;color:#111;display:flex;flex-direction:column}
+  .dty-t small{font-size:10.5px;font-weight:500;color:#888}
+  .dty-t.away{color:#aaa;text-decoration:line-through}
+  .dty-none{font-size:12px;color:#999}
+  .dty-gap{font-size:12px;color:#c92a2a;font-weight:700}
+  .dty-cover{align-self:flex-start;font-size:9.5px;font-weight:700;color:#7048e8;background:#f3f0ff;border-radius:6px;padding:1px 6px}
   .tab-content{display:none;padding:0}
   .tab-content.active{display:block}
   .reg-counts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -275,7 +295,8 @@
     <!-- DUTY BANNER -->
     <div class="duty-banner" id="duty-banner" style="display:none">
       <div class="duty-dot"></div>
-      <div class="duty-text">On duty: <span class="duty-name" id="duty-names">—</span></div>
+      <div class="duty-text" style="flex:1;min-width:0" onclick="bTabDuty()">Tutors tonight: <span class="duty-name" id="duty-tutors">—</span></div>
+      <div class="duty-text" style="display:none">Staff: <span class="duty-name" id="duty-names">—</span></div>
     </div>
 
     <!-- TABS -->
@@ -283,6 +304,7 @@
       <div class="tab active" id="btab-register" onclick="bTab('register',this)">Register</div>
       <div class="tab" id="btab-penalties" onclick="bTab('penalties',this)">Penalties</div>
       <div class="tab" id="btab-leaves" onclick="bTab('leaves',this)">Leaves</div>
+      <div class="tab" id="btab-duty" onclick="switchTab('duty',this)">Duty</div>
       <div class="tab" onclick="switchTab('daily',this)">Daily</div>
       <div class="tab" onclick="switchTab('calendar',this)">Calendar</div>
       <div class="tab" onclick="switchTab('info',this)">Info</div>
@@ -320,6 +342,7 @@
   <div class="tab-content" id="tab-daily">
     <div id="daily-summary-content"></div>
   </div>
+  <div class="tab-content" id="tab-duty"><div id="duty-content"></div></div>
   <div class="tab-content" id="tab-calendar">
     <div id="boarding-calendar-content"></div>
   </div>
@@ -630,7 +653,7 @@ async function loadPeople(){
   try{
     const {data,error}=await supa.from('work_app_data')
       .select('key,value')
-      .in('key',['students','tutors','hawkingStatus','boarderRooms','archived']);
+      .in('key',['students','tutors','hawkingStatus','boarderRooms','archived','dutySchedule']);
     if(!error&&data){
       data.forEach(r=>{
         try{
@@ -649,6 +672,7 @@ async function loadPeople(){
             });
           }
           if(r.key==='boarderRooms'&&Array.isArray(val))BOARDER_ROOMS=val;
+          if(r.key==='dutySchedule'&&val&&Array.isArray(val.weeks)){DUTY_SCH=val;try{localStorage.setItem('b_dutySchedule',JSON.stringify(val));}catch(e){}}
           if(r.key==='archived'&&Array.isArray(val)){
             archived=val.map(s=>typeof s==='string'?s:(s.name||''));
           }
@@ -1010,9 +1034,24 @@ function updateBoardingTabState(){
   }
 }
 
+// Night-duty tutors, worked out in Work and published as 'dutySchedule'
+let DUTY_SCH=(()=>{try{return JSON.parse(localStorage.getItem('b_dutySchedule')||'null');}catch(e){return null;}})();
+function _dutyDay(ds){
+  if(!DUTY_SCH||!Array.isArray(DUTY_SCH.weeks))return null;
+  for(const w of DUTY_SCH.weeks)for(const d of (w.days||[]))if(d.d===ds)return {...d,ab:w.ab};
+  return null;
+}
+const _dFirst=n=>String(n||'').split(' ')[0];
 function updateDutyBanner(){
   const banner=document.getElementById('duty-banner');
   const namesEl=document.getElementById('duty-names');
+  if(banner){
+    const dd=_dutyDay(today());
+    const tut=dd&&!dd.off&&dd.t&&dd.t.length?dd.t.filter(x=>!x.away).map(x=>_dFirst(x.n)).join(', '):'';
+    const el=document.getElementById('duty-tutors');
+    if(el){el.textContent=tut||'';el.parentElement.style.display=tut?'':'none';}
+    if(tut)banner.style.display='flex';
+  }
   if(!BS.staff||!banner)return;
   const td_=new Date().toLocaleDateString('en-US',{weekday:'short'}); // Mon, Tue etc
   const dayMap={'Sun':'Sun','Mon':'Mon','Tue':'Tue','Wed':'Wed','Thu':'Thu','Fri':'Fri','Sat':'Sat'};
@@ -1029,10 +1068,42 @@ function updateDutyBanner(){
     }
     return false;
   });
+  if(namesEl)namesEl.parentElement.style.display=onDuty.length?'':'none';
   if(onDuty.length){
     banner.style.display='flex';
     namesEl.textContent=onDuty.map(s=>s.name.split(' ')[0]+' ('+s.role+')').join(' · ');
   }
+}
+
+
+function bTabDuty(){const b=document.getElementById('btab-duty');if(b)switchTab('duty',b);}
+// Read-only list of night-duty tutors, this week and the weeks ahead
+function renderDutyTab(){
+  const el=document.getElementById('duty-content');if(!el)return;
+  if(!DUTY_SCH||!Array.isArray(DUTY_SCH.weeks)||!DUTY_SCH.weeks.length){
+    el.innerHTML='<div style="padding:2rem 1.2rem;text-align:center;color:#888;font-size:13px;line-height:1.5">The duty rota isn’t available yet.<br>It appears here once the house manager has opened the Work app.</div>';return;}
+  const td=today();
+  const fmt=ds=>new Date(ds+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  let h='<div class="dty">';
+  DUTY_SCH.weeks.forEach((w,wi)=>{
+    const days=(w.days||[]);if(days.length&&days[days.length-1].d<td)return; // past week
+    const allOff=days.every(d=>d.off);
+    h+=`<div class="dty-wk"><div class="dty-wk-h"><span>${wi===0||days.some(d=>d.d===td)?'This week':'Week of '+fmt(w.mon)}</span>
+      ${w.ab?`<span class="dty-ab ${w.ab==='A'?'a':'b'}">Week ${w.ab}</span>`:''}${w.off>=3&&!allOff?`<span class="dty-note">${w.off} days off</span>`:''}</div>`;
+    if(allOff){h+=`<div class="dty-off">No school${days[0]&&days[0].hol?' · '+days[0].hol:''}</div></div>`;return;}
+    days.forEach(d=>{
+      const isT=d.d===td,past=d.d<td;
+      let body;
+      if(d.off)body=`<span class="dty-none">Day off${d.hol?' · '+d.hol:''}</span>`;
+      else if(!d.t||!d.t.length)body='<span class="dty-gap">⚠ No tutor on duty</span>';
+      else body=d.t.map(x=>`<span class="dty-t${x.away?' away':''}">${x.n}<small>${x.s||''}${x.e?'–'+x.e:''}${x.fl===true?' · floor':''}${x.loc?' · '+x.loc:''}${x.away?' · absent':''}</small></span>`).join('');
+      h+=`<div class="dty-day${isT?' today':''}${past?' past':''}"><div class="dty-dn">${d.dn}<small>${fmt(d.d)}</small></div><div class="dty-ts">${body}${d.cover?'<span class="dty-cover">cover</span>':''}</div></div>`;
+    });
+    h+='</div>';
+  });
+  const made=DUTY_SCH.made?new Date(DUTY_SCH.made).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  h+=`<div style="text-align:center;color:#999;font-size:10.5px;padding:10px 0 24px">From the house manager’s rota${made?' · updated '+made:''}</div></div>`;
+  el.innerHTML=h;
 }
 
 function getCurrentWeekNum(){
@@ -1595,6 +1666,7 @@ function switchTab(id,btn){
   if(id==='daily'){_dsDayOffset=0;renderDailySummary('daily-summary-content',getBoarders(),BOARDER_STATUS,BS);}
   if(id==='calendar'){_calSupaRef=supa;initLeaveCalendar('boarding-calendar-content',STUDENTS,BOARDER_STATUS,supa);}
   if(id==='info'){loadInfoPenalties();loadHolidayDeparturePanel();}
+  if(id==='duty')renderDutyTab();
   _updateBoardingStarBtn();
 }
 
