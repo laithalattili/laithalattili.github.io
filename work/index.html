@@ -720,6 +720,9 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .due-pill{display:inline-block;font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:7px;margin-left:5px;vertical-align:1px;white-space:nowrap}
 .tab-plan .tab-icon{position:relative}
 .ov-badge{position:absolute;top:-6px;right:-9px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#e03131;color:#fff;font-size:9.5px;font-weight:800;line-height:16px;text-align:center;border:1.5px solid #fff}
+.wk-room-hdr,.wk-room-done{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;font-size:11px;font-weight:700;letter-spacing:.04em;cursor:pointer;border-bottom:1px solid #e2e8f0}
+.wk-room-hdr{background:#f1f5f9;color:#475569;text-transform:uppercase}
+.wk-room-done{background:#ebfbee;color:#2b8a3e;padding:10px 12px;font-size:12px}
 .duty-times{background:#fff;border:1px solid var(--border);border-radius:10px;margin:0 0 10px;overflow:hidden}
 .duty-times-row{display:flex;align-items:center;gap:10px;padding:8px 10px}
 .duty-times-row+.duty-times-row{border-top:1px solid var(--border3)}
@@ -29242,7 +29245,9 @@ async function renderHawkingRegister(el, preloadedMap){
 let _hwkRegSess=null; // null = follow the clock
 function _hwkSess(){return _hwkRegSess||getCurrentSession();}
 function hwkRegSess(s){
-  _hwkRegSess=(s===getCurrentSession())?null:s;
+  const _ns=(s===getCurrentSession())?null:s;
+  if(_ns!==_hwkRegSess)window._wkRoomOpen={}; // another session: rooms fold afresh
+  _hwkRegSess=_ns;
   const el=document.getElementById('hawking-list-content');
   if(el&&_hwkFilter==='register'){const sy=window.scrollY;_renderHawkingRegisterNow(el,window._cachedExcusedMap||{},(_regPenCache&&_regPenCache.date===_todayStr())?_regPenCache.map:{});window.scrollTo(0,sy);}
 }
@@ -29253,6 +29258,7 @@ function _hwkRegBtns(name,st){
     return `<button data-n="${n}" onclick="event.stopPropagation();_hwkRegTap(this.dataset.n,'${o}')" title="${o}" style="width:28px;height:28px;border-radius:7px;font-size:12px;font-weight:800;cursor:pointer;padding:0;border:1.5px solid ${on?c[o]:'#e5e7eb'};background:${on?c[o]:'#fff'};color:${on?'#fff':c[o]}">${l[o]}</button>`;}).join('')}</div>`;
 }
 function _hwkRegTap(name,status){
+  window._wkLastTap={name,t:Date.now()};
   const sess=_hwkSess();
   if(!_brStates[sess])_brStates[sess]={};
   const cur=(_brStates[sess][name]||{}).status;
@@ -29326,8 +29332,9 @@ function _renderHawkingRegisterNow(el, excusedMap, _penaltyMap){
     const _eff=_auto?'excused':_st;
     return _eff===_rf;
   });
-  let rows='';
+  let rows='';const _rowOf={};
   filteredPeople.forEach((p,i)=>{
+    rows='';
     // Use merged state (all sessions) so morning registrations show during prep
     const stObj=_ss[p.name]||{};
     let st=stObj.status||'unregistered';
@@ -29414,7 +29421,9 @@ function _renderHawkingRegisterNow(el, excusedMap, _penaltyMap){
       ${displayBadge}
       ${p.type==='tutor'?'':_hwkRegBtns(p.name,stObj.status||'')}
     </div>`;
+    _rowOf[p.name]=rows;
   });
+  rows=_wkRegGrouped(filteredPeople,_rowOf,_ss,excusedMap);
 
   const hasFireData=_fireSubmitted;
   const revertBtn=hasFireData?`<button onclick="revertFromFire()" style="font-size:10px;padding:3px 8px;border-radius:5px;border:1px solid #f97316;background:#fff7ed;color:#c2410c;cursor:pointer;font-weight:600;white-space:nowrap">🔥 Revert</button>`:'';
@@ -29446,6 +29455,44 @@ function _renderHawkingRegisterNow(el, excusedMap, _penaltyMap){
   </div>`;
 }
 
+// Boarders by room; a room where everyone is registered folds to one line (tap to reopen)
+window._wkRoomOpen=window._wkRoomOpen||{};
+function _wkEff(name,_ss,excusedMap){
+  const exc=excusedMap[name];
+  if(exc&&(exc.state==='excused'||exc.type==='activity'||exc.leave_type==='longterm'))return 'excused';
+  return (_ss[name]||{}).status||'';
+}
+function _wkRegGrouped(list,rowOf,_ss,excusedMap){
+  const rooms=(typeof BOARDER_ROOMS!=='undefined'&&Array.isArray(BOARDER_ROOMS))?BOARDER_ROOMS:[];
+  if(_hwkScope!=='boarders'||!rooms.length)return list.map(p=>rowOf[p.name]).join('');
+  const names=new Set(list.map(p=>p.name)),used=new Set();
+  const groups=[];
+  rooms.forEach(r=>{const m=(r.boarders||[]).filter(n=>names.has(n)&&!used.has(n));m.forEach(n=>used.add(n));if(m.length)groups.push({label:r.name||r.id||'Room',m});});
+  const rest=list.map(p=>p.name).filter(n=>!used.has(n));
+  if(rest.length)groups.push({label:'No room',m:rest});
+  const lt=window._wkLastTap||{};
+  let html='';
+  groups.forEach(g=>{
+    const st=g.m.map(n=>_wkEff(n,_ss,excusedMap));
+    const done=st.every(Boolean);
+    const key=g.label;
+    if(!done&&window._wkRoomOpen[key]===true)delete window._wkRoomOpen[key];
+    // just finished by a tap: stay open a moment so the tap is seen, then fold
+    const fresh=done&&lt.name&&g.m.includes(lt.name)&&Date.now()-lt.t<700;
+    if(fresh){clearTimeout(window._wkFoldT);window._wkFoldT=setTimeout(()=>hwkRegSess(_hwkRegSess),720);}
+    const open=window._wkRoomOpen[key]===true?true:window._wkRoomOpen[key]===false?false:(!done||fresh);
+    const nReg=st.filter(Boolean).length,ab=st.filter(x=>x==='absent').length,aw=st.filter(x=>x==='excused').length;
+    const extra=(ab?` · <span style="color:#dc2626">${ab} absent</span>`:'')+(aw?` · <span style="color:#d97706">${aw} away</span>`:'');
+    const k=key.replace(/'/g,"\\'");
+    if(done&&!open){
+      html+=`<div class="wk-room-done" onclick="wkRoomToggle('${k}',false)"><span>✓ ${_omniEsc(key)}</span><span>${nReg}/${g.m.length}${extra} ▸</span></div>`;
+      return;
+    }
+    html+=`<div class="wk-room-hdr" onclick="wkRoomToggle('${k}',true)"><span>${_omniEsc(key)}</span><span>${nReg}/${g.m.length}${extra} ▾</span></div>`+g.m.map(n=>rowOf[n]).join('');
+  });
+  return html;
+}
+function wkRoomToggle(key,wasOpen){window._wkRoomOpen[key]=!wasOpen;hwkRegSess(_hwkRegSess);}
 function _regToggleAllHouse(val){
   window._regAllHouse=val;
   const el=document.getElementById('hawking-list-content');
@@ -36627,8 +36674,11 @@ function getCurrentSession(slotStartTime){
     const now=new Date();
     mins=now.getHours()*60+now.getMinutes();
   }
-  if(mins>=morning&&mins<prep)return'morning';
-  if(mins>=prep&&mins<hoob)return'prep';
+  // 00:00–04:00 is still last night; from 04:00 it's the morning register (wake-up checks
+  // happen before the 07:15 clearance time and were being filed under heads on beds)
+  if(mins<240)return'hoob';
+  if(mins<prep)return'morning';
+  if(mins<hoob)return'prep';
   return'hoob';
 }
 
@@ -40572,7 +40622,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v285';
+const APP_BUILD='v286';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
