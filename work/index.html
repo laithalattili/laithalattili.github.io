@@ -38052,11 +38052,22 @@ function _amBoardingRegisterHtml(type,excusedMap){
   let globalIdx=0;
   sections.forEach(sec=>{
     const key='_brSec_'+sec.label;
-    const isOpen=window[key]!==false; // default open
     const secCounts={present:0,absent:0,excused:0,late:0,unset:0};
-    sec.people.forEach(p=>{const st=(_brState[p.name]||{}).status||'';if(st)secCounts[st]=(secCounts[st]||0)+1;else secCounts.unset++;});
+    sec.people.forEach(p=>{const st=_wkEff(p.name,_brState,excusedMap);if(st)secCounts[st]=(secCounts[st]||0)+1;else secCounts.unset++;});
     const secTotal=sec.people.length;
     const secReg=secTotal-secCounts.unset;
+    // a room/grade where everyone is registered folds to one line; tap to reopen
+    const _secDone=!secCounts.unset&&secTotal>0;
+    if(!_secDone&&window[key]===true)delete window[key];
+    const isOpen=window[key]===true?true:window[key]===false?false:!_secDone;
+    if(_secDone&&!isOpen){
+      const _ex=(secCounts.absent?` · <span style="color:#ef4444">${secCounts.absent} absent</span>`:'')+(secCounts.excused?` · <span style="color:#f59e0b">${secCounts.excused} away</span>`:'');
+      sectionsHtml+=`<div data-br-section="${sec.label}" onclick="_brSecToggle('${sec.label}',false)" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(34,197,94,.12);border-left:3px solid #22c55e;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer;user-select:none">
+        <span style="font-size:12.5px;font-weight:800;color:#86efac;letter-spacing:.06em;text-transform:uppercase">✓ ${sec.label}</span>
+        <span style="font-size:11px;color:#aaa">${secReg}/${secTotal}${_ex} ▸</span></div>`;
+      globalIdx+=sec.people.length;
+      return;
+    }
 
     let rows='';
     sec.people.forEach(p=>{
@@ -38114,7 +38125,7 @@ function _amBoardingRegisterHtml(type,excusedMap){
 
     sectionsHtml+=`
       <div data-br-section="${sec.label}" style="border-bottom:1px solid rgba(255,255,255,.08)">
-        <div onclick="_brSecToggle('${sec.label}')" style="display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:rgba(167,139,250,.13);border-left:3px solid #a78bfa;cursor:pointer;user-select:none">
+        <div onclick="_brSecToggle('${sec.label}',${isOpen})" style="display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:rgba(167,139,250,.13);border-left:3px solid #a78bfa;cursor:pointer;user-select:none">
           <span style="font-size:12.5px;font-weight:800;color:#c4b5fd;letter-spacing:.06em;text-transform:uppercase">${sec.label} <span style="font-weight:500;color:#8b8fa3;font-size:10px;text-transform:none">· ${secTotal}</span></span>
           <div style="display:flex;align-items:center;gap:8px">
             <span data-br-sec-count style="font-size:10px;color:#aaa">${secReg}/${secTotal} · <span style="color:#22c55e">${secCounts.present||0}✓</span> <span style="color:#ef4444">${secCounts.absent||0}✗</span></span>
@@ -38149,10 +38160,21 @@ function _brStudentGrade(name){
   return(t&&t.grade)||'No grade';
 }
 
-function _brSecToggle(label){
+function _brSecToggle(label,wasOpen){
   const key='_brSec_'+label;
-  window[key]=window[key]===false?true:false; // default open, toggle
+  if(wasOpen===undefined)wasOpen=window[key]!==false;
+  window[key]=!wasOpen;
   _brRerender();
+}
+// after a tap: if that room/grade is now complete, fold it a moment later
+function _brMaybeFold(name){
+  try{
+    const row=document.querySelector(`[data-br-name="${String(name).replace(/"/g,'&quot;')}"]`);
+    const sec=row&&row.closest('[data-br-section]');if(!sec)return;
+    const names=[...sec.querySelectorAll('[data-br-name]')].map(r=>r.getAttribute('data-br-name'));
+    const m=window._lastExcusedMap||{};
+    if(names.length&&names.every(n=>_wkEff(n,_brState,m))){clearTimeout(window._brFoldT);window._brFoldT=setTimeout(_brRerender,700);}
+  }catch(e){}
 }
 
 function _brGetType(){
@@ -38297,6 +38319,7 @@ function _brTap(name,status,sessionType){
     _brStates[sType][name]=entry;
   }
   // Snapshot this run — each register occurrence keeps its own record
+  _brMaybeFold(name);
   _hrSnapNote(name,sType,(_brState[name]||{}).status||'');
   // Surgical DOM update — find row by data-br-name, update buttons only
   const newSt=(_brState[name]||{}).status||'';
@@ -40622,7 +40645,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v286';
+const APP_BUILD='v287';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
