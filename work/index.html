@@ -339,6 +339,14 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .td-lock.open{background:rgba(245,159,0,.14);color:#fbbf24}
 .td-lock button{margin-left:auto;font-size:11px;font-weight:800;padding:4px 10px;border-radius:7px;border:1px solid rgba(245,159,0,.5);background:rgba(245,159,0,.12);color:#f59f00;cursor:pointer}
 #mp-sheet{position:fixed;inset:0;z-index:10050;background:#f8f9fa;display:flex;flex-direction:column}
+#mp-sheet .mp-time{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#f1f5f9;border-bottom:1px solid #e2e8f0}
+#mp-sheet .mp-cd-wrap{flex:1;display:flex;align-items:baseline;gap:8px;min-height:30px}
+#mp-sheet .mp-cd{font-size:28px;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+#mp-sheet .mp-cd-wrap.live .mp-cd{color:#15803d}
+#mp-sheet .mp-cd-l{font-size:12px;font-weight:700;color:#64748b}
+#mp-sheet .mp-clock{font-size:13px;font-weight:700;color:#94a3b8;font-variant-numeric:tabular-nums}
+#mp-sheet .mp-wake{font-size:16px;width:34px;height:32px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;opacity:.6}
+#mp-sheet .mp-wake.on{opacity:1;background:#fff4e6;border-color:#f59f00;box-shadow:0 0 0 2px rgba(245,159,0,.2)}
 #mp-sheet .mp-top,#tn-sheet .mp-top{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#15803d;color:#fff}
 #mp-sheet .mp-top b,#tn-sheet .mp-top b{flex:1;font-size:15px;line-height:1.2}
 #mp-sheet .mp-top small,#tn-sheet .mp-top small{display:block;font-size:11px;font-weight:500;opacity:.8}
@@ -25090,6 +25098,12 @@ function mpOpen(offset,idx,day,title){
   const key=_mpKey(offset,idx,day);
   const m=_mpAll()[key];
   _mpCur={key,title:title||'Meeting',date:_mpDate(offset,day),items:m?JSON.parse(JSON.stringify(m.items||[])):[]};
+  // when the meeting runs (for the countdown)
+  try{
+    const c=getCustomForWeek(offset,idx,day)||getBaseCell(idx,day)||{};
+    const st=c.customStartTime||getSlotTime(idx),et=c.customEndTime||slotEndTime(c.endSlotIdx!=null?c.endSlotIdx:idx);
+    _mpCur.stMs=new Date(_mpCur.date+'T'+st+':00').getTime();_mpCur.etMs=new Date(_mpCur.date+'T'+et+':00').getTime();
+  }catch(e){}
   _mpCur.items.forEach(i=>{if(MP_OLD[i.type])i.type=MP_OLD[i.type];if(!i.at)i.at=0;});
   _mpOpenIds=new Set();_mpSendView=false;
   if(!_mpCur.items.length)_mpCur.items.push({id:_mpId(),t:'',type:null,who:[],at:Date.now()});
@@ -25097,8 +25111,57 @@ function mpOpen(offset,idx,day,title){
   el=document.createElement('div');el.id='mp-sheet';
   document.body.appendChild(el);
   _mpRender();
+  _mpClockStart();
   const last=_mpCur.items[_mpCur.items.length-1];
   if(last&&!last.t)setTimeout(()=>_mpFocus(last.id),60);
+}
+
+// ── Meeting clock: big countdown, small clock, keep the screen on ──────────
+// The screen stays on by itself while the meeting is on (or about to start), if
+// "keep screen on" is switched on in live mode — one switch for both. 🔆 overrides.
+let _mpClockT=null,_mpWakeMine=false;
+function _mpFmtDur(ms){
+  const t=Math.max(0,Math.round(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),sec=t%60;
+  return h?h+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0'):m+':'+String(sec).padStart(2,'0');
+}
+function _mpPhase(){
+  if(!_mpCur||!_mpCur.stMs||!_mpCur.etMs)return {k:'none'};
+  const n=Date.now();
+  if(n<_mpCur.stMs)return {k:'before',ms:_mpCur.stMs-n};
+  if(n<_mpCur.etMs)return {k:'during',ms:_mpCur.etMs-n};
+  return {k:'after',ms:n-_mpCur.etMs};
+}
+function _mpTimeHtml(){
+  const ph=_mpPhase(),now=new Date();
+  const clock=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const wok='wakeLock' in navigator,awk=!!_wakeLock;
+  const wake=wok?`<button class="mp-wake${awk?' on':''}" onclick="mpWakeToggle()" title="${awk?'Screen stays on — tap to allow it to sleep':'Keep the screen on'}">🔆</button>`:'';
+  let big;
+  if(ph.k==='during')big=`<span class="mp-cd-l">ends in</span><span class="mp-cd">${_mpFmtDur(ph.ms)}</span>`;
+  else if(ph.k==='before'&&ph.ms<6*3600e3)big=`<span class="mp-cd-l">starts in</span><span class="mp-cd">${_mpFmtDur(ph.ms)}</span>`;
+  else if(ph.k==='after'){const mins=Math.round(ph.ms/60000);big=`<span class="mp-cd-l">ended ${mins<60?mins+' min':Math.round(mins/60)+' h'} ago</span>`;}
+  else big='';
+  return `<div class="mp-cd-wrap${ph.k==='during'?' live':''}">${big}</div><div class="mp-clock">${clock}</div>${wake}`;
+}
+function _mpClockStart(){
+  _mpClockStop();
+  const ph=_mpPhase();
+  // on during the meeting (or within 10 min of it), if the live-mode switch is on
+  if(localStorage.getItem('am_wake_persist')==='1'&&!_wakeLock&&(ph.k==='during'||(ph.k==='before'&&ph.ms<=10*60e3))){
+    _mpWakeMine=true;try{_amRequestWakeLock().then(()=>{const e=document.getElementById('mp-time');if(e)e.innerHTML=_mpTimeHtml();});}catch(e){}
+  }
+  _mpClockT=setInterval(()=>{const e=document.getElementById('mp-time');if(!e||!_mpCur){_mpClockStop();return;}e.innerHTML=_mpTimeHtml();},1000);
+}
+function _mpClockStop(){
+  clearInterval(_mpClockT);_mpClockT=null;
+  // give back a screen-on we took only for this meeting (unless live mode is open and wants it)
+  if(_mpWakeMine&&_wakeLock&&!_amOpen){try{_wakeLock.release();}catch(e){}_wakeLock=null;}
+  _mpWakeMine=false;
+}
+async function mpWakeToggle(){
+  if(_wakeLock){try{await _wakeLock.release();}catch(e){}_wakeLock=null;_mpWakeMine=false;}
+  else{await _amRequestWakeLock();_mpWakeMine=true;}
+  const e=document.getElementById('mp-time');if(e)e.innerHTML=_mpTimeHtml();
 }
 function mpOpenKey(key,title){
   const m=/^(\d{4}-\d{2}-\d{2})_(\d+)_(\w+)$/.exec(key||'');if(!m)return;
@@ -25107,6 +25170,7 @@ function mpOpenKey(key,title){
   mpOpen(off,+m[2],m[3],title);
 }
 function mpClose(){
+  _mpClockStop();
   _mpFlush();_mpCur=null;document.getElementById('mp-sheet')?.remove();
   try{renderTimetable();}catch(e){}try{_amLastCtxKey='';amRender();}catch(e){}
 }
@@ -25197,6 +25261,7 @@ function _mpRender(){
   const carry=_mpCarry();
   el.innerHTML=`<div class="mp-top"><b>${_esc(_mpCur.title)}<small>Meeting points · ${_mpNice(_mpCur.date)}</small></b>
       <button class="mp-x mp-send" onclick="mpSendOpen()">Send →</button><button class="mp-x" onclick="mpClose()">Done</button></div>
+    <div class="mp-time" id="mp-time">${_mpTimeHtml()}</div>
     <div style="padding:10px 12px 0"><button class="mp-add" onclick="mpNew()">＋ New point</button>
       ${(S.planCategories||[]).length?`<div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:#868e96">Tasks from this meeting go to <select onchange="mpCatSet(this.value)" style="font-size:11.5px;padding:3px 6px;border:1px solid #ced4da;border-radius:7px;background:#fff">${(S.planCategories||[]).map(c=>`<option value="${c.id}"${c.id===_mpCatGet()?' selected':''}>${_esc(c.name)}</option>`).join('')}</select></div>`:''}
       ${unsorted?`<div style="font-size:11px;color:#b45309;margin-top:6px">${unsorted} point${unsorted>1?'s':''} not sorted yet</div>`:''}</div>
@@ -40779,7 +40844,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v290';
+const APP_BUILD='v291';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
