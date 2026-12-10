@@ -712,7 +712,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .ov-txt{font-size:13px;line-height:1.3;color:var(--text)}
 .ov-why{font-size:10.5px;color:#e03131;font-weight:600;margin-top:2px}
 .ov-acts{display:flex;gap:4px;flex-shrink:0}
-.ov-acts button{font-size:10.5px;font-weight:700;padding:5px 7px;border:1px solid var(--border);border-radius:7px;background:#fff;color:#495057;cursor:pointer}
+.ov-acts button{font-size:10.5px;font-weight:700;padding:5px 6px;border:1px solid var(--border);border-radius:7px;background:#fff;color:#495057;cursor:pointer}
 .ov-acts .ov-drop{color:#868e96}
 .ov-old{border-top:1px solid #fff0f0}
 .ov-old-hdr{width:100%;text-align:left;padding:7px 11px;border:none;background:#fafafa;font-size:11px;font-weight:700;color:#868e96;cursor:pointer}
@@ -1291,6 +1291,7 @@ setTimeout(function(){var s=document.getElementById('boot-splash');if(!s)return;
   <div id="am-day-pill-body" style="display:none;margin:6px 12px 0"></div>
   <div id="am-bday" style="display:none;margin:6px 12px 0;padding:6px 12px;border:1px solid rgba(236,72,153,.4);border-radius:14px;background:rgba(236,72,153,.1);color:#f472b6;font-size:11.5px;font-weight:700;width:fit-content"></div>
   <div id="am-duty" style="display:none;margin:6px 12px 0;padding:7px 12px;border:1px solid rgba(148,163,184,.22);border-radius:12px;background:rgba(30,41,59,.55)"></div>
+  <div id="am-pendreg" onclick="brSheetOpen()" style="display:none;margin:6px 12px 0;padding:9px 12px;border:1.5px solid rgba(250,176,5,.55);border-radius:12px;background:rgba(250,176,5,.12);color:#ffd43b;font-size:13px;font-weight:800;cursor:pointer;align-items:center;gap:8px"></div>
   <div class="panel-body" id="am-body"></div>
 </div>
 
@@ -24943,6 +24944,7 @@ function _ovRowHtml(o){
     </div>
     <div class="ov-acts">
       <button onclick="ovMove('${t.id}',0)">Today</button>
+      <button onclick="ovMove('${t.id}',_ovNextWeek())" title="Move to one week from today">+1 wk</button>
       <button onclick="ovPick('${t.id}',this)" title="Pick a day">📅</button>
       <button onclick="ovDrop('${t.id}')" class="ov-drop" title="Take it off the list (kept in history)">Drop</button>
     </div>
@@ -24985,6 +24987,8 @@ function ovMove(id,ds){
   try{showToastMsg('→ Moved to '+(d===_todayStr()?'today':_ovFmt(d)),'#495057');}catch(e){}
   _ovAfterChange();
 }
+// one week from today
+function _ovNextWeek(){const d=new Date(_todayStr()+'T00:00:00');d.setDate(d.getDate()+7);return _dateToStr(d);}
 function ovPick(id,btn){
   const inp=document.createElement('input');inp.type='date';inp.min=_todayStr();
   inp.style.cssText='position:absolute;opacity:0;width:1px;height:1px';
@@ -29440,8 +29444,9 @@ function _renderHawkingRegisterNow(el, excusedMap, _penaltyMap){
   const fetchedAt=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
   const _sessPills=`<div id="hwk-reg-sess" style="display:flex;gap:6px;padding:8px 12px 0;background:#f8fafc">${['morning','prep','hoob'].map(s=>{const on=s===_sess;
     return `<button onclick="hwkRegSess('${s}')" style="flex:1;font-size:11.5px;font-weight:700;padding:7px 2px;border-radius:8px;cursor:pointer;border:1.5px solid ${on?'#00205B':'#e2e8f0'};background:${on?'#00205B':'#fff'};color:${on?'#fff':'#495057'}">${getSessionEmoji(s)} ${s==='hoob'?'Heads on beds':s==='prep'?'Prep':'Morning'}${s===_sessNow?'<span style="font-size:9px;font-weight:600;opacity:.75"> · now</span>':''}</button>`;}).join('')}</div>`;
+  const _fullBtn=`<div style="padding:8px 12px 0;background:#f8fafc"><button onclick="brSheetOpen('${_sess}','boarding')" style="width:100%;font-size:12px;font-weight:700;padding:8px;border-radius:9px;border:1.5px solid #00205B;background:#fff;color:#00205B;cursor:pointer">📋 Open full register <span style="font-weight:500;color:#64748b">· rooms, lateness</span></button></div>`;
   el.innerHTML=`<div>
-    ${_sessPills}
+    ${_sessPills}${_fullBtn}
     <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:2;flex-wrap:wrap;gap:4px">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <span onclick="setRegFilter('all')" style="font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;cursor:pointer;background:${!window._regFilter||window._regFilter==='all'?'#374151':'transparent'};color:${!window._regFilter||window._regFilter==='all'?'#fff':'#374151'}">${registered}/${total}</span>
@@ -38063,7 +38068,8 @@ function _amBoardingRegisterHtml(type,excusedMap){
   // midpoint (07:30) lands in the right window regardless of when in the
   // slot you open it. Clock time stays the fallback when no slot is active.
   let _sess;
-  try{
+  if(window._brForceSess)_sess=window._brForceSess; // opened from "Finish register" / Lists: that register, not the slot running now
+  else try{
     const _slotCtx=amGetCtx();
     if(_slotCtx&&_slotCtx.st&&_slotCtx.et){
       const _mid=(t2m(_slotCtx.st)+t2m(_slotCtx.et))/2;
@@ -38226,7 +38232,85 @@ function _brMaybeFold(name){
   }catch(e){}
 }
 
+
+// ── Unfinished register: stays reachable after its slot ends ───────────────
+// A late student can keep the morning register open past 07:30. When the
+// register's slot has ended but boarders are still unregistered, live mode
+// shows "Finish … register · N to go" for up to an hour (tap to open it).
+window._brPendDismiss=window._brPendDismiss||{};
+function _brRegSlotsToday(){
+  const dn=DN[new Date().getDay()],out=[];
+  for(let i=0;i<SLOTS.length;i++){
+    const c=getCustomForWeek(0,i,dn)||getBaseCell(i,dn);
+    if(!c||!(c.boarding_register||c.house_register))continue;
+    const st=c.customStartTime||getSlotTime(i);
+    const et=c.customEndTime||slotEndTime(c.endSlotIdx!=null?c.endSlotIdx:i);
+    out.push({i,st,et,type:c.boarding_register?'boarding':'house',label:c.l||'Register'});
+  }
+  return out;
+}
+function _brToGo(sess){
+  const st=_brStates[sess]||{},m=window._lastExcusedMap||window._cachedExcusedMap||{};
+  return STUDENTS.filter(s=>(HAWKING_STATUS[s.name]||{}).boarder===true).filter(s=>!_wkEff(s.name,st,m)).length;
+}
+function _brPending(){
+  try{
+    const now=new Date(),nm=now.getHours()*60+now.getMinutes();
+    const ctx=amGetCtx();
+    if(ctx){const c=getCustomForWeek(ctx.offset,ctx.slotIdx,ctx.dayName);if(c&&(c.boarding_register||c.house_register))return null;}
+    let best=null;
+    _brRegSlotsToday().forEach(r=>{const e=t2m(r.et);if(e<=nm&&nm-e<=60&&(!best||e>t2m(best.et)))best=r;});
+    if(!best)return null;
+    const mid=(t2m(best.st)+t2m(best.et))/2;
+    const sess=getCurrentSession(String(Math.floor(mid/60)).padStart(2,'0')+':'+String(Math.floor(mid%60)).padStart(2,'0'));
+    const key=_todayStr()+'|'+sess;
+    if(window._brPendDismiss[key])return null;
+    const n=_brToGo(sess);
+    return n?{...best,sess,n,key}:null;
+  }catch(e){return null;}
+}
+let _brPendT=0;
+function _amPendRegTick(){
+  if(Date.now()-_brPendT<5000)return;_brPendT=Date.now();
+  const el=document.getElementById('am-pendreg');if(!el)return;
+  const p=_brPending();
+  if(!p||document.getElementById('br-sheet')){el.style.display='none';return;}
+  const nm={morning:'morning',prep:'prep',hoob:'bedtime'}[p.sess]||'';
+  el.style.display='flex';
+  el.innerHTML=`<span style="flex:1">📋 Finish ${nm} register · ${p.n} to go</span><span style="font-size:11px;opacity:.8">Open ›</span><span onclick="event.stopPropagation();window._brPendDismiss['${p.key}']=1;_brPendT=0;_amPendRegTick()" style="padding:0 4px;font-size:15px;opacity:.7">✕</span>`;
+  el.dataset.sess=p.sess;el.dataset.type=p.type;
+}
+// Full register sheet — the same live-mode register (sorting, lateness), for a chosen session.
+// Used by the "Finish register" card and by Lists → My House → Open full register.
+async function brSheetOpen(sess,type){
+  const pill=document.getElementById('am-pendreg');
+  sess=sess||(pill&&pill.dataset.sess)||getCurrentSession();
+  type=type||(pill&&pill.dataset.type)||'boarding';
+  window._brForceSess=sess;window._brForceType=type;
+  try{window._lastExcusedMap=await getTodayExcusedMap();}catch(e){}
+  document.getElementById('br-sheet')?.remove();
+  const o=document.createElement('div');o.id='br-sheet';
+  o.style.cssText='position:fixed;inset:0;z-index:10050;background:#111;display:flex;flex-direction:column';
+  const nm={morning:'Morning',prep:'Evening prep',hoob:'Heads on beds'}[sess]||sess;
+  o.innerHTML=`<div style="display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid rgba(255,255,255,.1)">
+      <div style="flex:1;color:#fff;font-size:15px;font-weight:800">📋 ${nm} register</div>
+      <button onclick="brSheetClose()" style="background:rgba(255,255,255,.1);border:none;color:#fff;font-size:13px;font-weight:700;padding:7px 14px;border-radius:9px;cursor:pointer">Done</button></div>
+    <div id="br-sheet-body" style="flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:30px"></div>`;
+  document.body.appendChild(o);
+  document.getElementById('br-sheet-body').innerHTML=_amBoardingRegisterHtml(type,window._lastExcusedMap||{});
+  const p=document.getElementById('am-pendreg');if(p)p.style.display='none';
+}
+function brSheetClose(){
+  document.getElementById('br-sheet')?.remove();
+  window._brForceSess=null;window._brForceType=null;
+  try{_brCurrentSession=getCurrentSession();_brState=_brStates[_brCurrentSession]||{};}catch(e){}
+  _brPendT=0;try{_amPendRegTick();}catch(e){}
+  try{_brRefreshListsTab();}catch(e){}
+  try{_amLastCtxKey='';amRender();}catch(e){}
+}
+
 function _brGetType(){
+  if(window._brForceType)return window._brForceType;
   const ctx=amGetCtx();if(!ctx)return'boarding';
   const cust=getCustomForWeek(ctx.offset,ctx.slotIdx,ctx.dayName);
   return cust&&cust.boarding_register?'boarding':'house';
@@ -40139,6 +40223,7 @@ function _amOmniSync(){
 }
 function amRender(){
   _amRenderCore();
+  try{_amPendRegTick();}catch(e){}
   try{_amOmniSync();}catch(e){}
 }
 function _amRenderCore(){
@@ -40694,7 +40779,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v289';
+const APP_BUILD='v290';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
