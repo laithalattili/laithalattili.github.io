@@ -635,6 +635,20 @@ input,textarea,select{font-family:var(--font);font-size:14px;color:var(--tx)}
 .gl-hint{padding:.2rem .8rem .35rem;font-size:11px;color:#666;background:#0d0d0d}
 .gl-reps{font-size:11px;padding:4px 4px;border:1px solid #2a2a2a;border-radius:12px;background:#151515;color:#ccc}
 .gl-opts{flex-wrap:wrap;row-gap:6px}
+.gl-hist{display:flex;align-items:center;gap:8px;padding:.35rem .8rem;background:#0d0d0d;border-top:.5px solid #1a1a1a;font-size:12px;color:#999}
+.gl-hist>div{flex:1;min-width:0}.gl-hist b{color:#ccc;font-weight:600}.gl-hist span{font-family:var(--mono);color:#ddd}
+.gl-use{flex-shrink:0;min-height:32px;padding:0 10px;border:1px solid #3a3a3a;border-radius:14px;background:#1c1c1c;color:#eee;font-size:11px;font-weight:600}
+.gl-rest-adj{min-width:40px;min-height:32px;margin-left:4px;border:1px solid #333;border-radius:14px;background:#151515;color:#ccc;font-size:12px;font-weight:600}
+.gw-box{margin:.6rem .6rem .8rem;padding:.6rem .7rem;background:var(--sur);border:1px solid var(--bd);border-radius:12px}
+.gw-h{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tx4);margin-bottom:.4rem}
+.gw-row{display:flex;gap:6px;flex-wrap:wrap}
+.gw-chip{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:72px;min-height:44px;padding:5px 9px;border:1px solid var(--bd2);border-radius:10px;background:var(--bg);color:var(--tx);text-align:left}
+.gw-chip span{font-size:11px;color:var(--tx4)}.gw-chip b{font-size:13px}.gw-chip i{font-style:normal;font-size:11px;color:var(--tx4)}
+.gw-chip.done{opacity:.6}.gw-chip.done i{color:var(--ok)}
+.gw-chip.missed{border-color:var(--acc)}.gw-chip.missed i{color:var(--acc);font-weight:700}
+.gw-chip.today{background:var(--acc);border-color:var(--acc);color:#fff}.gw-chip.today span,.gw-chip.today i{color:#fff}
+.gw-sub{font-size:11px;color:var(--tx4);margin:.5rem 0 .35rem}
+.gw-any{min-height:32px;padding:0 12px;border:1px solid var(--bd2);border-radius:16px;background:var(--bg);color:var(--tx2);font-size:12px;font-weight:600}
 .gl-save-st{margin-right:8px;font-size:11px;color:#555}
 .gl-save-st.saved{color:#5a9a6e}
 .gl-save-st.error{color:#c0763a}
@@ -1294,8 +1308,8 @@ body.audio-on #toast{bottom:calc(var(--nav) + var(--audio-bar-h,54px) + 10px + e
         <div class="ss-grp-body">
           <div class="ss">
             <div class="ss-title">Gym</div>
-            <div class="sr"><span class="sr-lbl">Rest between sets (sec)</span><input type="number" id="s-set-rest" class="si" min="10" max="600" style="width:60px;text-align:center" onchange="localStorage.setItem('omni_gym_set_rest',this.value);showToast('Set rest: '+this.value+'s')"></div>
-            <div class="sr"><span class="sr-lbl">Rest between exercises (sec)</span><input type="number" id="s-ex-rest" class="si" min="10" max="600" style="width:60px;text-align:center" onchange="localStorage.setItem('omni_gym_ex_rest',this.value);showToast('Exercise rest: '+this.value+'s')"></div>
+            <div class="sr"><span class="sr-lbl">Rest between sets (sec)</span><input type="number" id="s-set-rest" class="si" min="10" max="600" style="width:60px;text-align:center" onchange="_gymSaveRest('set',+this.value);void localStorage.setItem('omni_gym_set_rest',this.value);showToast('Set rest: '+this.value+'s')"></div>
+            <div class="sr"><span class="sr-lbl">Rest between exercises (sec)</span><input type="number" id="s-ex-rest" class="si" min="10" max="600" style="width:60px;text-align:center" onchange="_gymSaveRest('ex',+this.value);void localStorage.setItem('omni_gym_ex_rest',this.value);showToast('Exercise rest: '+this.value+'s')"></div>
             <div class="sr">
               <span class="sr-lbl">Weight unit</span>
               <select id="s-wu" class="si" onchange="saveSetting('weightUnit',this.value)">
@@ -2292,8 +2306,8 @@ function openSettings(){
   _renderDepartCats();
   _renderThemePicker();
   _restoreSGrps();
-  const _sr=el('s-set-rest');if(_sr)_sr.value=localStorage.getItem('omni_gym_set_rest')||'90';
-  const _er=el('s-ex-rest');if(_er)_er.value=localStorage.getItem('omni_gym_ex_rest')||'180';
+  const _sr=el('s-set-rest');if(_sr)_sr.value=_gymRest('set');
+  const _er=el('s-ex-rest');if(_er)_er.value=_gymRest('ex');
 }
 function closeSettings(){el('settings-sh').classList.remove('on');}
 let _wake=null;
@@ -4332,7 +4346,8 @@ function _slotTasks(tasks,time,dateStr){
   habTypes.forEach(type=>{
     if(_habSlotTime(type,ds)===time){
       const gymType2=typeof _todayType==='function'?_todayType():null;
-  const labels={gym:gymType2?'Gym: '+gymType2+' Session':'Gym session',book:'Reading',film:'Film',course:'Course'};
+  const _cu=typeof _gymCatchUp==='function'?_gymCatchUp():null;
+      const labels={gym:gymType2?'Gym: '+gymType2+(_cu&&_cu.type===gymType2?' (catch-up from '+_cu.day+')':' Session'):'Gym session',book:'Reading',film:'Film',course:'Course'};
       const done=type==='gym'?!!HAB_DATA.gym:_habDone(type,ds);
       taskRows.push({id:'__hab_'+type,text:labels[type],src:'habit',habType:type,done,dk:'__hab_'+type+'_'+ds,_t:{taskTime:time}});
     }
@@ -5484,10 +5499,11 @@ async function loadGym(){
     const[p,e,s]=await Promise.all([
       supaFrom('omni_gym_programme').select('*').limit(1).maybeSingle(),
       supaFrom('omni_gym_exercises').select('*').order('position'),
-      supaFrom('omni_gym_sessions').select('*').order('date',{ascending:false}).limit(20),
+      supaFrom('omni_gym_sessions').select('*').order('date',{ascending:false}).limit(40),
     ]);
     if(p.data)GPROG=p.data;if(e.data)GEX=e.data;if(s.data)GSESS=s.data;
-    if(GSESS.length){const ids=GSESS.slice(0,5).map(x=>x.id);const{data:sets}=await supaFrom('omni_gym_sets').select('*').in('session_id',ids);if(sets)GSETS=sets;}
+    // sets of the sessions from the last five weeks (suggestions look back two weeks; the gym tab a little further)
+    if(GSESS.length){const lim=_ld(new Date(Date.now()-35*864e5));const ids=GSESS.filter((x,i)=>i<5||x.date>=lim).map(x=>x.id);const{data:sets}=await supaFrom('omni_gym_sets').select('*').in('session_id',ids);if(sets)GSETS=sets;}
     if(!GPROG&&!p.error)await _seedGym();
   }catch(e){console.warn('Gym load',e);}
   _gLoaded=true;
@@ -5512,7 +5528,37 @@ async function switchGV(v){
 }
 
 function _exForType(type){return GEX.filter(e=>e.session_type===type).sort((a,b)=>a.position-b.position);}
-function _todayType(){if(!GPROG)return null;const days=GPROG.days||{};const dk=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'][new Date().getDay()];const t=days[dk]||null;return t;}
+function _plannedType(d){if(!GPROG)return null;const days=GPROG.days||{};const dk=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'][(d||new Date()).getDay()];return days[dk]||null;}
+// This week's planned workouts (Mon–Sun) and which are done: a session of the same type on any
+// day of the week counts, so a workout missed on Wednesday can still be done on Thursday.
+function _gymWeek(){
+  const t=new Date();t.setHours(12,0,0,0);const mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));
+  const ws=_ld(mon),we=_addDays(ws,6),tds=todayStr();
+  const done=(GSESS||[]).filter(x=>x.date>=ws&&x.date<=we&&!String(x.id).startsWith('tmp_')).map(x=>x.session_type);
+  const left=done.slice();const plan=[];
+  for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);const type=_plannedType(d);if(!type)continue;
+    const ds=_ld(d);const k=left.indexOf(type);const isDone=k>=0;if(isDone)left.splice(k,1);
+    plan.push({ds,day:DS[d.getDay()],type,done:isDone,missed:!isDone&&ds<tds,today:ds===tds});}
+  return{plan,extra:left};
+}
+// Today's workout: today's plan if not done this week yet, else the first one missed this week
+function _todayType(){
+  if(!GPROG)return null;
+  const w=_gymWeek();
+  const td=w.plan.find(p=>p.today);if(td&&!td.done)return td.type;
+  const m=w.plan.find(p=>p.missed);if(m)return m.type;
+  return td?td.type:null;
+}
+function _gymCatchUp(){const w=_gymWeek();const td=w.plan.find(p=>p.today);if(td&&!td.done)return null;return w.plan.find(p=>p.missed)||null;}
+function _gymTypes(){const seen=[];(GEX||[]).forEach(e=>{if(e.session_type&&!seen.includes(e.session_type))seen.push(e.session_type);});return seen;}
+function _gymWeekHTML(){
+  const w=_gymWeek();if(!w.plan.length)return'';
+  const chips=w.plan.map(p=>{const st=p.done?'done':p.missed?'missed':p.today?'today':'';
+    const tap=!p.done?` onclick="openGymLivePicker('${p.type}')"`:'';
+    return`<button class="gw-chip ${st}"${tap}${p.done?' disabled':''}><span>${p.day}</span><b>${_wkEsc(p.type)}</b><i>${p.done?'done ✓':p.missed?'missed · do now':p.today?'today':''}</i></button>`;}).join('');
+  const others=_gymTypes().map(t=>`<button class="gw-any" onclick="openGymLivePicker('${t}')">${_wkEsc(t)}</button>`).join('');
+  return`<div class="gw-box"><div class="gw-h">This week</div><div class="gw-row">${chips}</div><div class="gw-sub">Missed one? Tap it to do it today. Any workout, any day:</div><div class="gw-row">${others}</div></div>`;
+}
 function _hasSessToday(){return GSESS.some(s=>s.date===todayStr());}
 function _nextType(){const order=['Push','Pull','Legs'];const last=GSESS[0];if(!last)return order[0];return order[(order.indexOf(last.session_type)+1)%order.length];}
 const unit=()=>S.weightUnit||'kg';
@@ -5527,18 +5573,20 @@ function renderGymToday(){
       <div><div style="font-size:14px;font-weight:700;color:var(--tx)">${sess?.session_type} <span style="font-size:11px;font-weight:400;color:var(--tx3)">· done</span></div></div>
       <div style="display:flex;gap:7px"><span class="pill pill-ok">Done ✓</span><button onclick="undoSess()" style="font-size:11px;color:var(--tx3);background:none;border:none">undo</button></div>
     </div>
-    ${exs.map(ex=>{const w=sets.filter(s=>s.exercise_id===ex.id&&s.weight).map(s=>_wTxt(s.weight)+_setUnit(s));return`<div class="ex-row">${gymIcon(ex.name)}<div style="flex:1"><div class="ex-name">${ex.name}</div>${w.length?`<div class="ex-meta">${w.join(' / ')}</div>`:''}</div><span style="color:var(--ok);font-size:12px">✓</span></div>`;}).join('')}`;return;
+    ${exs.map(ex=>{const w=sets.filter(s=>s.exercise_id===ex.id&&s.weight).map(s=>_wTxt(s.weight)+_setUnit(s));return`<div class="ex-row">${gymIcon(ex.name)}<div style="flex:1"><div class="ex-name">${ex.name}</div>${w.length?`<div class="ex-meta">${w.join(' / ')}</div>`:''}</div><span style="color:var(--ok);font-size:12px">✓</span></div>`;}).join('')}`+_gymWeekHTML();return;
   }
   if(!type){
     const next=_nextType();
+    const wk=_gymWeekHTML();if(wk){wrap.innerHTML=`<div style="padding:1rem 1rem .4rem;text-align:center"><div style="font-size:15px;font-weight:700;color:var(--tx)">Rest day</div><div style="font-size:12px;color:var(--tx3);margin-top:3px">Nothing planned or missed this week</div></div>`+wk;return;}
     wrap.innerHTML=`<div style="padding:1.75rem 1.25rem;text-align:center"><div style="font-size:28px;margin-bottom:10px">😴</div><div style="font-size:15px;font-weight:700;color:var(--tx);margin-bottom:5px">Rest day</div><div style="font-size:12px;color:var(--tx3);margin-bottom:1.25rem">Next: <strong>${next}</strong></div><button class="btn-s" style="max-width:180px;font-size:12px" onclick="openSess('${next}')">Log anyway</button></div>`;return;
   }
   const exs=_exForType(type);
   wrap.innerHTML=`<div style="padding:.5rem .6rem .35rem;display:flex;align-items:center;justify-content:space-between">
-    <div><div style="font-size:14px;font-weight:700;color:var(--tx)">${type}</div><div style="font-size:11px;color:var(--tx3)">${exs.length} exercises</div></div>
+    <div><div style="font-size:14px;font-weight:700;color:var(--tx)">${type}${(()=>{const c=_gymCatchUp();return c&&c.type===type?` <span style="font-size:11px;font-weight:600;color:var(--acc)">· catch-up from ${c.day}</span>`:'';})()}</div><div style="font-size:11px;color:var(--tx3)">${exs.length} exercises</div></div>
     <div style="display:flex;gap:7px"><button onclick="openGymLivePicker('${type}')" style="padding:8px 16px;background:var(--acc);color:#fff;border:none;border-radius:var(--r2);font-size:13px;font-weight:700;font-family:var(--font)">⚡ Live</button><button onclick="openSess('${type}')" style="padding:8px 14px;background:var(--bg3);color:var(--tx2);border:1px solid var(--bd);border-radius:var(--r2);font-size:13px;font-weight:500;font-family:var(--font)">Log</button></div>
   </div>
   ${exs.map(ex=>{const lw=_lastW(ex.id);return`<div class="ex-row">${gymIcon(ex.name)}<div style="flex:1"><div class="ex-name">${ex.name}</div><div class="ex-meta">${_gxRepLabel(ex.id)}${lw?' · last: '+lw+_exUnit(ex.id):''}</div></div></div>`;}).join('')}`;
+  wrap.insertAdjacentHTML('beforeend',_gymWeekHTML());
 }
 
 function openSess(type){
@@ -8381,10 +8429,21 @@ async function deletePKLI(){
 let _gymLiveOpen=false,_gymLiveSessType='',_gymLiveDurMins=90,_gymLiveStartMs=0;
 let _gymLiveExs=[],_gymLiveRestType=null,_gymLiveRestEndMs=0,_gymLiveRestBeepDone=false,_gymLiveInterval=null;
 let _gymLiveExpandedEx=-1;
-function _gymSetRestMs(){return (parseInt(localStorage.getItem('omni_gym_set_rest')||'90'))*1000;}
-function _gymExRestMs(){return (parseInt(localStorage.getItem('omni_gym_ex_rest')||'180'))*1000;}
+// Rest lengths: omni_settings 'gym_rest' {set,ex} in seconds (synced); this device's old setting is the fallback
+function _gymRest(k){const r=S.gym_rest||{};const v=parseInt(r[k]);if(v>0)return v;return parseInt(localStorage.getItem(k==='set'?'omni_gym_set_rest':'omni_gym_ex_rest')||(k==='set'?'90':'180'));}
+function _gymSetRestMs(){return _gymRest('set')*1000;}
+function _gymExRestMs(){return _gymRest('ex')*1000;}
+function _gymSaveRest(k,sec){sec=Math.max(10,Math.min(900,Math.round(sec)));const r={set:_gymRest('set'),ex:_gymRest('ex'),...(S.gym_rest||{})};r[k]=sec;
+  try{localStorage.setItem(k==='set'?'omni_gym_set_rest':'omni_gym_ex_rest',String(sec));}catch(e){}saveSetting('gym_rest',r);
+  const i=el(k==='set'?'s-set-rest':'s-ex-rest');if(i)i.value=sec;}
+// −15 / +15 on the running timer: changes this rest and the default for next time
+function glRestAdj(d){if(!_gymLiveRestType)return;const k=_gymLiveRestType==='set'?'set':'ex';
+  _gymLiveRestEndMs=Math.max(Date.now(),_gymLiveRestEndMs+d*1000);_gymSaveRest(k,_gymRest(k)+d);_gymLiveRestBeepDone=false;_gymLiveRender();
+  showToast((k==='set'?'Rest between sets: ':'Rest between exercises: ')+_gymRest(k)+'s',1600);}
 // _gymSetRestMs() and _gymExRestMs() now use settings via _gymSetRestMs()/_gymExRestMs()
-function openGymLivePicker(type){
+// Wait for past sessions to load first, otherwise there's nothing to suggest from
+async function openGymLivePicker(type){
+  if(!_gLoaded){try{showToast('Loading your past workouts…',1200);}catch(e){}await loadGym();}
   const t=type||_todayType();if(!t)return;
   openGymLive(t);
 }
@@ -8427,10 +8486,10 @@ function _gymLiveRender(){
     const isHighlighted=isExpanded&&!allDone; // orange border follows selection
     const showSets=isExpanded||allDone;
     body+=`<div class="gl-ex-block${isHighlighted?' active':''}${allDone?' done-ex':''}" id="glex-${ei}" onclick="glToggleEx(${ei})"><div class="gl-ex-hdr">${gymIcon(ex.name)}<div class="gl-ex-name${allDone?' done-name':''}">${ex.name}</div>${allDone?'<span style="color:var(--ok);font-size:14px">✓</span>':`<span style="font-size:11px;color:#666;margin-left:auto">${isExpanded?'▾':'›'}</span>`}</div>`;
-    if(isExpanded&&!allDone)body+=_glOptsHTML(ex,ei);
+    if(isExpanded&&!allDone)body+=_glHistHTML(ex,ei)+_glOptsHTML(ex,ei);
     if(showSets){ex.sets.forEach((set,si)=>{body+=_glSetHTML(ex,ei,set,si);});}
     else{body+=`<div style="padding:.28rem .8rem;font-size:11px;color:#333">${ex.sets.length} sets</div>`;}
-    if(isExpanded&&_gymLiveRestType){const restLeft=Math.max(0,(_gymLiveRestEndMs-Date.now())/1000);const total=_gymLiveRestType==='set'?_gymSetRestMs()/1000:_gymExRestMs()/1000;const pct2=Math.max(0,Math.min(100,(1-restLeft/total)*100));const done2=restLeft<=0;const cls=done2?'done-rest':_gymLiveRestType==='set'?'set-rest':'ex-rest';const m2=Math.floor(restLeft/60),s2=Math.round(restLeft%60);const tStr=done2?'Go!':`${m2>0?m2+'m ':''}${String(s2).padStart(2,'0')}s`;body+=`<div class="gl-rest"><span class="gl-rest-lbl">${_gymLiveRestType==='set'?'Set rest':'Exercise rest'}</span><span class="gl-rest-val ${cls}" id="gl-rest-val">${tStr}</span><div class="gl-rest-bg"><div class="gl-rest-fill" id="gl-rest-fill" style="width:${pct2}%"></div></div><button class="gl-rest-skip" onclick="glSkipRest()">Skip ›</button></div>`;}
+    if(isExpanded&&_gymLiveRestType){const restLeft=Math.max(0,(_gymLiveRestEndMs-Date.now())/1000);const total=_gymLiveRestType==='set'?_gymSetRestMs()/1000:_gymExRestMs()/1000;const pct2=Math.max(0,Math.min(100,(1-restLeft/total)*100));const done2=restLeft<=0;const cls=done2?'done-rest':_gymLiveRestType==='set'?'set-rest':'ex-rest';const m2=Math.floor(restLeft/60),s2=Math.round(restLeft%60);const tStr=done2?'Go!':`${m2>0?m2+'m ':''}${String(s2).padStart(2,'0')}s`;body+=`<div class="gl-rest"><span class="gl-rest-lbl">${_gymLiveRestType==='set'?'Set rest':'Exercise rest'}</span><span class="gl-rest-val ${cls}" id="gl-rest-val">${tStr}</span><div class="gl-rest-bg"><div class="gl-rest-fill" id="gl-rest-fill" style="width:${pct2}%"></div></div><button class="gl-rest-adj" onclick="event.stopPropagation();glRestAdj(-15)" aria-label="15 seconds less">−15</button><button class="gl-rest-adj" onclick="event.stopPropagation();glRestAdj(15)" aria-label="15 seconds more">+15</button><button class="gl-rest-skip" onclick="glSkipRest()">Skip ›</button></div>`;}
     body+=`</div>`;
   });
   if(firstIncompleteIdx===-1){body+=`<div style="margin:.5rem .8rem;background:#0d0d0d;border:1px solid #1a1a1a;border-radius:10px;padding:1.25rem;text-align:center"><div style="font-size:28px;margin-bottom:8px">💪</div><div style="font-size:15px;font-weight:700;color:#e0e0e0;margin-bottom:4px">Session complete!</div><div style="font-size:12px;color:#555;margin-bottom:1rem">${_gymLiveExs.length} exercises · ${Math.round(elapsed)} min</div><button onclick="glSaveAndClose()" style="padding:10px 24px;background:var(--acc);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;font-family:var(--font)">Save & Exit</button></div>`;}
@@ -8629,11 +8688,28 @@ function _gxRepLabel(exId){const r=_gxPref(exId).reps;return r.kind==='fixed'?r.
 const GX_REP_CHOICES=[{l:'3 × 8–12',r:{kind:'range',n:3,lo:8,hi:12}},{l:'3 × 6–10',r:{kind:'range',n:3,lo:6,hi:10}},{l:'3 × 10–15',r:{kind:'range',n:3,lo:10,hi:15}},{l:'12 / 10 / 8',r:{kind:'fixed',list:[12,10,8]}}];
 async function _gxSetPref(exId,ch){const all={...(S.gym_ex||{})};all[exId]={...(all[exId]||{}),...ch};await saveSetting('gym_ex',all);}
 // The last earlier session that has weights for this exercise
-function _gxPrev(exId){
-  for(const ss of GSESS){if(ss.date===todayStr())continue;
+// The most recent earlier session with weights for this exercise (used for "ready to go up")
+function _gxRecent(exId){
+  for(const ss of GSESS){if(ss.date>=todayStr())continue;
     const sets=GSETS.filter(x=>x.session_id===ss.id&&x.exercise_id===exId&&x.weight);
-    if(sets.length)return GSETS.filter(x=>x.session_id===ss.id&&x.exercise_id===exId).sort((a,b)=>a.set_number-b.set_number);}
+    if(sets.length)return GSETS.filter(x=>x.session_id===ss.id&&x.exercise_id===exId).map(x=>({...x,_date:ss.date})).sort((a,b)=>a.set_number-b.set_number);}
   return null;
+}
+// What to suggest: for each set, the heaviest weight lifted in the last 14 days (by calendar,
+// not "the last two sessions", so a light first week back doesn't hide a heavier week before).
+// Nothing in 14 days: the last time, marked as older.
+function _gxPrev(exId){
+  const u=_exUnit(exId),t=todayStr(),from=_ld(new Date(Date.now()-14*864e5));
+  const recent=GSESS.filter(ss=>ss.date<t&&ss.date>=from);
+  const rows=[];
+  recent.forEach(ss=>GSETS.filter(x=>x.session_id===ss.id&&x.exercise_id===exId&&x.weight).forEach(x=>rows.push({...x,_date:ss.date})));
+  if(!rows.length){const r=_gxRecent(exId);if(r)r._old=true;return r;}
+  const best={};
+  rows.forEach(x=>{const w=_wConv(x.weight,_setUnit(x),u);const b=best[x.set_number];
+    if(!b||w>b._w||(w===b._w&&(+x.reps||0)>(+b.reps||0)))best[x.set_number]={...x,_w:w};});
+  const out=Object.values(best).sort((a,b)=>a.set_number-b.set_number);
+  out._dates=[...new Set(rows.map(x=>x._date))].sort();
+  return out;
 }
 // Ready to go up: last time every set was done with at least the target reps
 function _gxReady(prev,exId){
@@ -8645,7 +8721,7 @@ function _gxNewEx(ex){
   const u=_exUnit(ex.id),prev=_gxPrev(ex.id);
   const tg=_gxTargets(ex.id);
   // Reps start from what you did last time on that set (the number to beat), else the target
-  return{id:ex.id,name:ex.name,type:ex.session_type,unit:u,prev,ready:_gxReady(prev,ex.id),
+  return{id:ex.id,name:ex.name,type:ex.session_type,unit:u,prev,ready:_gxReady(_gxRecent(ex.id),ex.id),
     sets:tg.map((t,i)=>{const ps=(prev||[]).find(x=>x.set_number===i+1);return{num:i+1,reps:ps&&+ps.reps?+ps.reps:t,target:t,weight:'',unit:u,done:false};})};
 }
 function _gxGhost(ex,si){
@@ -8712,6 +8788,21 @@ function _glOptsHTML(ex,ei){
     <select class="gl-reps" onchange="glReps(${ei},this.value)">${(()=>{const cur=JSON.stringify(p.reps);let f=false;const o=GX_REP_CHOICES.map((c,i)=>{const on=JSON.stringify(c.r)===cur;if(on)f=true;return`<option value="${i}"${on?' selected':''}>${c.l}</option>`;}).join('');return o+(f?'':`<option selected>${_gxRepLabel(ex.id).replace(' reps','')}</option>`)+'<option value="c">Other…</option>';})()}</select>
     <span class="gl-step-l">step</span><input class="gl-step" type="number" inputmode="decimal" step="0.5" value="${_wTxt(step)}" onchange="glStep(${ei},this.value)" onclick="this.select()"><span class="gl-step-l">${u}</span>
   </div>${ex.ready?`<div class="gl-ready">↑ You reached ${_gxPref(ex.id).reps.kind==='fixed'?'every target':'the top of the range on every set'} last time: suggestions are one step up</div>`:`<div class="gl-hint">${_gxPref(ex.id).reps.kind==='fixed'?'Hit every set\'s reps, then the weight goes up':'Same weight each set · when all reach '+_gxPref(ex.id).reps.hi+', the weight goes up'}</div>`}`;
+}
+function _gxDay(ds){const d=new Date(ds+'T12:00:00');return DS[d.getDay()]+' '+d.getDate()+' '+MN[d.getMonth()];}
+function _glHistHTML(ex,ei){
+  const pw=(ex.prev||[]).filter(x=>x.weight);
+  if(!pw.length)return`<div class="gl-hist">No earlier ${_wkEsc(ex.name)} logged yet</div>`;
+  const u=ex.unit;
+  const parts=pw.map(x=>`${_wTxt(_wRound(_wConv(x.weight,_setUnit(x),u),u))}×${+x.reps||'?'}`).join(' · ');
+  const when=ex.prev._old?'Last time, '+_gxDay(pw[0]._date):(ex.prev._dates&&ex.prev._dates.length>1?'Best of the last 2 weeks':'Last 2 weeks, '+_gxDay(pw[0]._date));
+  const empty=ex.sets.some(s=>!s.done&&(s.weight===''||s.weight==null));
+  return`<div class="gl-hist" onclick="event.stopPropagation()"><div><b>${when}</b> <span>${parts} ${u}</span></div>${empty?`<button class="gl-use" onclick="glUseAll(${ei})">Use suggestions</button>`:''}</div>`;
+}
+function glUseAll(ei){
+  const ex=_gymLiveExs[ei];
+  ex.sets.forEach((s,si)=>{if(!s.done&&(s.weight===''||s.weight==null)){const g=_gxGhost(ex,si);if(g!=null)s.weight=_wTxt(g);}});
+  _glChanged();_gymLiveRender();
 }
 function _glSetHTML(ex,ei,set,si){
   const g=_gxGhost(ex,si);
