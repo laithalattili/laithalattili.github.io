@@ -2729,9 +2729,13 @@ async function initLeaveCalendar(containerId, students, boarderStatus, supaRef) 
   _calYear = new Date().getFullYear();
   _calMonth = new Date().getMonth();
   _calSelectedDay = null;
+  // school holidays come from the house manager's Work app (same list, same dates)
+  try{ _calHolidays = await loadHolidaysFromSupa(supaRef) || []; }catch(e){ _calHolidays = []; }
   await loadCalendarLeaves(supaRef);
   renderCalendar(containerId, supaRef);
 }
+let _calHolidays = [];
+function _calHolFor(iso){ return (_calHolidays||[]).find(h=>h&&h.start&&h.start<=iso&&iso<=(h.end||h.start)); }
 
 async function loadCalendarLeaves(supaRef) {
   try {
@@ -2830,14 +2834,16 @@ function renderCalendar(containerId, supaRef) {
     const types   = [...new Set(leaves.map(l => l.type))];
     const hasUnconfirmed = leaves.some(l => !l.confirmed);
     const hasConfirmed   = leaves.some(l => l.confirmed);
+    const hol = _calHolFor(iso);
 
-    html += `<div onclick="_calSelectDay('${iso}','${containerId}')" style="
-      min-height:52px;border-radius:8px;padding:4px 2px;cursor:${count?'pointer':'default'};
-      background:${isSelected?'#dbeafe':isToday?'#fef3c7':count?'#f8fafc':'transparent'};
-      border:2px solid ${isSelected?'#3b82f6':isToday?'#f59e0b':count?'#e5e7eb':'transparent'};
+    html += `<div onclick="_calSelectDay('${iso}','${containerId}')" title="${hol?hol.name.replace(/"/g,''):''}" style="
+      min-height:52px;border-radius:8px;padding:4px 2px;cursor:${count||hol?'pointer':'default'};
+      background:${isSelected?'#dbeafe':isToday?'#fef3c7':hol?'#fff1e6':count?'#f8fafc':'transparent'};
+      border:2px solid ${isSelected?'#3b82f6':isToday?'#f59e0b':hol?'#ffd8a8':count?'#e5e7eb':'transparent'};
       opacity:${isPast&&!count?'0.4':'1'};
       transition:all .15s">
-      <div style="text-align:center;font-size:13px;font-weight:${isToday?'800':'500'};color:${isToday?'#d97706':isPast?'#9ca3af':'#111'};margin-bottom:3px">${d}</div>
+      <div style="text-align:center;font-size:13px;font-weight:${isToday?'800':'500'};color:${isToday?'#d97706':hol?'#d9480f':isPast?'#9ca3af':'#111'};margin-bottom:3px">${d}</div>
+      ${hol&&(iso===hol.start||d===1)?`<div style="text-align:center;font-size:8px;font-weight:700;color:#d9480f;line-height:1.1;margin-bottom:2px;overflow:hidden;max-height:18px">${hol.name}</div>`:''}
       ${count ? `<div style="text-align:center;font-size:9px;font-weight:700;color:#6b7280;margin-bottom:3px">${count}</div>` : ''}
       <div style="display:flex;flex-wrap:wrap;gap:1px;justify-content:center">
         ${types.slice(0,4).map(t => {
@@ -2851,6 +2857,10 @@ function renderCalendar(containerId, supaRef) {
   html += `</div>`; // end grid
 
   // Selected day detail
+  const _selHol = _calSelectedDay && _calHolFor(_calSelectedDay);
+  if (_selHol) {
+    html += `<div style="margin-top:12px;background:#fff1e6;border-radius:10px;padding:10px 12px;border:1px solid #ffd8a8;font-size:13px;color:#d9480f;font-weight:700">🏖️ ${_selHol.name} <span style="font-weight:500;color:#e8590c">· ${new Date(_selHol.start+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})} – ${new Date((_selHol.end||_selHol.start)+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span></div>`;
+  }
   if (_calSelectedDay && dayLeaves[_calSelectedDay]) {
     const d = new Date(_calSelectedDay + 'T12:00:00');
     const dayLabel = d.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'});
