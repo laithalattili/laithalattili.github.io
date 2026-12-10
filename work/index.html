@@ -820,6 +820,33 @@ body.pl-on{overflow:hidden}
   #pl .pl-col{min-width:200px}
   #pl .pl-col.k-side{flex:1.1 1 0}
 }
+/* planner switches: fixed in the middle, icon + word */
+#pl .pl-r2{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+#pl .pl-navg{display:flex;align-items:center;gap:6px;min-width:0}
+#pl .pl-title{overflow:hidden;text-overflow:ellipsis}
+#pl .pl-switches{display:flex;align-items:center;gap:10px;justify-self:center}
+#pl .pl-vsep{width:1px;height:26px;background:#e9ecef}
+#pl .pl-seg{padding:3px;gap:3px;border-radius:10px}
+#pl .pl-seg button{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:62px;padding:4px 8px 3px;border-radius:8px;font-size:10.5px;color:#868e96}
+#pl .pl-seg button svg{width:20px;height:20px;fill:none;stroke:#adb5bd;stroke-width:1.5}
+#pl .pl-seg button svg .f{fill:#adb5bd;stroke:none}
+#pl .pl-seg button svg .c1{fill:#adb5bd;stroke:none}#pl .pl-seg button svg .c2{fill:#ced4da;stroke:none}#pl .pl-seg button svg .c3{fill:#dee2e6;stroke:none}
+#pl .pl-seg button svg .p1{fill:#dee2e6;stroke:none}#pl .pl-seg button svg .p2{fill:#ced4da;stroke:none}#pl .pl-seg button svg .p3{fill:#adb5bd;stroke:none}
+#pl .pl-seg button.on{background:#fff;color:#0f172a;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#pl .pl-seg-show button.on svg{stroke:#1c7ed6}#pl .pl-seg-show button.on svg .f{fill:#1c7ed6}
+#pl .pl-seg-by button.on svg{stroke:#0f172a}
+#pl .pl-seg-by button.on svg .c1{fill:#1d4ed8}#pl .pl-seg-by button.on svg .c2{fill:#d97706}#pl .pl-seg-by button.on svg .c3{fill:#15803d}
+#pl .pl-seg-by button.on svg .p1{fill:#ffc078}#pl .pl-seg-by button.on svg .p2{fill:#fd7e14}#pl .pl-seg-by button.on svg .p3{fill:#e03131}
+#pl .pl-seg button.dis{opacity:.35;cursor:default}
+@media (max-width:899px){
+  #pl .pl-r2{grid-template-columns:1fr}
+  #pl .pl-navg{justify-content:space-between}
+  #pl .pl-r2-sp{display:none}
+  #pl .pl-switches{gap:6px}
+  #pl .pl-seg button{min-width:52px;padding:3px 5px 2px}
+}
+.pl-open-big{display:inline-flex;align-items:center;gap:5px;font-size:12px!important;font-weight:800!important;padding:5px 11px!important;border-radius:9px!important;border:none!important;background:#0f172a!important;color:#fff!important;cursor:pointer;text-transform:none!important;letter-spacing:.01em!important;box-shadow:0 2px 6px rgba(15,23,42,.25)}
+.pl-open-big:active{transform:scale(.97)}
 #pl-menu{background:#fff;border:1px solid #dee2e6;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.22);width:200px;overflow:hidden}
 #pl-menu button{display:block;width:100%;text-align:left;border:none;background:#fff;padding:9px 13px;font-size:13px;cursor:pointer}
 #pl-menu button:hover{background:#f8f9fa}
@@ -27136,7 +27163,7 @@ function renderTodayView(){
     html+=`<div style="margin-top:.75rem;padding:.5rem .25rem 0">
       ${_isTodayView?_ovBoxHtml():''}
       <div class="task-sort-hdr" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem">
-        <div style="font-size:10px;font-weight:700;color:#868e96;text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:8px">Tasks<button class="pl-open-btn" onclick="plOpen('today')" title="Open the planner (tasks full screen)" style="font-size:10.5px;font-weight:700;padding:2px 8px;border:1px solid var(--border);border-radius:9px;background:#fff;color:#495057;cursor:pointer;text-transform:none;letter-spacing:0">⛶ Planner</button></div>
+        <div style="font-size:10px;font-weight:700;color:#868e96;text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:8px">Tasks<button class="pl-open-btn pl-open-big" onclick="plOpen('today')" title="Open the planner (tasks full screen)">⛶ Planner</button></div>
         <button onclick="toggleTaskSort()" style="font-size:10px;font-weight:700;padding:4px 9px;border-radius:7px;border:1px solid var(--border);background:#fff;color:${_taskSortMode()==='prio'?'#e03131':'#495057'};cursor:pointer">⇅ ${_taskSortMode()==='prio'?'By priority':'By category'}</button>
       </div>
       ${_awBarHtml()}${_tHtml}
@@ -28129,7 +28156,7 @@ function renderWeekTasksView(){
     <div class="plan-wk-lbl${ttWeekOffset===0?' cur':''}" id="plan-wk-lbl">W${wNum} · ${fmtD(mon)} – ${fmtD(fri)}<small>${_rel}</small></div>
     ${ttWeekOffset!==0?'<button class="plan-wk-now" onclick="planNavWeek(0)">This week</button>':''}
     <button class="plan-wk-btn" onclick="planNavWeek(1)" aria-label="Next week">›</button>
-    <button class="plan-wk-btn pl-open-btn" onclick="plOpen('week')" title="Open the planner (tasks full screen)">⛶</button>
+    <button class="pl-open-big" onclick="plOpen('week')" title="Open the planner (tasks full screen)">⛶ Planner</button>
   </div>
   <div class="plan-view-toggle">
     <button class="plan-tog-btn${viewMode==='day'?' active':''}" onclick="setPlanView('day')">By Day</button>
@@ -38685,6 +38712,7 @@ function plClose(){
   try{renderTimetable();}catch(e){}try{renderWeekTasksView();}catch(e){}
 }
 function plSet(k,v){
+  if(k==='by'&&v==='day'&&_pl.show!=='week')return;
   _pl[k]=v;
   if(k==='show'){_pl.dOff=0;if(v==='today'&&_pl.by==='day')_pl.by='cat';}
   _plSaveState();plRender();
@@ -38821,8 +38849,14 @@ function plRender(){
     title=`W${getWeekNumber(_pl.wOff)} · ${m.getDate()} ${m.toLocaleDateString('en-GB',{month:'short'})} – ${f.getDate()} ${f.toLocaleDateString('en-GB',{month:'short'})}`;}
   else{const d=new Date(_todayStr()+'T00:00:00');d.setDate(d.getDate()+_pl.dOff);title=_pl.dOff===0?'Today · '+d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});}
   const atNow=_pl.show==='week'?_pl.wOff===0:_pl.dOff===0;
-  const seg=(k,opts)=>`<div class="pl-seg">${opts.map(([v,l])=>`<button class="${_pl[k]===v?'on':''}" onclick="plSet('${k}','${v}')">${l}</button>`).join('')}</div>`;
-  const byOpts=_pl.show==='week'?[['day','Day'],['cat','Category'],['prio','Priority']]:[['cat','Category'],['prio','Priority']];
+  const I={
+    today:'<svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14"/><rect x="8" y="10" width="4" height="4" rx="1" class="f"/></svg>',
+    week:'<svg viewBox="0 0 20 20"><rect x="2" y="4" width="16" height="13" rx="2"/><path d="M2 8h16"/><path d="M6 10v5M9 10v5M12 10v5M15 10v5" stroke-width="1.6"/></svg>',
+    day:'<svg viewBox="0 0 20 20"><rect x="2" y="3" width="4" height="14" rx="1.2"/><rect x="8" y="3" width="4" height="14" rx="1.2"/><rect x="14" y="3" width="4" height="14" rx="1.2"/></svg>',
+    cat:'<svg viewBox="0 0 20 20"><circle cx="5" cy="10" r="3" class="c1"/><circle cx="10" cy="10" r="3" class="c2"/><circle cx="15" cy="10" r="3" class="c3"/></svg>',
+    prio:'<svg viewBox="0 0 20 20"><rect x="2" y="12" width="4" height="5" rx="1" class="p1"/><rect x="8" y="8" width="4" height="9" rx="1" class="p2"/><rect x="14" y="3" width="4" height="14" rx="1" class="p3"/></svg>'};
+  const seg=(k,opts)=>`<div class="pl-seg pl-seg-${k}">${opts.map(([v,l,dis])=>`<button class="${_pl[k]===v?'on':''}${dis?' dis':''}" ${dis?'disabled title="Only for a week"':''} onclick="plSet('${k}','${v}')">${I[v]}<span>${l}</span></button>`).join('')}</div>`;
+  const byOpts=[['day','Days',_pl.show!=='week'],['cat','Categories'],['prio','Priority']];
   o.innerHTML=`<div class="pl-top">
       <div class="pl-r1">
         <button class="pl-ic" onclick="plClose()" aria-label="Close">✕</button>
@@ -38830,12 +38864,11 @@ function plRender(){
         <button class="pl-ic${document.getElementById('fm-notes')?' on':''}" onclick="plNotes()" title="Notes for the day">📝</button>
       </div>
       <div class="pl-r2">
-        <button class="pl-ic" onclick="plNav(-1)" aria-label="Back">‹</button>
+        <div class="pl-navg"><button class="pl-ic" onclick="plNav(-1)" aria-label="Back">‹</button>
         <div class="pl-title">${title}${atNow?'':` <button class="pl-now" onclick="plNav(0)">${_pl.show==='week'?'This week':'Today'}</button>`}</div>
-        <button class="pl-ic" onclick="plNav(1)" aria-label="Forward">›</button>
-        <span class="pl-sp"></span>
-        ${seg('show',[['today','Today'],['week','Week']])}
-        ${seg('by',byOpts)}
+        <button class="pl-ic" onclick="plNav(1)" aria-label="Forward">›</button></div>
+        <div class="pl-switches">${seg('show',[['today','Today'],['week','Week']])}<span class="pl-vsep"></span>${seg('by',byOpts)}</div>
+        <div class="pl-r2-sp"></div>
       </div>
       ${_awFilter?`<div class="pl-filter">${_awBarHtml()}</div>`:''}
       <div class="pl-strip">${cols.map(c=>`<button onclick="plJump('${c.id}')" data-col="${c.id}">${c.kind==='side'?'No day':c.title}<span>${c.items.length-doneOf(c).length}</span></button>`).join('')}</div>
@@ -41535,7 +41568,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v294';
+const APP_BUILD='v295';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
