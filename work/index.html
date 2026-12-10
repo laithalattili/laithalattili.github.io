@@ -779,7 +779,7 @@ body.pl-on{overflow:hidden}
 #pl .pl-more{border:none;background:none;color:#adb5bd;font-size:15px;cursor:pointer;padding:0 2px;line-height:1}
 #pl .pl-empty{color:#dee2e6;font-size:12px;padding:2px 4px 6px}
 #pl .pl-donebtn{margin:2px 8px 0;border:none;background:none;color:#adb5bd;font-size:11px;font-weight:700;cursor:pointer;text-align:left;padding:3px 0}
-#pl .pl-add{margin:6px 7px 9px;border:1px dashed #dee2e6;border-radius:8px;padding:7px 9px;font-size:12.5px;background:transparent;outline:none}
+#pl .pl-add{display:block;box-sizing:border-box;width:calc(100% - 14px);margin:6px 7px 9px;border:1px dashed #dee2e6;border-radius:8px;padding:7px 9px;font-size:12.5px;background:transparent;outline:none}
 #pl .pl-add:focus{border-style:solid;border-color:#1c7ed6;background:#fff}
 @media (min-width:900px){
   #pl .pl-top{padding:8px 16px 0}
@@ -794,6 +794,32 @@ body.pl-on{overflow:hidden}
   body.pl-on:has(#fm-notes.pl-notes) #pl{right:330px}
 }
 @media (max-width:899px){body.pl-on #fm-notes.pl-notes{z-index:440;height:50vh}}
+#pl .pl-card{position:relative;padding:6px 6px 6px 7px;gap:6px}
+#pl .pl-card input{width:14px;height:14px;margin-top:2px}
+#pl .pl-txt{font-size:13px}
+#pl .pl-txt .aw-tag{font-size:9.5px;padding:1px 4px;margin-right:4px;vertical-align:1px}
+#pl .pl-fl{float:right;display:inline-flex;align-items:center;gap:0;margin:-2px -2px 0 4px}
+#pl .pl-fl .prio-dots{font-size:8px;letter-spacing:-1px;padding:2px 2px;min-width:0;background:none;border:none}
+#pl .pl-fl .prio-dots.p0{opacity:.35}
+#pl .pl-meta{display:inline;font-size:10.5px;color:#adb5bd;margin-left:3px}
+#pl .pl-late{display:inline-block}
+#pl .pl-sec{border-bottom:1px solid #f1f3f5}
+#pl .pl-sec.k-ov{background:#fff5f5}#pl .pl-sec.k-ov header b{color:#c92a2a}
+#pl .pl-sec.k-sticky{background:#fffbeb}
+#pl .pl-sec header{position:static;border-radius:0;border-top:none;background:transparent}
+#pl .pl-col.k-side{background:#fff}
+#pl .pl-sec.drop{box-shadow:inset 0 0 0 2px #1c7ed6;background:#f1f8ff}
+#pl .pl-fold{border:none;background:none;color:#adb5bd;cursor:pointer;font-size:12px;padding:0 4px}
+@media (min-width:900px){
+  #pl .pl-col.slim{display:flex;flex:0 0 42px;min-width:42px;max-width:42px;cursor:pointer;align-items:center;padding-top:10px;opacity:1;background:#f8f9fa}
+  #pl .pl-col.slim:hover{background:#eef1f4}
+  #pl .pl-slim{writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;gap:8px;font-size:12px;color:#868e96}
+  #pl .pl-slim b{font-weight:700}
+  #pl .pl-slim .pl-n{float:none;writing-mode:horizontal-tb;transform:rotate(180deg)}
+  #pl .pl-slim .pl-n.on{background:#e03131;color:#fff;border-radius:8px;padding:1px 5px;font-size:10px}
+  #pl .pl-col{min-width:200px}
+  #pl .pl-col.k-side{flex:1.1 1 0}
+}
 #pl-menu{background:#fff;border:1px solid #dee2e6;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.22);width:200px;overflow:hidden}
 #pl-menu button{display:block;width:100%;text-align:left;border:none;background:#fff;padding:9px 13px;font-size:13px;cursor:pointer}
 #pl-menu button:hover{background:#f8f9fa}
@@ -38635,7 +38661,7 @@ function dnTo(id,kind,arg){
 const _PL_DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 let _pl={show:'week',by:'day',wOff:0,dOff:0};
 try{Object.assign(_pl,JSON.parse(localStorage.getItem('pl_state')||'{}'),{wOff:0,dOff:0});}catch(e){}
-let _plT=null;window._plDoneOpen=window._plDoneOpen||{};
+let _plT=null;window._plDoneOpen=window._plDoneOpen||{};window._plPastOpen=window._plPastOpen||{};
 function plIsOpen(){return !!document.getElementById('pl');}
 function _plSaveState(){try{localStorage.setItem('pl_state',JSON.stringify({show:_pl.show,by:_pl.by}));}catch(e){}}
 function plOpen(show){
@@ -38726,19 +38752,23 @@ function _plColumns(){
     _plWeekScope(wn).forEach(t=>items.push({t,wn,ds:null,wk:true}));
     const sticky=_plSticky(_dateToStr(days[0])).map(t=>({t,wn,ds:null,st:true}));
     if(_pl.by==='day'){
-      if(_pl.wOff===0){
-        // only what isn't already on one of this week's days
-        const seen=new Set(items.map(x=>x.t.id));
-        const ov=_overdueList(true).filter(o=>!seen.has(o.t.id)).map(o=>({t:o.t,wn:null,ov:o}));
-        if(ov.length)cols.push({id:'ov',title:'Overdue',sub:'from earlier weeks',kind:'ov',items:ov});
-      }
       days.forEach((d,k)=>{
         const ds=_dateToStr(d),its=items.filter(x=>x.ds===ds);
         if(k>=5&&!its.length)return;
-        cols.push({id:'d'+ds,title:d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric'}),sub:_plBusy(d),today:ds===today,past:ds<today,kind:'day',ds,items:its});
+        // this week's past days fold to a slim strip (click to open)
+        const slim=window.innerWidth>=900&&_pl.wOff===0&&ds<today&&!window._plPastOpen[ds];
+        cols.push({id:'d'+ds,title:d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric'}),sub:_plBusy(d),today:ds===today,past:ds<today,slim,kind:'day',ds,items:its});
       });
-      cols.push({id:'wk',title:'This week',sub:'no set day',kind:'week',wn,items:items.filter(x=>x.wk)});
-      cols.push({id:'st',title:'Sticky',sub:'no date',kind:'sticky',items:sticky});
+      // tasks with no day: one column, three sections
+      const secs=[];
+      if(_pl.wOff===0){
+        const seen=new Set(items.map(x=>x.t.id));
+        const ov=_overdueList(true).filter(o=>!seen.has(o.t.id)).map(o=>({t:o.t,wn:null,ov:o}));
+        if(ov.length)secs.push({id:'ov',title:'Overdue',sub:'from earlier weeks',kind:'ov',items:ov});
+      }
+      secs.push({id:'wk',title:'This week',sub:'no set day',kind:'week',wn,items:items.filter(x=>x.wk)});
+      secs.push({id:'st',title:'Sticky',sub:'no date',kind:'sticky',items:sticky});
+      cols.push({id:'side',title:'No day',kind:'side',sections:secs,items:[].concat(...secs.map(x=>x.items))});
     }else if(_pl.by==='cat'){
       const all=items.concat(sticky);
       _plCats().forEach(c=>cols.push({id:'c'+c.id,title:c.name,color:c.color,kind:'cat',cat:c.id,wn,items:all.filter(x=>x.t.cat===c.id)}));
@@ -38762,24 +38792,22 @@ function _plColumns(){
     }
   }
   // empty category/priority columns are left out (except when nothing at all)
-  return cols.filter(c=>c.kind==='day'||c.kind==='week'||c.kind==='sticky'||c.kind==='ov'||c.items.length||c.id==='cnone'||c.id==='p0');
+  return cols.filter(c=>c.kind==='day'||c.kind==='side'||c.kind==='week'||c.kind==='sticky'||c.kind==='ov'||c.items.length||c.id==='cnone'||c.id==='p0');
 }
 function _plCard(x,col){
   const t=x.t,done=x.ov?false:_plDone(t,x.wn);
   const cat=_plCats().find(c=>c.id===t.cat);
   let meta=[];
   if(x.ov)meta.push(`<span class="pl-late">${x.ov.lateP?_ovLateTxt(x.ov.lateP):'past due'}</span>`);
-  else if(col.kind!=='day'){
-    if(x.st)meta.push('📌 Sticky');else if(x.wk)meta.push('This week');else if(x.ds&&_pl.show==='week')meta.push(_plDate(x.ds).toLocaleDateString('en-GB',{weekday:'short'}));
+  else if(col.kind==='cat'||col.kind==='prio'){
+    if(x.st)meta.push('📌');else if(x.wk)meta.push('this week');else if(x.ds&&_pl.show==='week')meta.push(_plDate(x.ds).toLocaleDateString('en-GB',{weekday:'short'}));
   }
   if(t.scope==='recurring')meta.push('↻');
   if(t.time)meta.push('⏱'+t.time);
   const drag=_plCanDrag()&&t.scope!=='recurring'&&!x.ov?' draggable="true"':'';
   return `<div class="pl-card${done?' done':''}" data-task-id="${t.id}" data-wn="${x.wn==null?'':x.wn}"${drag} style="--pc:${cat?cat.color:'#ced4da'}">
     <input type="checkbox" ${done?'checked':''} onchange="plTick('${t.id}',${x.ov?'null':x.wn})">
-    <div class="pl-txt tn-tap" onclick="tnOpen('${t.id}',event)">${awText(t.text)}${_duePillHtml(t,done)}${_taskExtras(t)}${meta.length?`<div class="pl-meta">${meta.join(' · ')}</div>`:''}</div>
-    ${_prioDotsHtml(t)}
-    <button class="pl-more" onclick="plMenu('${t.id}',this,${x.ov?'true':'false'})" aria-label="More">⋯</button>
+    <div class="pl-txt tn-tap" onclick="tnOpen('${t.id}',event)"><span class="pl-fl">${_prioDotsHtml(t)}<button class="pl-more" onclick="event.stopPropagation();plMenu('${t.id}',this,${x.ov?'true':'false'})" aria-label="More">⋯</button></span>${awText(t.text)}${_duePillHtml(t,done)}${_taskExtras(t)}${meta.length?` <span class="pl-meta">${meta.join(' · ')}</span>`:''}</div>
   </div>`;
 }
 function _plCanDrag(){try{return matchMedia('(pointer:fine)').matches;}catch(e){return false;}}
@@ -38810,23 +38838,36 @@ function plRender(){
         ${seg('by',byOpts)}
       </div>
       ${_awFilter?`<div class="pl-filter">${_awBarHtml()}</div>`:''}
-      <div class="pl-strip">${cols.map(c=>`<button onclick="plJump('${c.id}')" data-col="${c.id}">${c.title}<span>${c.items.length-doneOf(c).length}</span></button>`).join('')}</div>
+      <div class="pl-strip">${cols.map(c=>`<button onclick="plJump('${c.id}')" data-col="${c.id}">${c.kind==='side'?'No day':c.title}<span>${c.items.length-doneOf(c).length}</span></button>`).join('')}</div>
     </div>
     <div class="pl-cols">${cols.map(c=>{
+      if(c.slim){
+        const left=c.items.filter(x=>_awPass(x.t)&&!_plDone(x.t,x.wn)).length;
+        return `<section class="pl-col slim k-day past" id="plc-${c.id}" data-col="${c.id}" onclick="window._plPastOpen['${c.ds}']=true;plRender()" title="Open ${c.title}">
+          <div class="pl-slim"><b>${c.title}</b>${left?`<span class="pl-n on">${left}</span>`:'<span class="pl-n">✓</span>'}</div></section>`;
+      }
+      if(c.kind==='side'){
+        return `<section class="pl-col k-side" id="plc-side" data-col="side">${c.sections.map(x=>_plSecHtml(x,true)).join('')}</section>`;
+      }
+      return _plSecHtml(c,false);}).join('')}</div>`;
+  _prioDoneFn=null;
+  const cs=o.querySelector('.pl-cols');if(cs){cs.scrollLeft=keepX;cs.addEventListener('scroll',_plStripSync,{passive:true});}
+  _plDnD(o);_plTick();_plStripSync();
+}
+function _plSecHtml(c,isSec){
       const vis=c.items.filter(x=>_awPass(x.t));
       const live=vis.filter(x=>x.ov||!_plDone(x.t,x.wn)),dn=vis.filter(x=>!x.ov&&_plDone(x.t,x.wn));
       _prioDoneFn=t=>_plDone(t,c.wn!=null?c.wn:getWeekNumber(0));
       const sorted=c.kind==='ov'?live:_prioSortFlat(live.map(x=>x.t)).map(t=>live.find(x=>x.t===t));
       const open=!!window._plDoneOpen[c.id];
-      return `<section class="pl-col${c.today?' today':''}${c.past?' past':''} k-${c.kind}" id="plc-${c.id}" data-col="${c.id}"${c.color?` style="--cc:${c.color}"`:''}>
-        <header><b>${c.title}</b><span class="pl-n">${live.length||''}</span>${c.sub?`<div class="pl-sub">${c.sub}</div>`:''}</header>
+      const tag=isSec?'div':'section';
+      const reclose=c.kind==='day'&&c.past&&_pl.wOff===0&&window._plPastOpen[c.ds]?` <button class="pl-fold" onclick="event.stopPropagation();delete window._plPastOpen['${c.ds}'];plRender()" title="Fold">⇤</button>`:'';
+      return `<${tag} class="${isSec?'pl-sec':'pl-col'}${c.today?' today':''}${c.past?' past':''} k-${c.kind}" id="plc-${c.id}" data-col="${c.id}"${c.color?` style="--cc:${c.color}"`:''}>
+        <header><b>${c.title}</b>${reclose}<span class="pl-n">${live.length||''}</span>${c.sub?`<div class="pl-sub">${c.sub}</div>`:''}</header>
         <div class="pl-list">${sorted.map(x=>_plCard(x,c)).join('')||(c.kind==='ov'?'':'<div class="pl-empty">—</div>')}</div>
         ${dn.length?`<button class="pl-donebtn" onclick="window._plDoneOpen['${c.id}']=${!open};plRender()">${open?'▾':'▸'} Done · ${dn.length}</button>${open?`<div class="pl-list">${dn.map(x=>_plCard(x,c)).join('')}</div>`:''}`:''}
         ${c.kind!=='ov'?`<input class="pl-add" placeholder="＋ Add" onkeydown="if(event.key==='Enter'){plAdd('${c.id}',this.value);this.value='';}">`:''}
-      </section>`;}).join('')}</div>`;
-  _prioDoneFn=null;
-  const cs=o.querySelector('.pl-cols');if(cs){cs.scrollLeft=keepX;cs.addEventListener('scroll',_plStripSync,{passive:true});}
-  _plDnD(o);_plTick();_plStripSync();
+      </${tag}>`;
 }
 function _plTick(){
   const el=document.getElementById('pl-cd');if(!el)return;
@@ -38843,7 +38884,7 @@ function _plStripSync(){
   cs.querySelectorAll('.pl-col').forEach(c=>{const d=Math.abs(c.getBoundingClientRect().left-x);if(d<bd){bd=d;best=c.dataset.col;}});
   o.querySelectorAll('.pl-strip button').forEach(b=>b.classList.toggle('on',b.dataset.col===best));
 }
-function _plColById(id){return _plColumns().find(c=>c.id===id);}
+function _plColById(id){for(const c of _plColumns()){if(c.id===id)return c;for(const x of (c.sections||[]))if(x.id===id)return x;}return null;}
 function _plTask(id){return (S.planData||[]).find(t=>t.id===id);}
 function _plSaved(){try{_savePlanNow();}catch(e){}plRender();}
 function plTick(id,wn){
@@ -38919,12 +38960,13 @@ function _plDnD(o){
     c.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',c.dataset.taskId);e.dataTransfer.effectAllowed='move';c.classList.add('drag');});
     c.addEventListener('dragend',()=>c.classList.remove('drag'));
   });
-  o.querySelectorAll('.pl-col').forEach(col=>{
+  o.querySelectorAll('.pl-col:not(.k-side):not(.slim),.pl-sec').forEach(col=>{
     if(col.classList.contains('k-ov'))return;
     col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('drop');});
     col.addEventListener('dragleave',e=>{if(!col.contains(e.relatedTarget))col.classList.remove('drop');});
     col.addEventListener('drop',e=>{
       e.preventDefault();col.classList.remove('drop');
+      e.stopPropagation();
       const id=e.dataTransfer.getData('text/plain'),t=_plTask(id),c=_plColById(col.dataset.col);
       if(_plApply(t,c))_plSaved();
     });
@@ -38944,6 +38986,7 @@ function plNotes(){
   const wrap=n=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(){const r=f.apply(this,arguments);try{if(plIsOpen())setTimeout(plRender,0);}catch(e){}return r;};};
   ['planSaveTask','planDeleteTask','tnClose','awFilter','ovMove','ovDone','dnTo'].forEach(wrap);
 })();
+window.addEventListener('resize',()=>{if(plIsOpen()){clearTimeout(window._plRz);window._plRz=setTimeout(plRender,200);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&plIsOpen()&&!document.querySelector('#plan-task-modal,#tn-sheet,#pl-menu,#dn-menu'))plClose();});
 
 // ── Unfinished register: stays reachable after its slot ends ───────────────
@@ -41492,7 +41535,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v293';
+const APP_BUILD='v294';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
