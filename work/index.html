@@ -731,6 +731,59 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .wk-room-hdr,.wk-room-done{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;font-size:11px;font-weight:700;letter-spacing:.04em;cursor:pointer;border-bottom:1px solid #e2e8f0}
 .wk-room-hdr{background:#f1f5f9;color:#475569;text-transform:uppercase}
 .wk-room-done{background:#ebfbee;color:#2b8a3e;padding:10px 12px;font-size:12px}
+/* ── Focus mode ── */
+@media (min-width:900px){
+  body.fm-on .app{max-width:860px}
+  body.fm-on.fm-cols .app{max-width:1500px}
+  body.fm-on.fm-cols .plan-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;align-items:start}
+  body.fm-on.fm-cols .plan-grid>*{margin:0!important}
+}
+
+body.fm-on #sticky-header,body.fm-on .tabs,body.fm-on #tt-controls,body.fm-on #tt-float-toggle,body.fm-on .fm-open-btn{display:none!important}
+#fm-bar{position:fixed;top:0;left:0;right:0;z-index:420;background:#0f172a;color:#fff;padding:calc(6px + env(safe-area-inset-top)) 12px 8px;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+#fm-bar .fm-row1{display:flex;align-items:center;gap:6px}
+#fm-bar .fm-seg{display:flex;background:rgba(255,255,255,.1);border-radius:9px;padding:2px;gap:2px}
+#fm-bar .fm-seg button{font-size:12px;font-weight:700;padding:6px 12px;border:none;border-radius:7px;background:transparent;color:#cbd5e1;cursor:pointer}
+#fm-bar .fm-seg button.on{background:#fff;color:#0f172a}
+#fm-bar .fm-ic{font-size:13px;font-weight:700;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#e2e8f0;cursor:pointer}
+#fm-bar .fm-ic.on{background:#fff;color:#0f172a}
+#fm-bar .fm-wide-only{display:none}
+@media (min-width:900px){#fm-bar .fm-wide-only{display:inline}#fm-bar button.fm-wide-only{display:inline-block}}
+#fm-bar .fm-hero{display:flex;align-items:flex-end;gap:12px;margin-top:6px}
+#fm-bar .fm-hero-main{flex:1;min-width:0}
+#fm-bar .fm-next-l{font-size:12px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fm-bar .fm-next-l b{color:#fff;font-weight:700}
+#fm-bar .fm-cd{font-size:40px;line-height:1.05;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#fcd34d}
+#fm-bar .fm-now{font-size:11.5px;color:#a7f3d0;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fm-bar .fm-now span{color:#6ee7b7;opacity:.8}
+#fm-bar .fm-clock{font-size:15px;font-weight:700;color:#94a3b8;font-variant-numeric:tabular-nums;padding-bottom:6px}
+@media (min-width:900px){#fm-bar .fm-cd{font-size:56px}#fm-bar .fm-next-l{font-size:14px}#fm-bar .fm-clock{font-size:18px}}
+@media (min-width:900px){
+  body.fm-on.fm-cols .tv-cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+  body.fm-on.fm-cols .tv-tasks{position:sticky;top:var(--tsh-top,200px)}
+  body.fm-on.fm-cols .tv-tasks .task-sort-hdr{position:static}
+  body.fm-on.fm-notes{padding-right:350px}
+  body.fm-on #tab-sched,body.fm-on #tab-plan{max-width:none}
+}
+#fm-notes{position:fixed;z-index:415;background:#fffdf5;border:1px solid #f1e5bc;display:flex;flex-direction:column;overflow:hidden}
+@media (min-width:900px){#fm-notes{top:var(--hdr-h,120px);right:0;bottom:0;width:340px;border-width:0 0 0 1px}}
+@media (max-width:899px){#fm-notes{left:0;right:0;bottom:0;height:55vh;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.2)}}
+#fm-notes .dn-h{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid #f1e5bc}
+#fm-notes .dn-h b{flex:1;font-size:13px;color:#5c4813}
+#fm-notes .dn-h button{border:1px solid #e9dcaa;background:#fff;border-radius:7px;padding:3px 9px;font-size:13px;cursor:pointer;color:#5c4813}
+#fm-notes .dn-hint{font-size:10.5px;color:#a68a3a;padding:6px 12px 2px}
+#fm-notes .dn-list{flex:1;overflow:auto;padding:4px 8px}
+#fm-notes .dn-row{display:flex;align-items:flex-start;gap:6px;border-bottom:1px dashed #efe3b8;padding:3px 0}
+#fm-notes .dn-row textarea{flex:1;border:none;background:transparent;resize:none;font:inherit;font-size:13.5px;line-height:1.4;padding:5px 4px;color:#1f2937;outline:none;min-height:24px}
+#fm-notes .dn-row.done textarea{color:#adb5bd;text-decoration:line-through}
+#fm-notes .dn-more{border:none;background:none;font-size:16px;color:#a68a3a;cursor:pointer;padding:2px 6px}
+#fm-notes .dn-to{font-size:10px;font-weight:700;color:#2b8a3e;white-space:nowrap;padding-top:7px}
+#fm-notes .dn-add{margin:8px;padding:9px;border:1.5px dashed #e0cd8a;border-radius:9px;background:transparent;color:#8a6d1c;font-size:12.5px;font-weight:700;cursor:pointer}
+#dn-menu button{display:block;width:100%;text-align:left;border:none;background:#fff;padding:9px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid #f1f3f5}
+#dn-menu button:hover{background:#f8f9fa}
+#dn-menu button small{color:#868e96;font-size:11px}
+#dn-menu .dn-mh{font-size:10px;font-weight:800;color:#868e96;text-transform:uppercase;letter-spacing:.06em;padding:8px 12px 3px;background:#f8f9fa}
+#dn-menu .dn-none{font-size:12px;color:#adb5bd;padding:6px 12px 9px}
 .duty-times{background:#fff;border:1px solid var(--border);border-radius:10px;margin:0 0 10px;overflow:hidden}
 .duty-times-row{display:flex;align-items:center;gap:10px;padding:8px 10px}
 .duty-times-row+.duty-times-row{border-top:1px solid var(--border3)}
@@ -1346,6 +1399,7 @@ setTimeout(function(){var s=document.getElementById('boot-splash');if(!s)return;
       <button class="tt-week-btn" onclick="ttNavWeek(1)" aria-label="Next">›</button>
       <button class="edit-mode-btn" id="edit-mode-btn" style="display:none" onclick="ttEditMode?lockEditMode():requestEditMode()">✏️ Edit</button>
       <button class="tt-week-btn" id="tt-collapse-past-btn" onclick="toggleCollapsePastOpt()" title="Collapse/show past slots" style="font-size:13px">⬆</button>
+      <button class="tt-week-btn fm-open-btn" onclick="fmToggle()" title="Full screen (focus mode)">⛶</button>
       <button class="tt-week-btn" id="tt-options-btn" onclick="toggleTTOptions()" title="View options">⚙</button>
     </div>
   </div>
@@ -2858,7 +2912,7 @@ try{supa.auth.onAuthStateChange(function(ev,sess){
 const SUPA_TABLE='work_app_data';
 
 // Keys that should sync to Supabase (everything important)
-const SYNC_KEYS=['dutySchedule','nameLists','dutyPosts','tutorAttendance','freeTimePlan','meetingPoints','specialDays','ccState','settings','tutors','students','archived','ttCustom','ttDefaults',
+const SYNC_KEYS=['dayNotes','dutySchedule','nameLists','dutyPosts','tutorAttendance','freeTimePlan','meetingPoints','specialDays','ccState','settings','tutors','students','archived','ttCustom','ttDefaults',
   'slotNotes','calCustomEvents','hawkingStatus','classData','classLeave','pointsLog',
   'boarderRooms','hwkCollapseState','nightDuties','fridayDuties','fridayTermRange',
   'linksData','holidaysData','schoolYear','tutorMeetings','globalDefault',
@@ -26896,6 +26950,7 @@ function renderTodayView(){
     </div>`;
   });
 
+  const _schedHtml=html;html='';
   // Inject plan tasks for this day
   const _wNumDay=getWeekNumber(weekOffset);
   const _isTodayView=_dateToStr(date)===_todayStr();
@@ -26998,7 +27053,7 @@ function renderTodayView(){
   }
 
   if(!_planTs.length&&_isTodayView){const _ob=_ovBoxHtml();if(_ob)html+=`<div style="margin-top:.75rem;padding:.5rem .25rem 0">${_ob}</div>`;}
-  el.innerHTML=_dayPointsSummaryHtml(dayName,offset)+html;
+  el.innerHTML=_dayPointsSummaryHtml(dayName,offset)+`<div class="tv-cols"><div class="tv-sched">${_schedHtml}</div><div class="tv-tasks">${html}</div></div>`;
   _ovBadgeUpdate();
   _ttAfterRender(()=>curIdx>=0?document.getElementById('tslot-'+curIdx):null,_keepY);
 }
@@ -27036,7 +27091,9 @@ function _syncHeaderHeight(){
   try{
     const root=document.documentElement.style;
     const h=document.getElementById('sticky-header');
-    if(h&&h.classList.contains('visible')){
+    const fb=document.body.classList.contains('fm-on')&&document.getElementById('fm-bar');
+    if(fb){const hh=Math.ceil(fb.getBoundingClientRect().height);if(hh>0){root.setProperty('--hdr-h',hh+'px');document.body.style.paddingTop=hh+'px';}}
+    else if(h&&h.classList.contains('visible')){
       const hh=Math.ceil(h.getBoundingClientRect().height);
       if(hh>0){root.setProperty('--hdr-h',hh+'px');document.body.style.paddingTop=hh+'px';}
     }
@@ -27980,6 +28037,7 @@ function renderWeekTasksView(){
     <div class="plan-wk-lbl${ttWeekOffset===0?' cur':''}" id="plan-wk-lbl">W${wNum} · ${fmtD(mon)} – ${fmtD(fri)}<small>${_rel}</small></div>
     ${ttWeekOffset!==0?'<button class="plan-wk-now" onclick="planNavWeek(0)">This week</button>':''}
     <button class="plan-wk-btn" onclick="planNavWeek(1)" aria-label="Next week">›</button>
+    <button class="plan-wk-btn fm-open-btn" onclick="fmToggle()" title="Full screen (focus mode)">⛶</button>
   </div>
   <div class="plan-view-toggle">
     <button class="plan-tog-btn${viewMode==='day'?' active':''}" onclick="setPlanView('day')">By Day</button>
@@ -28053,6 +28111,7 @@ function renderWeekTasksView(){
     const daysToShow=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].filter(d=>byDay[d]&&byDay[d].length);
     const daysWithDate=DAYS_ORDER.map((d,i)=>{const date=new Date(mon);date.setDate(mon.getDate()+i);return{d,date};});
 
+    html+='<div class="plan-grid">';
     daysToShow.forEach(day=>{
       const info=daysWithDate.find(x=>x.d===day);
       const dateStr=info?info.date.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
@@ -28073,11 +28132,13 @@ function renderWeekTasksView(){
         ${(_taskSortMode()==='prio'?_prioSortFlat(byDay['__none']):_prioSortGrouped(byDay['__none'])).map(taskCard).join('')}
       </div>`;
     }
+    html+='</div>';
     if(!nonSticky.length&&!sticky.length){
       html+=`<div style="text-align:center;padding:2rem 1rem;color:#adb5bd;font-size:13px">No tasks this week.<br>Tap + to add one.</div>`;
     }
   } else {
     // Group by category
+    html+='<div class="plan-grid">';
     cats.forEach(cat=>{
       const catTasks=nonSticky.filter(t=>t.cat===cat.id);
       if(!catTasks.length)return;
@@ -28098,6 +28159,7 @@ function renderWeekTasksView(){
         <div class="plan-day-col">${_prioSort(uncat).map(taskCard).join('')}</div>
       </div>`;
     }
+    html+='</div>';
     if(!nonSticky.length&&!sticky.length){
       html+=`<div style="text-align:center;padding:2rem 1rem;color:#adb5bd;font-size:13px">No tasks this week.</div>`;
     }
@@ -38298,6 +38360,206 @@ function _brMaybeFold(name){
 }
 
 
+
+// ══ FOCUS MODE ══════════════════════════════════════════════════════════════
+// Full-screen planner: app bars hidden, a big countdown to the next event with
+// a small clock, Day / Week / Plan, and on a laptop the day laid out in columns
+// with a scratchpad for the day beside it. The screen stays on while it's open.
+let _fmT=null,_fmWakeMine=false;
+function _fmWide(){return window.innerWidth>=900;}
+function fmToggle(){document.body.classList.contains('fm-on')?fmClose():fmOpen();}
+function fmOpen(){
+  if(ttEditMode)try{lockEditMode();}catch(e){}
+  document.body.classList.add('fm-on');
+  try{if(localStorage.getItem('fm_cols')!=='0')document.body.classList.add('fm-cols');}catch(e){}
+  let bar=document.getElementById('fm-bar');
+  if(!bar){bar=document.createElement('div');bar.id='fm-bar';document.body.appendChild(bar);}
+  bar.innerHTML=`<div class="fm-row1">
+      <div class="fm-seg" id="fm-seg"><button onclick="fmView('day')" data-v="day">Day</button><button onclick="fmView('week')" data-v="week">Week</button><button onclick="fmView('plan')" data-v="plan">Plan</button></div>
+      <span style="flex:1"></span>
+      <button class="fm-ic" id="fm-notes-btn" onclick="fmNotesToggle()" title="Notes for the day">📝<span class="fm-wide-only"> Notes</span></button>
+      <button class="fm-ic fm-wide-only" id="fm-cols-btn" onclick="fmArrange()" title="Lay the day out in columns">⇔ Arrange</button>
+      <button class="fm-ic" onclick="fmClose()" title="Leave full screen">✕</button>
+    </div>
+    <div class="fm-hero" id="fm-hero"></div>`;
+  try{if(localStorage.getItem('fm_notes')==='1')fmNotesShow(true);}catch(e){}
+  // already on the planner page? stay there; otherwise open the schedule
+  if(_activeMainTab!=='plan'&&_activeMainTab!=='sched')try{showTab('sched');}catch(e){}
+  _fmTick();clearInterval(_fmT);_fmT=setInterval(_fmTick,1000);
+  if('wakeLock' in navigator&&!_wakeLock){_fmWakeMine=true;try{_amRequestWakeLock();}catch(e){}}
+  _fmAfterLayout();
+}
+function fmClose(){
+  document.body.classList.remove('fm-on','fm-cols','fm-notes');
+  document.getElementById('fm-bar')?.remove();
+  document.getElementById('fm-notes')?.remove();
+  clearInterval(_fmT);_fmT=null;
+  if(_fmWakeMine&&_wakeLock&&!_amOpen){try{_wakeLock.release();}catch(e){}_wakeLock=null;}
+  _fmWakeMine=false;
+  _fmAfterLayout();
+}
+function _fmAfterLayout(){
+  setTimeout(()=>{try{_syncHeaderHeight();}catch(e){}try{_syncStickyTops();}catch(e){}try{renderTimetable();}catch(e){}},30);
+}
+function fmView(v){
+  if(v==='plan'){try{showPlanTab(document.getElementById('plan-fab'));}catch(e){}}
+  else{
+    if(_activeMainTab!=='sched')try{showTab('sched');}catch(e){}
+    try{setTTView(v==='week'?'full':'today',document.getElementById(v==='week'?'tt-btn-full':'tt-btn-today'));}catch(e){}
+  }
+  _fmTick();_fmAfterLayout();
+}
+function fmArrange(){
+  const on=!document.body.classList.contains('fm-cols');
+  document.body.classList.toggle('fm-cols',on);
+  try{localStorage.setItem('fm_cols',on?'1':'0');}catch(e){}
+  _fmTick();_fmAfterLayout();
+}
+function _fmCd(mins){
+  const t=Math.max(0,Math.round(mins*60)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),sec=t%60;
+  return h?h+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0'):m+':'+String(sec).padStart(2,'0');
+}
+function _fmTick(){
+  const hero=document.getElementById('fm-hero');if(!hero)return;
+  const now=new Date(),nm=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+  const clock=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  let next=null,cur=null;
+  try{next=amGetNext();}catch(e){}
+  try{const c=amGetCtx();if(c&&c.label&&c.et)cur=c;}catch(e){}
+  let big;
+  if(next)big=`<div class="fm-next-l">Next · <b>${_omniEsc(next.label||'')}</b> <span>at ${next.st}</span></div><div class="fm-cd">${_fmCd(next.minUntil)}</div>`;
+  else big=`<div class="fm-next-l">Nothing else today</div>`;
+  const nowLine=cur?`<div class="fm-now">Now · ${_omniEsc(cur.label)} · ends ${cur.et} <span>(${_fmCd(t2m(cur.et)-nm)})</span></div>`:'';
+  hero.innerHTML=`<div class="fm-hero-main">${big}${nowLine}</div><div class="fm-clock">${clock}</div>`;
+  // which view is showing
+  const v=_activeMainTab==='plan'?'plan':(typeof ttView!=='undefined'&&ttView==='full'?'week':'day');
+  document.querySelectorAll('#fm-seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  const cb=document.getElementById('fm-cols-btn');if(cb)cb.classList.toggle('on',document.body.classList.contains('fm-cols'));
+  const nb=document.getElementById('fm-notes-btn');if(nb)nb.classList.toggle('on',document.body.classList.contains('fm-notes'));
+}
+window.addEventListener('resize',()=>{if(document.body.classList.contains('fm-on'))_fmAfterLayout();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('fm-on')&&!document.querySelector('.modal-overlay.open,#plan-task-modal,#mp-sheet,#tn-sheet,#br-sheet'))fmClose();});
+
+// ── Notes for the day (scratchpad) ─────────────────────────────────────────
+// One thought per line. Any line can become a task, a meeting point or a note
+// on a task; it then greys out with where it went, so nothing is lost twice.
+function _dnAll(){try{return JSON.parse(localStorage.getItem('dayNotes')||'{}')||{};}catch(e){return{};}}
+function _dnSave(o){
+  // keep the last 60 days
+  try{const keys=Object.keys(o).sort();while(keys.length>60)delete o[keys.shift()];}catch(e){}
+  try{localStorage.setItem('dayNotes',JSON.stringify(o));}catch(e){}
+}
+let _dnDay=null,_dnT=null;
+function _dnList(){const a=_dnAll();return a[_dnDay]||[];}
+function _dnPut(list){const a=_dnAll();const l=list.filter(x=>(x.t||'').trim()||x.to);if(l.length)a[_dnDay]=l;else delete a[_dnDay];_dnSave(a);}
+function fmNotesToggle(){fmNotesShow(!document.body.classList.contains('fm-notes'));}
+function fmNotesShow(on){
+  document.body.classList.toggle('fm-notes',on);
+  try{localStorage.setItem('fm_notes',on?'1':'0');}catch(e){}
+  document.getElementById('fm-notes')?.remove();
+  if(on){
+    _dnDay=_dnDay||_todayStr();
+    const el=document.createElement('div');el.id='fm-notes';document.body.appendChild(el);
+    _dnRender();
+    const l=_dnList();if(!l.length)setTimeout(()=>dnAdd(),50);
+  }
+  _fmTick();_fmAfterLayout();
+}
+function _dnNice(ds){const t=_todayStr();if(ds===t)return 'Today';return new Date(ds+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});}
+function dnDay(dir){const d=new Date(_dnDay+'T00:00:00');d.setDate(d.getDate()+dir);_dnDay=_dateToStr(d);_dnRender();}
+function _dnRender(){
+  const el=document.getElementById('fm-notes');if(!el)return;
+  const list=_dnList();
+  const toLbl={task:'→ task',sticky:'→ sticky task',point:'→ meeting point',note:'→ task note'};
+  el.innerHTML=`<div class="dn-h"><button onclick="dnDay(-1)">‹</button><b>📝 Notes · ${_dnNice(_dnDay)}</b><button onclick="dnDay(1)">›</button><button class="dn-x" onclick="fmNotesShow(false)">✕</button></div>
+    <div class="dn-hint">One thought per line. Tap ⋯ to turn a line into a task, a meeting point or a note on a task.</div>
+    <div class="dn-list">${list.map(x=>`<div class="dn-row${x.to?' done':''}" data-id="${x.id}">
+      <textarea rows="1" data-id="${x.id}" oninput="dnText(this)" onkeydown="dnKey(event,this)" ${x.to?'readonly':''} placeholder="Type a thought…">${_omniEsc(x.t||'')}</textarea>
+      ${x.to?`<span class="dn-to">${toLbl[x.to]||'done'}</span>`:`<button class="dn-more" onclick="dnMenu('${x.id}',this)">⋯</button>`}
+    </div>`).join('')}</div>
+    <button class="dn-add" onclick="dnAdd()">＋ New line</button>`;
+  el.querySelectorAll('textarea').forEach(t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px';});
+}
+function dnAdd(afterId){
+  const list=_dnList();const it={id:'dn'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:''};
+  const i=afterId?list.findIndex(x=>x.id===afterId):-1;
+  if(i>=0)list.splice(i+1,0,it);else list.push(it);
+  const a=_dnAll();a[_dnDay]=list;_dnSave(a);_dnRender();
+  setTimeout(()=>{const t=document.querySelector('#fm-notes textarea[data-id="'+it.id+'"]');if(t)t.focus();},30);
+}
+function dnText(ta){
+  ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';
+  const list=_dnList();const it=list.find(x=>x.id===ta.dataset.id);if(!it)return;it.t=ta.value;
+  const a=_dnAll();a[_dnDay]=list;clearTimeout(_dnT);_dnT=setTimeout(()=>_dnSave(a),400);
+}
+function dnKey(e,ta){
+  let touch=false;try{touch=matchMedia('(pointer:coarse)').matches;}catch(_){}
+  if(e.key==='Enter'&&!e.shiftKey&&!touch){e.preventDefault();clearTimeout(_dnT);dnText(ta);_dnPut(_dnList());dnAdd(ta.dataset.id);}
+  if(e.key==='Backspace'&&!ta.value){e.preventDefault();const l=_dnList().filter(x=>x.id!==ta.dataset.id);const a=_dnAll();if(l.length)a[_dnDay]=l;else delete a[_dnDay];_dnSave(a);_dnRender();}
+}
+function _dnMeetings(){
+  // meetings from today to the end of next week, soonest first
+  const out=[],td=_todayStr();
+  for(let off=0;off<2;off++){
+    ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(dn=>{
+      const ds=_mpDate(off,dn);if(ds<td)return;
+      for(let i=0;i<SLOTS.length;i++){
+        const c=getCustomForWeek(off,i,dn)||getBaseCell(i,dn);
+        if(!c||!(c.cat==='meeting'||c.tp==='meeting'||c.tp==='tmtg'))continue;
+        out.push({off,i,dn,ds,label:c.l||'Meeting',st:c.customStartTime||getSlotTime(i)});
+      }
+    });
+  }
+  return out.sort((a,b)=>(a.ds+a.st)<(b.ds+b.st)?-1:1).slice(0,8);
+}
+function _dnTodayTasks(){
+  const td=_todayStr();
+  return (S.planData||[]).filter(t=>t&&!t.archived&&!t.dropped&&!t.say&&(t.scope==='sticky'||(t.scope==='day'&&t.date===td))).slice(0,15);
+}
+function dnMenu(id,btn){
+  document.getElementById('dn-menu')?.remove();
+  const it=_dnList().find(x=>x.id===id);if(!it||!(it.t||'').trim())return;
+  const m=document.createElement('div');m.id='dn-menu';
+  const r=btn.getBoundingClientRect();
+  m.style.cssText=`position:fixed;z-index:10060;right:${Math.max(8,innerWidth-r.right)}px;top:${Math.min(r.bottom+4,innerHeight-360)}px;width:260px;max-height:340px;overflow:auto;background:#fff;border:1px solid #dee2e6;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25)`;
+  const mt=_dnMeetings(),tk=_dnTodayTasks();
+  m.innerHTML=`<button onclick="dnTo('${id}','task')">✓ Task for today</button>
+    <button onclick="dnTo('${id}','sticky')">📌 Sticky task (no date)</button>
+    <div class="dn-mh">Meeting point for…</div>
+    ${mt.length?mt.map(x=>`<button onclick="dnTo('${id}','point','${x.off}|${x.i}|${x.dn}|${_omniEsc(x.label).replace(/'/g,'')}')">🗒 ${_omniEsc(x.label)} <small>${_dnNice(x.ds)} ${x.st}</small></button>`).join(''):'<div class="dn-none">No meetings this week or next</div>'}
+    <div class="dn-mh">Note on a task…</div>
+    ${tk.length?tk.map(t=>`<button onclick="dnTo('${id}','note','${t.id}')">📝 ${_omniEsc(String(t.text||'').slice(0,40))}</button>`).join(''):'<div class="dn-none">No tasks today</div>'}`;
+  document.body.appendChild(m);
+  setTimeout(()=>document.addEventListener('click',function h(e){if(!m.contains(e.target)){m.remove();document.removeEventListener('click',h,true);}},true),0);
+}
+function dnTo(id,kind,arg){
+  document.getElementById('dn-menu')?.remove();
+  const list=_dnList();const it=list.find(x=>x.id===id);if(!it)return;
+  const text=(it.t||'').trim();if(!text)return;
+  const td=_todayStr(),dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(td+'T00:00:00').getDay()];
+  try{
+    if(kind==='task'||kind==='sticky'){
+      const t={id:'t'+Date.now().toString(36),text,cat:''};
+      if(kind==='task')Object.assign(t,{scope:'day',date:td,day:dn,weekNum:getWeekNumber(0)});else t.scope='sticky';
+      S.planData=S.planData||[];S.planData.push(t);_savePlanNow();
+      showToastMsg(kind==='task'?'✓ Added to today':'📌 Added as a sticky task','#2b8a3e');
+    }else if(kind==='point'){
+      const [off,i,day,label]=arg.split('|');
+      const key=_mpKey(+off,+i,day);const all=_mpAll();
+      const m=all[key]||{title:label||'Meeting',date:_mpDate(+off,day),items:[]};
+      m.items=m.items||[];m.items.push({id:_mpId(),t:text,type:null,who:[],at:Date.now()});
+      all[key]=m;_mpSaveAll(all);
+      showToastMsg('🗒 Added to '+(label||'the meeting'),'#15803d');
+    }else if(kind==='note'){
+      const t=(S.planData||[]).find(x=>x.id===arg);if(!t)return;
+      t.notes=t.notes||[];t.notes.push({id:'n'+Date.now().toString(36),t:text,d:td});_savePlanNow();
+      showToastMsg('📝 Note added to the task','#495057');
+    }
+  }catch(e){console.warn(e);return;}
+  it.to=kind;_dnPut(list);_dnRender();
+  try{renderTimetable();}catch(e){}try{renderWeekTasksView();}catch(e){}
+}
+
 // ── Unfinished register: stays reachable after its slot ends ───────────────
 // A late student can keep the morning register open past 07:30. When the
 // register's slot has ended but boarders are still unregistered, live mode
@@ -40844,7 +41106,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v291';
+const APP_BUILD='v292';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
