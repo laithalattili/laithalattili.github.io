@@ -24031,10 +24031,43 @@ function openEditStudent(name){
   const s=(STUDENTS||[]).find(x=>x.name===name);if(!s)return;
   document.getElementById('person-modal-title').textContent='Edit Student';
   document.getElementById('person-modal-body').innerHTML=`
-    <div class="input-row"><label>Name</label><input type="text" id="pm-name" value="${s.name.replace(/"/g,'&quot;')}" disabled title="Names key all history — renaming would orphan notes and registers"></div>`
+    <div class="input-row"><label>Name</label><input type="text" id="pm-name" value="${s.name.replace(/"/g,'&quot;')}"></div>
+    <div style="font-size:10.5px;color:#868e96;margin:-4px 0 8px">Fixing a typo? Registers, leave, notes, sanctions and rooms move to the new spelling too.</div>`
     +_studentFieldsHtml(s);
   window._personMode='student-edit';window._personEditName=name;
   document.getElementById('person-modal').classList.add('open');
+}
+// Rename a student everywhere their name is the key: this app's data and the shared
+// boarding tables (the Boarding app reads the same rows, so it follows automatically).
+function _renameStudent(oldN,newN){
+  const rn=x=>x===oldN?newN:x;
+  (STUDENTS||[]).forEach(s=>{if(s.name===oldN)s.name=newN;});
+  if(HAWKING_STATUS[oldN]){HAWKING_STATUS[newN]=HAWKING_STATUS[oldN];delete HAWKING_STATUS[oldN];}
+  (BOARDER_ROOMS||[]).forEach(r=>{if(Array.isArray(r.boarders))r.boarders=r.boarders.map(rn);if(Array.isArray(r.students))r.students=r.students.map(rn);});
+  try{(POINTS_LOG||[]).forEach(e=>{if(e&&e.student===oldN)e.student=newN;});}catch(e){}
+  try{(DET_LOG||[]).forEach(e=>{if(e&&e.student===oldN)e.student=newN;});saveDetLog();}catch(e){}
+  try{Object.values(TUTOR_CHECKS||{}).forEach(d=>{if(d&&d[oldN]){d[newN]=d[oldN];delete d[oldN];}});saveTutorChecks();}catch(e){}
+  try{let ch=false;(S.planData||[]).forEach(t=>{if(t&&t.student===oldN){t.student=newN;ch=true;}});if(ch)localStorage.setItem('planData',JSON.stringify(S.planData));}catch(e){}
+  [_brStates&&_brStates.morning,_brStates&&_brStates.prep,_brStates&&_brStates.hoob,_brStateMerged,_nurseMap,_commentMap,window._cachedExcusedMap,window._lastExcusedMap].forEach(m=>{try{if(m&&m[oldN]!==undefined){m[newN]=m[oldN];delete m[oldN];}}catch(e){}});
+  try{const q=JSON.parse(localStorage.getItem('stuRenameQ')||'[]');q.push({o:oldN,n:newN,t:_STU_RN_TABLES.slice()});localStorage.setItem('stuRenameQ',JSON.stringify(q));}catch(e){}
+  _renameFlush(true);
+}
+const _STU_RN_TABLES=['boarding_registrations','boarding_registration_history','boarding_leaves','boarding_penalties','boarding_medical','boarding_comments','boarding_activity_schedules','boarding_activity_instances','student_notes'];
+// Server side of a rename; anything that fails (offline) is retried on the next app start
+async function _renameFlush(announce){
+  let q=[];try{q=JSON.parse(localStorage.getItem('stuRenameQ')||'[]');}catch(e){}
+  if(!q.length)return;
+  for(const job of q){
+    const left=[];
+    for(const t of job.t){
+      try{const r=await supa.from(t).update({student_name:job.n}).eq('student_name',job.o);if(r&&r.error)throw r.error;}
+      catch(e){left.push(t);console.warn('rename',t,e);}
+    }
+    job.t=left;
+  }
+  const rest=q.filter(j=>j.t.length);
+  try{localStorage.setItem('stuRenameQ',JSON.stringify(rest));}catch(e){}
+  if(announce)showToastMsg(rest.length?'⚠ Renamed here; the shared records will follow when you are back online':'✓ Renamed everywhere',rest.length?'#d97706':'#16a34a');
 }
 function closePersonModal(){document.getElementById('person-modal').classList.remove('open');}
 function _readStudentFields(target){
@@ -24060,6 +24093,12 @@ function savePersonModal(){
     savePeople();renderSettingsPeople();
   }else if(window._personMode==='student-edit'){
     const s=(STUDENTS||[]).find(x=>x.name===window._personEditName);if(!s)return;
+    const newName=gv('pm-name').trim().replace(/\s+/g,' ');
+    if(newName&&newName!==s.name){
+      if((STUDENTS||[]).some(x=>x!==s&&x.name.toLowerCase()===newName.toLowerCase())){alert('There is already a student called "'+newName+'".');return;}
+      if(!confirm('Rename "'+s.name+'" to "'+newName+'"?\n\nTheir registers, leave, notes, sanctions, room and points move to the new name (in the Boarding app too).'))return;
+      _renameStudent(s.name,newName);
+    }
     _readStudentFields(s);
     savePeople();saveListsData();renderSettingsPeople();
   }else{
@@ -25650,12 +25689,21 @@ function spdCopy(ds){
   showToastMsg('✦ Copied to '+new Date(to+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}),'#495057');
 }
 // Blocks
-function spdBlockEdit(ds,id){
+// Long-press a time on a special day (week view cell): edit the block there, or add one from that time
+let _spdLpT=null,_spdLpFired=false;
+function _spdLpStart(ds,hhmm){clearTimeout(_spdLpT);_spdLpT=setTimeout(()=>{_spdLpT=null;_spdLpFired=true;setTimeout(()=>{_spdLpFired=false;},700);if(navigator.vibrate)try{navigator.vibrate(40);}catch(e){}spdBlockAt(ds,hhmm);},500);}
+function _spdLpEnd(){if(_spdLpT){clearTimeout(_spdLpT);_spdLpT=null;}}
+function spdBlockAt(ds,hhmm){
+  const s=_spdGet(ds);if(!s)return;
+  const m=t2m(hhmm),b=_spdBlocks(s).find(x=>t2m(x.st)<=m&&t2m(x.et)>m);
+  spdBlockEdit(ds,b?b.id:'',b?null:hhmm);
+}
+function spdBlockEdit(ds,id,startAt){
   const s=_spdGet(ds);if(!s)return;
   const b=id?(s.blocks||[]).find(x=>x.id===id):null;
-  // a new block starts where the last one ended
+  // a new block starts where the last one ended (or at the time you long-pressed)
   const last=_spdBlocks(s).slice(-1)[0];
-  const st=b?b.st:(last?last.et:'09:00');
+  const st=b?b.st:(startAt||(last?last.et:'09:00'));
   const et=b?b.et:(()=>{const m=t2m(st)+60;return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');})();
   _spdSheet(`<div style="font-size:15px;font-weight:800">${b?'Edit block':'Add block'}</div>
     <div style="font-size:11px;color:#868e96;margin-top:2px">${_esc(s.title)}</div>
@@ -25692,7 +25740,7 @@ function _spdDayHtml(ds,s,isToday,nm){
   const bl=_spdBlocks(s);
   const rows=bl.map(b=>{
     const now=isToday&&nm>=t2m(b.st)&&nm<t2m(b.et),past=isToday&&nm>=t2m(b.et);
-    return `<div class="spd-blk${now?' now':''}${past?' past':''}" data-spd-blk="${b.id}" style="background:${_spdTint(c,'14')};border-color:${_spdTint(c,'33')}" onclick="spdBlockEdit('${ds}','${b.id}')">
+    return `<div class="spd-blk${now?' now':''}${past?' past':''}" data-spd-blk="${b.id}" style="background:${_spdTint(c,'14')};border-color:${_spdTint(c,'33')}" onclick="spdBlockEdit('${ds}','${b.id}')" oncontextmenu="event.preventDefault();spdBlockEdit('${ds}','${b.id}')">
       <span class="spd-blk-t" style="color:${c}">${b.st}–${b.et}</span><span class="spd-blk-n">${_esc(b.t)}</span>${now?'<span style="font-size:10px;font-weight:800;color:#f59f00">NOW</span>':''}</div>`;
   }).join('');
   return `<div class="spd-banner" id="spd-banner" style="background:${_spdTint(c,'14')};border-color:${_spdTint(c,'55')};color:${c}">
@@ -27455,7 +27503,8 @@ function renderTimetable(){
         const _bs=_spdBlocks(_spdW).filter(b=>t2m(b.st)>=_s0&&t2m(b.st)<_s1);
         const _in=_spdBlocks(_spdW).some(b=>t2m(b.st)<_s1&&t2m(b.et)>_s0);
         const _spdCls='tt-cell'+(isPastCell?' spd-past':'')+(isCurCell?' spd-cur':'');
-        h+=`<td class="${_spdCls}" data-spd-cell="1" style="background:${_spdTint(_spdW.color,_in?'2e':'12')}" onclick="openDayMenu('${d}',${offset})">${_bs.map(b=>`<div style="font-size:8px;font-weight:700;color:${_spdW.color};line-height:1.2;padding:1px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_esc(b.t)}</div>`).join('')}</td>`;
+        const _spdDs=dayDateStrs[activeDays.indexOf(d)],_spdT=getSlotTime(idx);
+        h+=`<td class="${_spdCls}" data-spd-cell="1" style="background:${_spdTint(_spdW.color,_in?'2e':'12')}" onclick="if(!_spdLpFired)openDayMenu('${d}',${offset})" oncontextmenu="event.preventDefault();spdBlockAt('${_spdDs}','${_spdT}')" ontouchstart="_spdLpStart('${_spdDs}','${_spdT}')" ontouchend="_spdLpEnd()" ontouchmove="_spdLpEnd()">${_bs.map(b=>`<div style="font-size:8px;font-weight:700;color:${_spdW.color};line-height:1.2;padding:1px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_esc(b.t)}</div>`).join('')}</td>`;
         return;
       }
 
@@ -29481,6 +29530,11 @@ async function _fetchRegPenalties(){
 // PAINT FIRST: render instantly from cached data, refresh both queries in
 // parallel in the background, re-render once only if something changed.
 async function renderHawkingRegister(el, preloadedMap){
+  // opened without a load (app reopened on My House, or left open overnight): load, then repaint
+  if(_brLoadedDate!==_brToday()){
+    try{_brSubscribeRealtime();}catch(e){}
+    _brEnsureToday().then(()=>{if(_hwkFilter==='register'&&document.getElementById('hawking-list-content')===el)renderHawkingRegister(el,preloadedMap);});
+  }
   const cachedExc=preloadedMap||window._cachedExcusedMap||null;
   const cachedPen=(_regPenCache.date===_todayStr())?_regPenCache.map:{};
   _renderHawkingRegisterNow(el,cachedExc||{},cachedPen);
@@ -29525,6 +29579,7 @@ function _hwkRegTap(name,status){
   const prev=_brStates[sess][name]||{};
   if(cur===status)delete _brStates[sess][name];
   else _brStates[sess][name]={...prev,status,updatedAt:new Date().toISOString(),updatedBy:'HSM'};
+  _brPendSet(sess,name,_brStates[sess][name]||null);const _pendT=_brPendW.get(sess+'|'+name).t;
   if(sess===_brCurrentSession){if(_brStates[sess][name])_brState[name]=_brStates[sess][name];else delete _brState[name];}
   // newest registration per student across sessions (what other screens show)
   let best=null;Object.entries(_brStates).forEach(([s,m])=>{const d=m&&m[name];if(d&&(!best||(d.updatedAt||'')>(best.updatedAt||'')))best={...d,session:s};});
@@ -29544,6 +29599,7 @@ function _hwkRegTap(name,status){
           if(r&&r.error)throw r.error;
         }
         supa.from('boarding_registration_history').insert({student_name:name,register_date:today,previous_status:cur||null,new_status:cur===status?null:status,changed_by:'HSM',session_type:sess}).then(()=>{},()=>{});
+        {const _pw=_brPendW.get(sess+'|'+name);if(_pw&&_pw.t===_pendT)_brPendDone(sess,name);}
         return;
       }catch(e){if(a===2){console.warn('My House register save failed',e);try{showToastMsg('✗ Register not saved — check connection','#dc2626');}catch(_){}}else await new Promise(r=>setTimeout(r,600*(a+1)));}
     }
@@ -29648,7 +29704,8 @@ function _renderHawkingRegisterNow(el, excusedMap, _penaltyMap){
         depBtn=`<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap"><button onclick="_undoDeparture('${_lid}')" style="font-size:10px;padding:3px 8px;border-radius:4px;border:1px solid #d1d5db;background:#f9fafb;color:#6b7280;cursor:pointer">↩ Undo</button>${_retBtnL}</div>`;
       }
     }
-    const timeStr=updatedAt?`<span style="font-size:9px;color:#9ca3af;display:block;margin-top:1px">${updatedAt}${updatedBy?' · '+updatedBy:''}</span>`:'';
+    // always one line tall, ticked or not, so a tap never makes the row grow or shift
+    const timeStr=`<span style="font-size:9px;color:#9ca3af;display:block;margin-top:1px;height:12px;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${updatedAt?updatedAt+(updatedBy?' · '+updatedBy:''):'&nbsp;'}</span>`;
     // Penalty badges
     const penalties=_penaltyMap[p.name]||[];
     const hasWake=penalties.some(x=>x.infraction_type==='late_wake');
@@ -29660,7 +29717,7 @@ function _renderHawkingRegisterNow(el, excusedMap, _penaltyMap){
     rows+=`<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #f1f5f9;background:${rowBg}">
       <span style="font-size:10px;color:#d1d5db;min-width:18px;text-align:right;font-variant-numeric:tabular-nums">${i+1}</span>
       <div style="flex:1;min-width:0">
-        <div style="font-size:13px;font-weight:500;color:#111">
+        <div style="font-size:13px;font-weight:500;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
           <span onclick="openCommentModal('${p.name}')" style="cursor:pointer;border-bottom:1px dotted #ccc">${p.name}</span>
           ${(_nurseMap[p.name]||[]).length?`<span style="font-size:10px;color:#a855f7;margin-left:4px">🏥×${(_nurseMap[p.name]||[]).length}</span>`:''}
           ${(_commentMap[p.name]||[]).length?'<span style="font-size:10px;color:#60a5fa;margin-left:4px">💬</span>':''}
@@ -29675,11 +29732,11 @@ function _renderHawkingRegisterNow(el, excusedMap, _penaltyMap){
         </span>`:''}
         ${penBadges}${excuseInfo?'':timeStr}
       </div>
-      <button onclick="logNurseVisit('${p.name}')" style="font-size:12px;padding:3px 6px;border-radius:5px;border:1px solid ${(_nurseMap[p.name]||[]).length?'#a855f7':'#e5e7eb'};background:${(_nurseMap[p.name]||[]).length?'#f3e8ff':'#fff'};color:${(_nurseMap[p.name]||[]).length?'#7c3aed':'#aaa'};cursor:pointer" title="Log nurse visit">🏥</button>
-      <button onclick="openGateMsg({name:'${p.name.replace(/'/g,"\'")}',leaveType:'${(excuseInfo&&excuseInfo.type)||''}'})" style="font-size:12px;padding:3px 6px;border-radius:5px;border:1px solid #f59e0b;background:#fffbeb;color:#d97706;cursor:pointer" title="Gate pass message">📨</button>
-      ${typeTag}
-      ${displayBadge}
-      ${p.type==='tutor'?'':_hwkRegBtns(p.name,stObj.status||'')}
+      <button onclick="logNurseVisit('${p.name}')" style="flex-shrink:0;font-size:12px;padding:3px 6px;border-radius:5px;border:1px solid ${(_nurseMap[p.name]||[]).length?'#a855f7':'#e5e7eb'};background:${(_nurseMap[p.name]||[]).length?'#f3e8ff':'#fff'};color:${(_nurseMap[p.name]||[]).length?'#7c3aed':'#aaa'};cursor:pointer" title="Log nurse visit">🏥</button>
+      <button onclick="openGateMsg({name:'${p.name.replace(/'/g,"\'")}',leaveType:'${(excuseInfo&&excuseInfo.type)||''}'})" style="flex-shrink:0;font-size:12px;padding:3px 6px;border-radius:5px;border:1px solid #f59e0b;background:#fffbeb;color:#d97706;cursor:pointer" title="Gate pass message">📨</button>
+      ${_hwkScope==='all'?`<span style="flex-shrink:0;width:44px;display:flex;justify-content:center">${typeTag}</span>`:''}
+      ${isFire&&fireStatus?displayBadge:(autoExcused?`<span style="flex-shrink:0">${statusBadge}</span>`:'')}
+      ${p.type==='tutor'?statusBadge:_hwkRegBtns(p.name,stObj.status||'')}
     </div>`;
     _rowOf[p.name]=rows;
   });
@@ -33512,7 +33569,7 @@ function initApp(){
   const sl=document.getElementById('settings-locked');if(sl)sl.style.display='flex';
   const sc=document.getElementById('settings-content');if(sc)sc.style.display='none';
   hydrateDoneState().then(()=>{_subscribeDoneRealtime();drainWorkInbox();_noteFlushQueue();_fireRegFlushQueue();try{if(_curTab==='week'&&typeof renderWeekTasksView==='function')renderWeekTasksView();}catch(e){}});
-  loadSettings();loadPeople();loadState();migrateBaseToDefaults();ensureDefaultContexts();loadSlotNotes();loadTutorChecks();loadDetLog();try{_repairLegacyAorTasks();}catch(e){}loadHolidays();applyHolidaysToCalendar();loadCalCustomEvents();loadListsData();loadLinks();loadDuties();loadTutorMeetings();dsLoad();loadBoardingSettings();try{_hrFlushQueue();}catch(e){}_subscribePenaltiesRealtime();loadNurseMap();loadCommentMap();
+  loadSettings();loadPeople();loadState();migrateBaseToDefaults();ensureDefaultContexts();loadSlotNotes();loadTutorChecks();loadDetLog();try{_repairLegacyAorTasks();}catch(e){}loadHolidays();applyHolidaysToCalendar();loadCalCustomEvents();loadListsData();loadLinks();loadDuties();loadTutorMeetings();dsLoad();loadBoardingSettings();try{_hrFlushQueue();}catch(e){}_subscribePenaltiesRealtime();loadNurseMap();loadCommentMap();setTimeout(()=>{try{_renameFlush(false);}catch(e){}},4000);
   _purgeArchivedFromActive(); // archived list always wins over a synced-back roster
   
   initWeekTab();checkTaskReset();renderCustomFlowsList();
@@ -38179,22 +38236,60 @@ let _brCollapsed=false;
 let _brRealtimeSub=null;
 let _brToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:(_boardingSettings&&_boardingSettings.timezone)||'Asia/Shanghai'});
 
+// Ticks not yet confirmed by the server: 'sess|name' -> {entry|null (= untick), t}.
+// A reload of today's registers lays these back on top, so a load that was already
+// on its way while you ticked can never wipe ticks off the screen.
+const _brPendW=new Map();
+let _brLoadedDate='',_brLoadBusy=null;
+function _brPendSet(sess,name,entry){_brPendW.set(sess+'|'+name,{entry:entry?{...entry}:null,t:Date.now()});}
+function _brPendDone(sess,name){_brPendW.delete(sess+'|'+name);}
+// Make sure the registers on screen are TODAY's, loaded from the server. The app can be
+// reopened straight onto My House (no load ran) or stay open overnight (yesterday's).
+function _brEnsureToday(){
+  const d=_brToday();
+  if(_brLoadedDate===d||_brLoadBusy)return _brLoadBusy||Promise.resolve();
+  return _brLoadToday();
+}
+// back in the app (phone woken, switched back): pick up ticks made elsewhere / a new day
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&_brLoadedDate){try{_brLoadToday();}catch(e){}}});
 async function _brLoadToday(){
+  if(_brLoadBusy)return _brLoadBusy;
+  _brLoadBusy=(async()=>{try{await _brLoadTodayNow();}finally{_brLoadBusy=null;}})();
+  return _brLoadBusy;
+}
+async function _brLoadTodayNow(){
   try{
     _brCurrentSession=getCurrentSession();
+    const day=_brToday();
     const {data,error}=await supa.from('boarding_registrations')
       .select('student_name,status,updated_at,updated_by,session_type,late_wake,late_floor,late_sleep')
-      .eq('register_date',_brToday());
+      .eq('register_date',day);
     if(error)throw error;
-    _brStates={morning:{},prep:{},hoob:{}};
+    const fresh={morning:{},prep:{},hoob:{}};
     (data||[]).forEach(r=>{
       const s=r.session_type||'prep';
-      if(!_brStates[s])_brStates[s]={};
-      _brStates[s][r.student_name]={
+      if(!fresh[s])fresh[s]={};
+      fresh[s][r.student_name]={
         status:r.status,updatedAt:r.updated_at,updatedBy:r.updated_by,
         lateWake:r.late_wake,lateFloor:r.late_floor,lateSleep:r.late_sleep
       };
     });
+    // same day: ticks still on their way to the server win over the loaded copy
+    if(_brLoadedDate===day||!_brLoadedDate){
+      _brPendW.forEach((v,k)=>{
+        if(Date.now()-v.t>10*60*1000){_brPendW.delete(k);return;}
+        const i=k.indexOf('|'),s=k.slice(0,i),n=k.slice(i+1);
+        if(!fresh[s])fresh[s]={};
+        if(v.entry)fresh[s][n]=v.entry;else delete fresh[s][n];
+      });
+    }else _brPendW.clear();
+    // keep the same objects (other screens hold references) and refill them
+    ['morning','prep','hoob'].forEach(s=>{
+      if(!_brStates[s])_brStates[s]={};
+      const o=_brStates[s];Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,fresh[s]||{});
+    });
+    if(_brLoadedDate&&_brLoadedDate!==day){try{if(_brRealtimeSub){supa.removeChannel(_brRealtimeSub);}}catch(e){}_brRealtimeSub=null;_brSubscribeRealtime();}
+    _brLoadedDate=day;
     _brState=_brStates[_brCurrentSession]||{};
     // For the Lists register: merge all sessions, pick most recent registration per student
     _brStateMerged={};
@@ -38213,7 +38308,7 @@ async function _brLoadToday(){
 
 function _brSubscribeRealtime(){
   if(_brRealtimeSub)return;
-  _brRealtimeSub=supa.channel('boarding_reg_changes')
+  _brRealtimeSub=supa.channel('boarding_reg_changes_'+_brToday())
     .on('postgres_changes',{event:'*',schema:'public',table:'boarding_registrations',filter:'register_date=eq.'+_brToday()},
       payload=>{
         const r=payload.new||{};
@@ -38262,7 +38357,7 @@ function _brRefreshListsTab(){
 }
 
 function _amBoardingRegisterHtml(type,excusedMap){
-  excusedMap=excusedMap||{};
+  excusedMap=excusedMap||{};window._brLastType=type;
   const statColor={'present':'#22c55e','absent':'#ef4444','excused':'#f59e0b','':'#555'};
   const statBg={'present':'rgba(34,197,94,.13)','absent':'rgba(239,68,68,.13)','excused':'rgba(245,158,11,.13)','':'transparent'};
   const chevron=_brCollapsed?'▶':'▼';
@@ -39077,6 +39172,7 @@ async function brSheetOpen(sess,type){
   type=type||(pill&&pill.dataset.type)||'boarding';
   window._brForceSess=sess;window._brForceType=type;
   try{window._lastExcusedMap=await getTodayExcusedMap();}catch(e){}
+  try{_brSubscribeRealtime();await _brEnsureToday();}catch(e){}
   document.getElementById('br-sheet')?.remove();
   const o=document.createElement('div');o.id='br-sheet';
   o.style.cssText='position:fixed;inset:0;z-index:10050;background:#111;display:flex;flex-direction:column';
@@ -39240,6 +39336,7 @@ function _brTap(name,status,sessionType){
     if(!_brStates[sType])_brStates[sType]={};
     _brStates[sType][name]=entry;
   }
+  _brPendSet(sType,name,cur===status?null:_brStates[sType][name]);const _pendT=_brPendW.get(sType+'|'+name).t;
   // Snapshot this run — each register occurrence keeps its own record
   _brMaybeFold(name);
   _hrSnapNote(name,sType,(_brState[name]||{}).status||'');
@@ -39296,6 +39393,7 @@ function _brTap(name,status,sessionType){
           await supa.from('boarding_registrations').upsert(rec,{onConflict:'student_name,register_date,session_type'});
           supa.from('boarding_registration_history').insert({student_name:name,register_date:today,previous_status:cur||null,new_status:status,changed_by:'HSM',session_type:sType}).then(()=>{},()=>{});
         }
+        {const _pw=_brPendW.get(sType+'|'+name);if(_pw&&_pw.t===_pendT)_brPendDone(sType,name);}
         return; // success
       }catch(e){
         if(attempt===2){
@@ -41011,7 +41109,19 @@ function _amOmniSync(){
   body.insertBefore(cur,body.firstChild);
 }
 function amRender(){
+  // A register on screen in live mode stays until you close it: when its slot ends,
+  // it moves into the full-screen register sheet (Done closes it) instead of vanishing.
+  let _keepReg=null;
+  try{
+    const sec=document.querySelector('#am-body #am-br-section');
+    if(sec&&_amOpen&&!_amPeek&&!_fireOpen&&!document.getElementById('br-sheet'))
+      _keepReg={sess:_brCurrentSession,type:window._brLastType||'boarding'};
+  }catch(e){}
   _amRenderCore();
+  if(_keepReg&&_amOpen&&!_amPeek&&!_fireOpen&&!document.querySelector('#am-body #am-br-section')&&!document.getElementById('br-sheet')){
+    try{window._brPendDismiss[_brToday()+'|'+_keepReg.sess]=1;}catch(e){}
+    try{brSheetOpen(_keepReg.sess,_keepReg.type);}catch(e){}
+  }
   try{_amPendRegTick();}catch(e){}
   try{_amOmniSync();}catch(e){}
 }
@@ -41568,7 +41678,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v295';
+const APP_BUILD='v296';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
