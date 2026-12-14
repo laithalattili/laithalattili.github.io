@@ -474,7 +474,11 @@ const APP = {
       this._ensureAnchors(firstRun);
       const today = SCHEDULER.formatDate(new Date());
       if (firstRun) this.plan.week = SCHEDULER.weekStartOf(today);
-      else this._weeklyReplan();
+      else if (this._weeklyReplan()) {
+        // A book moved forward: the books after it wait for it again (not run alongside it).
+        this._buildSchedule();
+        if (this._healOverlaps()) { this._buildSchedule(); this._ensureAnchors(false); }
+      }
       if (this.plan.undo && this.plan.undo.day !== today) this.plan.undo = null;
       this._buildSchedule();
       this._loaded = true;
@@ -514,7 +518,9 @@ const APP = {
       .sort((x, y) => (x.year - y.year) || (x.position - y.position));
     for (const s of queued) {
       const a = this.plan.anchors[s.queueId];
-      const untouched = a && s.furthest <= a.page - 1 &&
+      // Not read since its plan began. Pages read ahead before that day don't count: the book
+      // still waits its turn, and picks up after the pages already read.
+      const untouched = a &&
         !this.readingLog.some(l => l.book_id === s.bookId && l.date >= a.date && !SCHEDULER.isSummary(l));
       // A start date you picked on purpose (to read two at once) is left alone.
       if (prevEnd && s.readStart <= prevEnd && untouched && !a.chosen) {

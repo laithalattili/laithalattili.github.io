@@ -65,6 +65,10 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 #main-app{display:none}
 .personal-pill{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:11px;color:#6d28d9;cursor:pointer;margin-right:8px}
 .personal-pill.wk{display:block;width:0;min-width:100%;font-size:8px;line-height:1.3;margin:1px 0 0;box-sizing:border-box}
+/* personal (Omni) items: outline the slot they sit in */
+#tt-table td:has(> .personal-pill.wk){box-shadow:inset 0 0 0 2px #a78bfa;border-radius:4px}
+[id^="tslot-"]:has(.omni-strip){outline:2px solid #a78bfa;outline-offset:-2px}
+.personal-pill.wk{background:#f5f3ff;border-radius:3px;padding:0 2px}
 .omni-strip{padding:3px 10px 4px;background:#f5f3ff;border-top:1px solid #e9d5ff;display:flex;align-items:center;flex-wrap:wrap;gap:2px;min-width:0}
 .omni-dot{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 6px;border-radius:11px;background:#ede9fe;color:#6d28d9;font-size:13px;font-weight:800;cursor:pointer;line-height:1;flex-shrink:0}
 .omni-dot.done{color:#a78bfa;background:transparent;border:1px solid #ddd6fe}
@@ -335,6 +339,14 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .td-lock.open{background:rgba(245,159,0,.14);color:#fbbf24}
 .td-lock button{margin-left:auto;font-size:11px;font-weight:800;padding:4px 10px;border-radius:7px;border:1px solid rgba(245,159,0,.5);background:rgba(245,159,0,.12);color:#f59f00;cursor:pointer}
 #mp-sheet{position:fixed;inset:0;z-index:10050;background:#f8f9fa;display:flex;flex-direction:column}
+#mp-sheet .mp-time{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#f1f5f9;border-bottom:1px solid #e2e8f0}
+#mp-sheet .mp-cd-wrap{flex:1;display:flex;align-items:baseline;gap:8px;min-height:30px}
+#mp-sheet .mp-cd{font-size:28px;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+#mp-sheet .mp-cd-wrap.live .mp-cd{color:#15803d}
+#mp-sheet .mp-cd-l{font-size:12px;font-weight:700;color:#64748b}
+#mp-sheet .mp-clock{font-size:13px;font-weight:700;color:#94a3b8;font-variant-numeric:tabular-nums}
+#mp-sheet .mp-wake{font-size:16px;width:34px;height:32px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;opacity:.6}
+#mp-sheet .mp-wake.on{opacity:1;background:#fff4e6;border-color:#f59f00;box-shadow:0 0 0 2px rgba(245,159,0,.2)}
 #mp-sheet .mp-top,#tn-sheet .mp-top{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#15803d;color:#fff}
 #mp-sheet .mp-top b,#tn-sheet .mp-top b{flex:1;font-size:15px;line-height:1.2}
 #mp-sheet .mp-top small,#tn-sheet .mp-top small{display:block;font-size:11px;font-weight:500;opacity:.8}
@@ -708,7 +720,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .ov-txt{font-size:13px;line-height:1.3;color:var(--text)}
 .ov-why{font-size:10.5px;color:#e03131;font-weight:600;margin-top:2px}
 .ov-acts{display:flex;gap:4px;flex-shrink:0}
-.ov-acts button{font-size:10.5px;font-weight:700;padding:5px 7px;border:1px solid var(--border);border-radius:7px;background:#fff;color:#495057;cursor:pointer}
+.ov-acts button{font-size:10.5px;font-weight:700;padding:5px 6px;border:1px solid var(--border);border-radius:7px;background:#fff;color:#495057;cursor:pointer}
 .ov-acts .ov-drop{color:#868e96}
 .ov-old{border-top:1px solid #fff0f0}
 .ov-old-hdr{width:100%;text-align:left;padding:7px 11px;border:none;background:#fafafa;font-size:11px;font-weight:700;color:#868e96;cursor:pointer}
@@ -716,6 +728,182 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .due-pill{display:inline-block;font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:7px;margin-left:5px;vertical-align:1px;white-space:nowrap}
 .tab-plan .tab-icon{position:relative}
 .ov-badge{position:absolute;top:-6px;right:-9px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#e03131;color:#fff;font-size:9.5px;font-weight:800;line-height:16px;text-align:center;border:1.5px solid #fff}
+.wk-room-hdr,.wk-room-done{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;font-size:11px;font-weight:700;letter-spacing:.04em;cursor:pointer;border-bottom:1px solid #e2e8f0}
+.wk-room-hdr{background:#f1f5f9;color:#475569;text-transform:uppercase}
+.wk-room-done{background:#ebfbee;color:#2b8a3e;padding:10px 12px;font-size:12px}
+/* ── Planner page ── */
+body.pl-on{overflow:hidden}
+#pl{position:fixed;inset:0;z-index:430;background:#f4f5f7;display:flex;flex-direction:column}
+#pl .pl-top{background:#fff;border-bottom:1px solid #e9ecef;padding:calc(6px + env(safe-area-inset-top)) 10px 0;flex-shrink:0}
+#pl .pl-r1,#pl .pl-r2{display:flex;align-items:center;gap:6px}
+#pl .pl-r2{margin-top:6px;flex-wrap:wrap;row-gap:6px}
+#pl .pl-cd{flex:1;min-width:0;font-size:12.5px;color:#495057;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+#pl .pl-cd b{font-size:15px;color:#b45309;font-variant-numeric:tabular-nums}
+#pl .pl-clock{color:#adb5bd;font-variant-numeric:tabular-nums;margin-left:6px}
+#pl .pl-ic{min-width:32px;height:30px;border:1px solid #e9ecef;border-radius:8px;background:#fff;font-size:14px;cursor:pointer;color:#495057}
+#pl .pl-ic.on{background:#fff4e6;border-color:#f59f00}
+#pl .pl-title{font-size:13px;font-weight:800;color:#212529;white-space:nowrap}
+#pl .pl-now{font-size:10.5px;font-weight:700;border:1px solid #f59f00;background:#fff7e6;color:#b45309;border-radius:9px;padding:1px 7px;margin-left:4px;cursor:pointer}
+#pl .pl-sp{flex:1}
+#pl .pl-seg{display:flex;background:#f1f3f5;border-radius:8px;padding:2px;gap:2px}
+#pl .pl-seg button{font-size:11.5px;font-weight:700;padding:4px 9px;border:none;border-radius:6px;background:transparent;color:#868e96;cursor:pointer}
+#pl .pl-seg button.on{background:#fff;color:#212529;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+#pl .pl-strip{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:6px 0 7px}
+#pl .pl-strip::-webkit-scrollbar{display:none}
+#pl .pl-strip button{flex-shrink:0;font-size:11.5px;font-weight:700;border:1px solid #e9ecef;background:#fff;border-radius:12px;padding:3px 9px;color:#495057;cursor:pointer;white-space:nowrap}
+#pl .pl-strip button span{margin-left:5px;color:#adb5bd;font-weight:600}
+#pl .pl-strip button.on{background:#212529;color:#fff;border-color:#212529}
+#pl .pl-strip button.on span{color:#ced4da}
+#pl .pl-filter .aw-bar{margin:4px 0 0}
+#pl .pl-cols{flex:1;display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:10px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+#pl .pl-col{flex:0 0 calc(100vw - 34px);scroll-snap-align:start;display:flex;flex-direction:column;background:#fff;border:1px solid #e9ecef;border-radius:12px;overflow-y:auto;max-height:100%}
+#pl .pl-col header{position:sticky;top:0;background:inherit;padding:9px 11px 6px;border-bottom:1px solid #f1f3f5;z-index:1;border-top:3px solid var(--cc,transparent);border-radius:12px 12px 0 0}
+#pl .pl-col header b{font-size:13px;color:#212529}
+#pl .pl-n{float:right;font-size:11px;font-weight:700;color:#adb5bd}
+#pl .pl-sub{font-size:10.5px;color:#adb5bd;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pl .pl-col.today{border-color:#1c7ed6;box-shadow:0 0 0 1px #1c7ed6}
+#pl .pl-col.today header b{color:#1c7ed6}
+#pl .pl-col.past{opacity:.6}
+#pl .pl-col.k-ov{background:#fff5f5;border-color:#ffc9c9}#pl .pl-col.k-ov header b{color:#c92a2a}
+#pl .pl-col.k-sticky{background:#fffbeb;border-color:#ffe8a1}
+#pl .pl-col.drop{box-shadow:0 0 0 2px #1c7ed6;background:#f1f8ff}
+#pl .pl-list{padding:6px 7px 0}
+#pl .pl-card{display:flex;align-items:flex-start;gap:7px;padding:7px 6px 7px 8px;margin-bottom:5px;border:1px solid #edf0f2;border-left:3px solid var(--pc);border-radius:8px;background:#fff}
+#pl .pl-card.done .pl-txt{color:#adb5bd;text-decoration:line-through}
+#pl .pl-card.drag{opacity:.4}
+#pl .pl-card[draggable]{cursor:grab}
+#pl .pl-card input{margin-top:2px;flex-shrink:0;width:16px;height:16px}
+#pl .pl-txt{flex:1;min-width:0;font-size:13px;line-height:1.35;color:#212529;cursor:pointer;word-break:break-word}
+#pl .pl-meta{font-size:10.5px;color:#adb5bd;margin-top:2px}
+#pl .pl-late{color:#e03131;font-weight:700}
+#pl .pl-more{border:none;background:none;color:#adb5bd;font-size:15px;cursor:pointer;padding:0 2px;line-height:1}
+#pl .pl-empty{color:#dee2e6;font-size:12px;padding:2px 4px 6px}
+#pl .pl-donebtn{margin:2px 8px 0;border:none;background:none;color:#adb5bd;font-size:11px;font-weight:700;cursor:pointer;text-align:left;padding:3px 0}
+#pl .pl-add{display:block;box-sizing:border-box;width:calc(100% - 14px);margin:6px 7px 9px;border:1px dashed #dee2e6;border-radius:8px;padding:7px 9px;font-size:12.5px;background:transparent;outline:none}
+#pl .pl-add:focus{border-style:solid;border-color:#1c7ed6;background:#fff}
+@media (min-width:900px){
+  #pl .pl-top{padding:8px 16px 0}
+  #pl .pl-strip{display:none}
+  #pl .pl-cols{scroll-snap-type:none;padding:12px 16px}
+  #pl .pl-col{flex:1 1 0;min-width:138px;max-width:420px}
+  #pl .pl-cols{gap:8px}
+  #pl .pl-more{opacity:0}
+  #pl .pl-card:hover .pl-more{opacity:1}
+  body.pl-on #fm-notes.pl-notes{top:0!important;bottom:0;right:0;width:330px;z-index:440}
+  body.pl-on #pl{right:0}
+  body.pl-on:has(#fm-notes.pl-notes) #pl{right:330px}
+}
+@media (max-width:899px){body.pl-on #fm-notes.pl-notes{z-index:440;height:50vh}}
+#pl .pl-card{position:relative;padding:6px 6px 6px 7px;gap:6px}
+#pl .pl-card input{width:14px;height:14px;margin-top:2px}
+#pl .pl-txt{font-size:13px}
+#pl .pl-txt .aw-tag{font-size:9.5px;padding:1px 4px;margin-right:4px;vertical-align:1px}
+#pl .pl-fl{float:right;display:inline-flex;align-items:center;gap:0;margin:-2px -2px 0 4px}
+#pl .pl-fl .prio-dots{font-size:8px;letter-spacing:-1px;padding:2px 2px;min-width:0;background:none;border:none}
+#pl .pl-fl .prio-dots.p0{opacity:.35}
+#pl .pl-meta{display:inline;font-size:10.5px;color:#adb5bd;margin-left:3px}
+#pl .pl-late{display:inline-block}
+#pl .pl-sec{border-bottom:1px solid #f1f3f5}
+#pl .pl-sec.k-ov{background:#fff5f5}#pl .pl-sec.k-ov header b{color:#c92a2a}
+#pl .pl-sec.k-sticky{background:#fffbeb}
+#pl .pl-sec header{position:static;border-radius:0;border-top:none;background:transparent}
+#pl .pl-col.k-side{background:#fff}
+#pl .pl-sec.drop{box-shadow:inset 0 0 0 2px #1c7ed6;background:#f1f8ff}
+#pl .pl-fold{border:none;background:none;color:#adb5bd;cursor:pointer;font-size:12px;padding:0 4px}
+@media (min-width:900px){
+  #pl .pl-col.slim{display:flex;flex:0 0 42px;min-width:42px;max-width:42px;cursor:pointer;align-items:center;padding-top:10px;opacity:1;background:#f8f9fa}
+  #pl .pl-col.slim:hover{background:#eef1f4}
+  #pl .pl-slim{writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;gap:8px;font-size:12px;color:#868e96}
+  #pl .pl-slim b{font-weight:700}
+  #pl .pl-slim .pl-n{float:none;writing-mode:horizontal-tb;transform:rotate(180deg)}
+  #pl .pl-slim .pl-n.on{background:#e03131;color:#fff;border-radius:8px;padding:1px 5px;font-size:10px}
+  #pl .pl-col{min-width:200px}
+  #pl .pl-col.k-side{flex:1.1 1 0}
+}
+/* planner switches: fixed in the middle, icon + word */
+#pl .pl-r2{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+#pl .pl-navg{display:flex;align-items:center;gap:6px;min-width:0}
+#pl .pl-title{overflow:hidden;text-overflow:ellipsis}
+#pl .pl-switches{display:flex;align-items:center;gap:10px;justify-self:center}
+#pl .pl-vsep{width:1px;height:26px;background:#e9ecef}
+#pl .pl-seg{padding:3px;gap:3px;border-radius:10px}
+#pl .pl-seg button{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:62px;padding:4px 8px 3px;border-radius:8px;font-size:10.5px;color:#868e96}
+#pl .pl-seg button svg{width:20px;height:20px;fill:none;stroke:#adb5bd;stroke-width:1.5}
+#pl .pl-seg button svg .f{fill:#adb5bd;stroke:none}
+#pl .pl-seg button svg .c1{fill:#adb5bd;stroke:none}#pl .pl-seg button svg .c2{fill:#ced4da;stroke:none}#pl .pl-seg button svg .c3{fill:#dee2e6;stroke:none}
+#pl .pl-seg button svg .p1{fill:#dee2e6;stroke:none}#pl .pl-seg button svg .p2{fill:#ced4da;stroke:none}#pl .pl-seg button svg .p3{fill:#adb5bd;stroke:none}
+#pl .pl-seg button.on{background:#fff;color:#0f172a;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#pl .pl-seg-show button.on svg{stroke:#1c7ed6}#pl .pl-seg-show button.on svg .f{fill:#1c7ed6}
+#pl .pl-seg-by button.on svg{stroke:#0f172a}
+#pl .pl-seg-by button.on svg .c1{fill:#1d4ed8}#pl .pl-seg-by button.on svg .c2{fill:#d97706}#pl .pl-seg-by button.on svg .c3{fill:#15803d}
+#pl .pl-seg-by button.on svg .p1{fill:#ffc078}#pl .pl-seg-by button.on svg .p2{fill:#fd7e14}#pl .pl-seg-by button.on svg .p3{fill:#e03131}
+#pl .pl-seg button.dis{opacity:.35;cursor:default}
+@media (max-width:899px){
+  #pl .pl-r2{grid-template-columns:1fr}
+  #pl .pl-navg{justify-content:space-between}
+  #pl .pl-r2-sp{display:none}
+  #pl .pl-switches{gap:6px}
+  #pl .pl-seg button{min-width:52px;padding:3px 5px 2px}
+}
+.pl-open-big{display:inline-flex;align-items:center;gap:5px;font-size:12px!important;font-weight:800!important;padding:5px 11px!important;border-radius:9px!important;border:none!important;background:#0f172a!important;color:#fff!important;cursor:pointer;text-transform:none!important;letter-spacing:.01em!important;box-shadow:0 2px 6px rgba(15,23,42,.25)}
+.pl-open-big:active{transform:scale(.97)}
+#pl-menu{background:#fff;border:1px solid #dee2e6;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.22);width:200px;overflow:hidden}
+#pl-menu button{display:block;width:100%;text-align:left;border:none;background:#fff;padding:9px 13px;font-size:13px;cursor:pointer}
+#pl-menu button:hover{background:#f8f9fa}
+#pl-menu .pl-mh{font-size:10px;font-weight:800;color:#adb5bd;text-transform:uppercase;letter-spacing:.06em;padding:7px 13px 3px;background:#f8f9fa;min-height:4px}
+/* ── Focus mode ── */
+@media (min-width:900px){
+  body.fm-on .app{max-width:860px}
+  body.fm-on.fm-cols .app{max-width:1500px}
+  body.fm-on.fm-cols .plan-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;align-items:start}
+  body.fm-on.fm-cols .plan-grid>*{margin:0!important}
+}
+
+body.fm-on #sticky-header,body.fm-on .tabs,body.fm-on #tt-controls,body.fm-on #tt-float-toggle,body.fm-on .fm-open-btn{display:none!important}
+#fm-bar{position:fixed;top:0;left:0;right:0;z-index:420;background:#0f172a;color:#fff;padding:calc(6px + env(safe-area-inset-top)) 12px 8px;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+#fm-bar .fm-row1{display:flex;align-items:center;gap:6px}
+#fm-bar .fm-seg{display:flex;background:rgba(255,255,255,.1);border-radius:9px;padding:2px;gap:2px}
+#fm-bar .fm-seg button{font-size:12px;font-weight:700;padding:6px 12px;border:none;border-radius:7px;background:transparent;color:#cbd5e1;cursor:pointer}
+#fm-bar .fm-seg button.on{background:#fff;color:#0f172a}
+#fm-bar .fm-ic{font-size:13px;font-weight:700;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#e2e8f0;cursor:pointer}
+#fm-bar .fm-ic.on{background:#fff;color:#0f172a}
+#fm-bar .fm-wide-only{display:none}
+@media (min-width:900px){#fm-bar .fm-wide-only{display:inline}#fm-bar button.fm-wide-only{display:inline-block}}
+#fm-bar .fm-hero{display:flex;align-items:flex-end;gap:12px;margin-top:6px}
+#fm-bar .fm-hero-main{flex:1;min-width:0}
+#fm-bar .fm-next-l{font-size:12px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fm-bar .fm-next-l b{color:#fff;font-weight:700}
+#fm-bar .fm-cd{font-size:40px;line-height:1.05;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#fcd34d}
+#fm-bar .fm-now{font-size:11.5px;color:#a7f3d0;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fm-bar .fm-now span{color:#6ee7b7;opacity:.8}
+#fm-bar .fm-clock{font-size:15px;font-weight:700;color:#94a3b8;font-variant-numeric:tabular-nums;padding-bottom:6px}
+@media (min-width:900px){#fm-bar .fm-cd{font-size:56px}#fm-bar .fm-next-l{font-size:14px}#fm-bar .fm-clock{font-size:18px}}
+@media (min-width:900px){
+  body.fm-on.fm-cols .tv-cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+  body.fm-on.fm-cols .tv-tasks{position:sticky;top:var(--tsh-top,200px)}
+  body.fm-on.fm-cols .tv-tasks .task-sort-hdr{position:static}
+  body.fm-on.fm-notes{padding-right:350px}
+  body.fm-on #tab-sched,body.fm-on #tab-plan{max-width:none}
+}
+#fm-notes{position:fixed;z-index:415;background:#fffdf5;border:1px solid #f1e5bc;display:flex;flex-direction:column;overflow:hidden}
+@media (min-width:900px){#fm-notes{top:var(--hdr-h,120px);right:0;bottom:0;width:340px;border-width:0 0 0 1px}}
+@media (max-width:899px){#fm-notes{left:0;right:0;bottom:0;height:55vh;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.2)}}
+#fm-notes .dn-h{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid #f1e5bc}
+#fm-notes .dn-h b{flex:1;font-size:13px;color:#5c4813}
+#fm-notes .dn-h button{border:1px solid #e9dcaa;background:#fff;border-radius:7px;padding:3px 9px;font-size:13px;cursor:pointer;color:#5c4813}
+#fm-notes .dn-hint{font-size:10.5px;color:#a68a3a;padding:6px 12px 2px}
+#fm-notes .dn-list{flex:1;overflow:auto;padding:4px 8px}
+#fm-notes .dn-row{display:flex;align-items:flex-start;gap:6px;border-bottom:1px dashed #efe3b8;padding:3px 0}
+#fm-notes .dn-row textarea{flex:1;border:none;background:transparent;resize:none;font:inherit;font-size:13.5px;line-height:1.4;padding:5px 4px;color:#1f2937;outline:none;min-height:24px}
+#fm-notes .dn-row.done textarea{color:#adb5bd;text-decoration:line-through}
+#fm-notes .dn-more{border:none;background:none;font-size:16px;color:#a68a3a;cursor:pointer;padding:2px 6px}
+#fm-notes .dn-to{font-size:10px;font-weight:700;color:#2b8a3e;white-space:nowrap;padding-top:7px}
+#fm-notes .dn-add{margin:8px;padding:9px;border:1.5px dashed #e0cd8a;border-radius:9px;background:transparent;color:#8a6d1c;font-size:12.5px;font-weight:700;cursor:pointer}
+#dn-menu button{display:block;width:100%;text-align:left;border:none;background:#fff;padding:9px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid #f1f3f5}
+#dn-menu button:hover{background:#f8f9fa}
+#dn-menu button small{color:#868e96;font-size:11px}
+#dn-menu .dn-mh{font-size:10px;font-weight:800;color:#868e96;text-transform:uppercase;letter-spacing:.06em;padding:8px 12px 3px;background:#f8f9fa}
+#dn-menu .dn-none{font-size:12px;color:#adb5bd;padding:6px 12px 9px}
 .duty-times{background:#fff;border:1px solid var(--border);border-radius:10px;margin:0 0 10px;overflow:hidden}
 .duty-times-row{display:flex;align-items:center;gap:10px;padding:8px 10px}
 .duty-times-row+.duty-times-row{border-top:1px solid var(--border3)}
@@ -1284,6 +1472,7 @@ setTimeout(function(){var s=document.getElementById('boot-splash');if(!s)return;
   <div id="am-day-pill-body" style="display:none;margin:6px 12px 0"></div>
   <div id="am-bday" style="display:none;margin:6px 12px 0;padding:6px 12px;border:1px solid rgba(236,72,153,.4);border-radius:14px;background:rgba(236,72,153,.1);color:#f472b6;font-size:11.5px;font-weight:700;width:fit-content"></div>
   <div id="am-duty" style="display:none;margin:6px 12px 0;padding:7px 12px;border:1px solid rgba(148,163,184,.22);border-radius:12px;background:rgba(30,41,59,.55)"></div>
+  <div id="am-pendreg" onclick="brSheetOpen()" style="display:none;margin:6px 12px 0;padding:9px 12px;border:1.5px solid rgba(250,176,5,.55);border-radius:12px;background:rgba(250,176,5,.12);color:#ffd43b;font-size:13px;font-weight:800;cursor:pointer;align-items:center;gap:8px"></div>
   <div class="panel-body" id="am-body"></div>
 </div>
 
@@ -2842,7 +3031,7 @@ try{supa.auth.onAuthStateChange(function(ev,sess){
 const SUPA_TABLE='work_app_data';
 
 // Keys that should sync to Supabase (everything important)
-const SYNC_KEYS=['nameLists','dutyPosts','tutorAttendance','freeTimePlan','meetingPoints','specialDays','ccState','settings','tutors','students','archived','ttCustom','ttDefaults',
+const SYNC_KEYS=['dayNotes','dutySchedule','nameLists','dutyPosts','tutorAttendance','freeTimePlan','meetingPoints','specialDays','ccState','settings','tutors','students','archived','ttCustom','ttDefaults',
   'slotNotes','calCustomEvents','hawkingStatus','classData','classLeave','pointsLog',
   'boarderRooms','hwkCollapseState','nightDuties','fridayDuties','fridayTermRange',
   'linksData','holidaysData','schoolYear','tutorMeetings','globalDefault',
@@ -3126,7 +3315,7 @@ function _unlockWork(){
   document.getElementById('pin-screen').style.display='none';
   showSyncLoader();
   const _supaTimeout=setTimeout(()=>{hideSyncLoader();if(document.getElementById('main-app').style.display!=='block'){document.getElementById('main-app').style.display='block';document.getElementById('sticky-header').classList.add('visible');initApp();}},5000);
-  supaLoad().then(()=>{try{setTimeout(()=>{loadDetLog();_detSyncLog();updateDetTimeSub();renderBuiltinFlowsList();},0);}catch(e){}clearTimeout(_supaTimeout);hideSyncLoader();document.getElementById('main-app').style.display='block';document.getElementById('sticky-header').classList.add('visible');initApp();});
+  supaLoad().then(()=>{try{setTimeout(()=>{try{dutySchedulePublish();}catch(e){}},6000);}catch(e){}try{setTimeout(()=>{loadDetLog();_detSyncLog();updateDetTimeSub();renderBuiltinFlowsList();},0);}catch(e){}clearTimeout(_supaTimeout);hideSyncLoader();document.getElementById('main-app').style.display='block';document.getElementById('sticky-header').classList.add('visible');initApp();});
 }
 function pinPress(d){
   if(_pinBusy||pinEntry.length>=6)return;
@@ -23842,10 +24031,43 @@ function openEditStudent(name){
   const s=(STUDENTS||[]).find(x=>x.name===name);if(!s)return;
   document.getElementById('person-modal-title').textContent='Edit Student';
   document.getElementById('person-modal-body').innerHTML=`
-    <div class="input-row"><label>Name</label><input type="text" id="pm-name" value="${s.name.replace(/"/g,'&quot;')}" disabled title="Names key all history — renaming would orphan notes and registers"></div>`
+    <div class="input-row"><label>Name</label><input type="text" id="pm-name" value="${s.name.replace(/"/g,'&quot;')}"></div>
+    <div style="font-size:10.5px;color:#868e96;margin:-4px 0 8px">Fixing a typo? Registers, leave, notes, sanctions and rooms move to the new spelling too.</div>`
     +_studentFieldsHtml(s);
   window._personMode='student-edit';window._personEditName=name;
   document.getElementById('person-modal').classList.add('open');
+}
+// Rename a student everywhere their name is the key: this app's data and the shared
+// boarding tables (the Boarding app reads the same rows, so it follows automatically).
+function _renameStudent(oldN,newN){
+  const rn=x=>x===oldN?newN:x;
+  (STUDENTS||[]).forEach(s=>{if(s.name===oldN)s.name=newN;});
+  if(HAWKING_STATUS[oldN]){HAWKING_STATUS[newN]=HAWKING_STATUS[oldN];delete HAWKING_STATUS[oldN];}
+  (BOARDER_ROOMS||[]).forEach(r=>{if(Array.isArray(r.boarders))r.boarders=r.boarders.map(rn);if(Array.isArray(r.students))r.students=r.students.map(rn);});
+  try{(POINTS_LOG||[]).forEach(e=>{if(e&&e.student===oldN)e.student=newN;});}catch(e){}
+  try{(DET_LOG||[]).forEach(e=>{if(e&&e.student===oldN)e.student=newN;});saveDetLog();}catch(e){}
+  try{Object.values(TUTOR_CHECKS||{}).forEach(d=>{if(d&&d[oldN]){d[newN]=d[oldN];delete d[oldN];}});saveTutorChecks();}catch(e){}
+  try{let ch=false;(S.planData||[]).forEach(t=>{if(t&&t.student===oldN){t.student=newN;ch=true;}});if(ch)localStorage.setItem('planData',JSON.stringify(S.planData));}catch(e){}
+  [_brStates&&_brStates.morning,_brStates&&_brStates.prep,_brStates&&_brStates.hoob,_brStateMerged,_nurseMap,_commentMap,window._cachedExcusedMap,window._lastExcusedMap].forEach(m=>{try{if(m&&m[oldN]!==undefined){m[newN]=m[oldN];delete m[oldN];}}catch(e){}});
+  try{const q=JSON.parse(localStorage.getItem('stuRenameQ')||'[]');q.push({o:oldN,n:newN,t:_STU_RN_TABLES.slice()});localStorage.setItem('stuRenameQ',JSON.stringify(q));}catch(e){}
+  _renameFlush(true);
+}
+const _STU_RN_TABLES=['boarding_registrations','boarding_registration_history','boarding_leaves','boarding_penalties','boarding_medical','boarding_comments','boarding_activity_schedules','boarding_activity_instances','student_notes'];
+// Server side of a rename; anything that fails (offline) is retried on the next app start
+async function _renameFlush(announce){
+  let q=[];try{q=JSON.parse(localStorage.getItem('stuRenameQ')||'[]');}catch(e){}
+  if(!q.length)return;
+  for(const job of q){
+    const left=[];
+    for(const t of job.t){
+      try{const r=await supa.from(t).update({student_name:job.n}).eq('student_name',job.o);if(r&&r.error)throw r.error;}
+      catch(e){left.push(t);console.warn('rename',t,e);}
+    }
+    job.t=left;
+  }
+  const rest=q.filter(j=>j.t.length);
+  try{localStorage.setItem('stuRenameQ',JSON.stringify(rest));}catch(e){}
+  if(announce)showToastMsg(rest.length?'⚠ Renamed here; the shared records will follow when you are back online':'✓ Renamed everywhere',rest.length?'#d97706':'#16a34a');
 }
 function closePersonModal(){document.getElementById('person-modal').classList.remove('open');}
 function _readStudentFields(target){
@@ -23871,6 +24093,12 @@ function savePersonModal(){
     savePeople();renderSettingsPeople();
   }else if(window._personMode==='student-edit'){
     const s=(STUDENTS||[]).find(x=>x.name===window._personEditName);if(!s)return;
+    const newName=gv('pm-name').trim().replace(/\s+/g,' ');
+    if(newName&&newName!==s.name){
+      if((STUDENTS||[]).some(x=>x!==s&&x.name.toLowerCase()===newName.toLowerCase())){alert('There is already a student called "'+newName+'".');return;}
+      if(!confirm('Rename "'+s.name+'" to "'+newName+'"?\n\nTheir registers, leave, notes, sanctions, room and points move to the new name (in the Boarding app too).'))return;
+      _renameStudent(s.name,newName);
+    }
     _readStudentFields(s);
     savePeople();saveListsData();renderSettingsPeople();
   }else{
@@ -23957,7 +24185,16 @@ function deleteArchivedStudent(name){
   ARCHIVED=ARCHIVED.filter(x=>x.name!==name);
   savePeople();renderSettingsPeople();
 }
-function removeTutor(name){if(!confirm('Remove tutor '+name+'? Their students will need to be reassigned.'))return;TUTORS=TUTORS.filter(t=>t.name!==name);savePeople();renderSettingsPeople();}
+function removeTutor(name){if(!confirm('Remove tutor '+name+'? Their students will need to be reassigned, and their night-duty nights are taken off the rota.'))return;TUTORS=TUTORS.filter(t=>t.name!==name);savePeople();
+  // take them off the duty rota too, so a removed tutor can't leave a night looking covered
+  try{
+    let ch=false;const td=_todayStr();
+    if(NIGHT_DUTIES[name]!==undefined){delete NIGHT_DUTIES[name];ch=true;}
+    if(DUTY_META.tutors&&DUTY_META.tutors[name]){delete DUTY_META.tutors[name];ch=true;}
+    Object.keys(DUTY_OVERRIDES||{}).forEach(d=>{if(d>=td&&Array.isArray(DUTY_OVERRIDES[d])&&DUTY_OVERRIDES[d].includes(name)){DUTY_OVERRIDES[d]=DUTY_OVERRIDES[d].filter(n=>n!==name);ch=true;}});
+    if(ch){saveDuties();try{showToastMsg('Removed '+name+' from the duty rota too — check the nights they covered','#b45309');}catch(e){}}
+  }catch(e){}
+  renderSettingsPeople();}
 function renderSettingsPeople(){
   // Tutors
   const tl=document.getElementById('tutors-list');
@@ -24381,7 +24618,8 @@ function _dateForDay(dayName,weekOffset){
 //              tutorAttendance {date:{off:{tutor:true},m:{'slot|tutor':'late'|'exc'}}}
 //              freeTimePlan {date:{tutor:{floor:true|false,loc:''}}}
 function _tdGet(k){try{return JSON.parse(localStorage.getItem(k)||'{}')||{};}catch(e){return{};}}
-function _tdPut(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function _tdPut(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}
+  if(k==='freeTimePlan'||k==='tutorAttendance'){clearTimeout(window._dsPubT);window._dsPubT=setTimeout(()=>{try{dutySchedulePublish();}catch(e){}},800);}}
 function tutorOffToday(name,date){const a=_tdGet('tutorAttendance')[date||_todayStr()];return !!(a&&a.off&&a.off[name]);}
 // A post can have more than one tutor. Old posts stored a single 'tutor'.
 function _tdPostTutors(p){return Array.isArray(p.tutors)?p.tutors.slice():(p.tutor?[p.tutor]:[]);}
@@ -24926,6 +25164,7 @@ function _ovRowHtml(o){
     </div>
     <div class="ov-acts">
       <button onclick="ovMove('${t.id}',0)">Today</button>
+      <button onclick="ovMove('${t.id}',_ovNextWeek())" title="Move to one week from today">+1 wk</button>
       <button onclick="ovPick('${t.id}',this)" title="Pick a day">📅</button>
       <button onclick="ovDrop('${t.id}')" class="ov-drop" title="Take it off the list (kept in history)">Drop</button>
     </div>
@@ -24968,6 +25207,8 @@ function ovMove(id,ds){
   try{showToastMsg('→ Moved to '+(d===_todayStr()?'today':_ovFmt(d)),'#495057');}catch(e){}
   _ovAfterChange();
 }
+// one week from today
+function _ovNextWeek(){const d=new Date(_todayStr()+'T00:00:00');d.setDate(d.getDate()+7);return _dateToStr(d);}
 function ovPick(id,btn){
   const inp=document.createElement('input');inp.type='date';inp.min=_todayStr();
   inp.style.cssText='position:absolute;opacity:0;width:1px;height:1px';
@@ -25069,6 +25310,12 @@ function mpOpen(offset,idx,day,title){
   const key=_mpKey(offset,idx,day);
   const m=_mpAll()[key];
   _mpCur={key,title:title||'Meeting',date:_mpDate(offset,day),items:m?JSON.parse(JSON.stringify(m.items||[])):[]};
+  // when the meeting runs (for the countdown)
+  try{
+    const c=getCustomForWeek(offset,idx,day)||getBaseCell(idx,day)||{};
+    const st=c.customStartTime||getSlotTime(idx),et=c.customEndTime||slotEndTime(c.endSlotIdx!=null?c.endSlotIdx:idx);
+    _mpCur.stMs=new Date(_mpCur.date+'T'+st+':00').getTime();_mpCur.etMs=new Date(_mpCur.date+'T'+et+':00').getTime();
+  }catch(e){}
   _mpCur.items.forEach(i=>{if(MP_OLD[i.type])i.type=MP_OLD[i.type];if(!i.at)i.at=0;});
   _mpOpenIds=new Set();_mpSendView=false;
   if(!_mpCur.items.length)_mpCur.items.push({id:_mpId(),t:'',type:null,who:[],at:Date.now()});
@@ -25076,8 +25323,57 @@ function mpOpen(offset,idx,day,title){
   el=document.createElement('div');el.id='mp-sheet';
   document.body.appendChild(el);
   _mpRender();
+  _mpClockStart();
   const last=_mpCur.items[_mpCur.items.length-1];
   if(last&&!last.t)setTimeout(()=>_mpFocus(last.id),60);
+}
+
+// ── Meeting clock: big countdown, small clock, keep the screen on ──────────
+// The screen stays on by itself while the meeting is on (or about to start), if
+// "keep screen on" is switched on in live mode — one switch for both. 🔆 overrides.
+let _mpClockT=null,_mpWakeMine=false;
+function _mpFmtDur(ms){
+  const t=Math.max(0,Math.round(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),sec=t%60;
+  return h?h+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0'):m+':'+String(sec).padStart(2,'0');
+}
+function _mpPhase(){
+  if(!_mpCur||!_mpCur.stMs||!_mpCur.etMs)return {k:'none'};
+  const n=Date.now();
+  if(n<_mpCur.stMs)return {k:'before',ms:_mpCur.stMs-n};
+  if(n<_mpCur.etMs)return {k:'during',ms:_mpCur.etMs-n};
+  return {k:'after',ms:n-_mpCur.etMs};
+}
+function _mpTimeHtml(){
+  const ph=_mpPhase(),now=new Date();
+  const clock=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const wok='wakeLock' in navigator,awk=!!_wakeLock;
+  const wake=wok?`<button class="mp-wake${awk?' on':''}" onclick="mpWakeToggle()" title="${awk?'Screen stays on — tap to allow it to sleep':'Keep the screen on'}">🔆</button>`:'';
+  let big;
+  if(ph.k==='during')big=`<span class="mp-cd-l">ends in</span><span class="mp-cd">${_mpFmtDur(ph.ms)}</span>`;
+  else if(ph.k==='before'&&ph.ms<6*3600e3)big=`<span class="mp-cd-l">starts in</span><span class="mp-cd">${_mpFmtDur(ph.ms)}</span>`;
+  else if(ph.k==='after'){const mins=Math.round(ph.ms/60000);big=`<span class="mp-cd-l">ended ${mins<60?mins+' min':Math.round(mins/60)+' h'} ago</span>`;}
+  else big='';
+  return `<div class="mp-cd-wrap${ph.k==='during'?' live':''}">${big}</div><div class="mp-clock">${clock}</div>${wake}`;
+}
+function _mpClockStart(){
+  _mpClockStop();
+  const ph=_mpPhase();
+  // on during the meeting (or within 10 min of it), if the live-mode switch is on
+  if(localStorage.getItem('am_wake_persist')==='1'&&!_wakeLock&&(ph.k==='during'||(ph.k==='before'&&ph.ms<=10*60e3))){
+    _mpWakeMine=true;try{_amRequestWakeLock().then(()=>{const e=document.getElementById('mp-time');if(e)e.innerHTML=_mpTimeHtml();});}catch(e){}
+  }
+  _mpClockT=setInterval(()=>{const e=document.getElementById('mp-time');if(!e||!_mpCur){_mpClockStop();return;}e.innerHTML=_mpTimeHtml();},1000);
+}
+function _mpClockStop(){
+  clearInterval(_mpClockT);_mpClockT=null;
+  // give back a screen-on we took only for this meeting (unless live mode is open and wants it)
+  if(_mpWakeMine&&_wakeLock&&!_amOpen){try{_wakeLock.release();}catch(e){}_wakeLock=null;}
+  _mpWakeMine=false;
+}
+async function mpWakeToggle(){
+  if(_wakeLock){try{await _wakeLock.release();}catch(e){}_wakeLock=null;_mpWakeMine=false;}
+  else{await _amRequestWakeLock();_mpWakeMine=true;}
+  const e=document.getElementById('mp-time');if(e)e.innerHTML=_mpTimeHtml();
 }
 function mpOpenKey(key,title){
   const m=/^(\d{4}-\d{2}-\d{2})_(\d+)_(\w+)$/.exec(key||'');if(!m)return;
@@ -25086,6 +25382,7 @@ function mpOpenKey(key,title){
   mpOpen(off,+m[2],m[3],title);
 }
 function mpClose(){
+  _mpClockStop();
   _mpFlush();_mpCur=null;document.getElementById('mp-sheet')?.remove();
   try{renderTimetable();}catch(e){}try{_amLastCtxKey='';amRender();}catch(e){}
 }
@@ -25176,6 +25473,7 @@ function _mpRender(){
   const carry=_mpCarry();
   el.innerHTML=`<div class="mp-top"><b>${_esc(_mpCur.title)}<small>Meeting points · ${_mpNice(_mpCur.date)}</small></b>
       <button class="mp-x mp-send" onclick="mpSendOpen()">Send →</button><button class="mp-x" onclick="mpClose()">Done</button></div>
+    <div class="mp-time" id="mp-time">${_mpTimeHtml()}</div>
     <div style="padding:10px 12px 0"><button class="mp-add" onclick="mpNew()">＋ New point</button>
       ${(S.planCategories||[]).length?`<div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:#868e96">Tasks from this meeting go to <select onchange="mpCatSet(this.value)" style="font-size:11.5px;padding:3px 6px;border:1px solid #ced4da;border-radius:7px;background:#fff">${(S.planCategories||[]).map(c=>`<option value="${c.id}"${c.id===_mpCatGet()?' selected':''}>${_esc(c.name)}</option>`).join('')}</select></div>`:''}
       ${unsorted?`<div style="font-size:11px;color:#b45309;margin-top:6px">${unsorted} point${unsorted>1?'s':''} not sorted yet</div>`:''}</div>
@@ -25391,12 +25689,21 @@ function spdCopy(ds){
   showToastMsg('✦ Copied to '+new Date(to+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}),'#495057');
 }
 // Blocks
-function spdBlockEdit(ds,id){
+// Long-press a time on a special day (week view cell): edit the block there, or add one from that time
+let _spdLpT=null,_spdLpFired=false;
+function _spdLpStart(ds,hhmm){clearTimeout(_spdLpT);_spdLpT=setTimeout(()=>{_spdLpT=null;_spdLpFired=true;setTimeout(()=>{_spdLpFired=false;},700);if(navigator.vibrate)try{navigator.vibrate(40);}catch(e){}spdBlockAt(ds,hhmm);},500);}
+function _spdLpEnd(){if(_spdLpT){clearTimeout(_spdLpT);_spdLpT=null;}}
+function spdBlockAt(ds,hhmm){
+  const s=_spdGet(ds);if(!s)return;
+  const m=t2m(hhmm),b=_spdBlocks(s).find(x=>t2m(x.st)<=m&&t2m(x.et)>m);
+  spdBlockEdit(ds,b?b.id:'',b?null:hhmm);
+}
+function spdBlockEdit(ds,id,startAt){
   const s=_spdGet(ds);if(!s)return;
   const b=id?(s.blocks||[]).find(x=>x.id===id):null;
-  // a new block starts where the last one ended
+  // a new block starts where the last one ended (or at the time you long-pressed)
   const last=_spdBlocks(s).slice(-1)[0];
-  const st=b?b.st:(last?last.et:'09:00');
+  const st=b?b.st:(startAt||(last?last.et:'09:00'));
   const et=b?b.et:(()=>{const m=t2m(st)+60;return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');})();
   _spdSheet(`<div style="font-size:15px;font-weight:800">${b?'Edit block':'Add block'}</div>
     <div style="font-size:11px;color:#868e96;margin-top:2px">${_esc(s.title)}</div>
@@ -25433,7 +25740,7 @@ function _spdDayHtml(ds,s,isToday,nm){
   const bl=_spdBlocks(s);
   const rows=bl.map(b=>{
     const now=isToday&&nm>=t2m(b.st)&&nm<t2m(b.et),past=isToday&&nm>=t2m(b.et);
-    return `<div class="spd-blk${now?' now':''}${past?' past':''}" data-spd-blk="${b.id}" style="background:${_spdTint(c,'14')};border-color:${_spdTint(c,'33')}" onclick="spdBlockEdit('${ds}','${b.id}')">
+    return `<div class="spd-blk${now?' now':''}${past?' past':''}" data-spd-blk="${b.id}" style="background:${_spdTint(c,'14')};border-color:${_spdTint(c,'33')}" onclick="spdBlockEdit('${ds}','${b.id}')" oncontextmenu="event.preventDefault();spdBlockEdit('${ds}','${b.id}')">
       <span class="spd-blk-t" style="color:${c}">${b.st}–${b.et}</span><span class="spd-blk-n">${_esc(b.t)}</span>${now?'<span style="font-size:10px;font-weight:800;color:#f59f00">NOW</span>':''}</div>`;
   }).join('');
   return `<div class="spd-banner" id="spd-banner" style="background:${_spdTint(c,'14')};border-color:${_spdTint(c,'55')};color:${c}">
@@ -26810,6 +27117,7 @@ function renderTodayView(){
     </div>`;
   });
 
+  const _schedHtml=html;html='';
   // Inject plan tasks for this day
   const _wNumDay=getWeekNumber(weekOffset);
   const _isTodayView=_dateToStr(date)===_todayStr();
@@ -26903,7 +27211,7 @@ function renderTodayView(){
     html+=`<div style="margin-top:.75rem;padding:.5rem .25rem 0">
       ${_isTodayView?_ovBoxHtml():''}
       <div class="task-sort-hdr" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem">
-        <div style="font-size:10px;font-weight:700;color:#868e96;text-transform:uppercase;letter-spacing:.06em">Tasks</div>
+        <div style="font-size:10px;font-weight:700;color:#868e96;text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:8px">Tasks<button class="pl-open-btn pl-open-big" onclick="plOpen('today')" title="Open the planner (tasks full screen)">⛶ Planner</button></div>
         <button onclick="toggleTaskSort()" style="font-size:10px;font-weight:700;padding:4px 9px;border-radius:7px;border:1px solid var(--border);background:#fff;color:${_taskSortMode()==='prio'?'#e03131':'#495057'};cursor:pointer">⇅ ${_taskSortMode()==='prio'?'By priority':'By category'}</button>
       </div>
       ${_awBarHtml()}${_tHtml}
@@ -26912,7 +27220,7 @@ function renderTodayView(){
   }
 
   if(!_planTs.length&&_isTodayView){const _ob=_ovBoxHtml();if(_ob)html+=`<div style="margin-top:.75rem;padding:.5rem .25rem 0">${_ob}</div>`;}
-  el.innerHTML=_dayPointsSummaryHtml(dayName,offset)+html;
+  el.innerHTML=_dayPointsSummaryHtml(dayName,offset)+`<div class="tv-cols"><div class="tv-sched">${_schedHtml}</div><div class="tv-tasks">${html}</div></div>`;
   _ovBadgeUpdate();
   _ttAfterRender(()=>curIdx>=0?document.getElementById('tslot-'+curIdx):null,_keepY);
 }
@@ -26950,7 +27258,9 @@ function _syncHeaderHeight(){
   try{
     const root=document.documentElement.style;
     const h=document.getElementById('sticky-header');
-    if(h&&h.classList.contains('visible')){
+    const fb=document.body.classList.contains('fm-on')&&document.getElementById('fm-bar');
+    if(fb){const hh=Math.ceil(fb.getBoundingClientRect().height);if(hh>0){root.setProperty('--hdr-h',hh+'px');document.body.style.paddingTop=hh+'px';}}
+    else if(h&&h.classList.contains('visible')){
       const hh=Math.ceil(h.getBoundingClientRect().height);
       if(hh>0){root.setProperty('--hdr-h',hh+'px');document.body.style.paddingTop=hh+'px';}
     }
@@ -27193,7 +27503,8 @@ function renderTimetable(){
         const _bs=_spdBlocks(_spdW).filter(b=>t2m(b.st)>=_s0&&t2m(b.st)<_s1);
         const _in=_spdBlocks(_spdW).some(b=>t2m(b.st)<_s1&&t2m(b.et)>_s0);
         const _spdCls='tt-cell'+(isPastCell?' spd-past':'')+(isCurCell?' spd-cur':'');
-        h+=`<td class="${_spdCls}" data-spd-cell="1" style="background:${_spdTint(_spdW.color,_in?'2e':'12')}" onclick="openDayMenu('${d}',${offset})">${_bs.map(b=>`<div style="font-size:8px;font-weight:700;color:${_spdW.color};line-height:1.2;padding:1px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_esc(b.t)}</div>`).join('')}</td>`;
+        const _spdDs=dayDateStrs[activeDays.indexOf(d)],_spdT=getSlotTime(idx);
+        h+=`<td class="${_spdCls}" data-spd-cell="1" style="background:${_spdTint(_spdW.color,_in?'2e':'12')}" onclick="if(!_spdLpFired)openDayMenu('${d}',${offset})" oncontextmenu="event.preventDefault();spdBlockAt('${_spdDs}','${_spdT}')" ontouchstart="_spdLpStart('${_spdDs}','${_spdT}')" ontouchend="_spdLpEnd()" ontouchmove="_spdLpEnd()">${_bs.map(b=>`<div style="font-size:8px;font-weight:700;color:${_spdW.color};line-height:1.2;padding:1px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_esc(b.t)}</div>`).join('')}</td>`;
         return;
       }
 
@@ -27254,7 +27565,8 @@ function renderTimetable(){
         h+=`<div style="background:#dcfce7;color:#166534;border-radius:3px;padding:2px 4px;font-size:9px;cursor:pointer;line-height:1.3;flex:1" onclick="openSlotRemainder(${idx},'${d}',${offset})">Free</div>`;
         h+='</div></td>';
       } else {
-      const _pSlots=omniForWindow(d,dayDateStrs[activeDays.indexOf(d)],t2m(getSlotTime(idx)),idx+1<SLOTS.length?t2m(getSlotTime(idx+1)):t2m(getSlotTime(idx))+30).events;
+      const _lastIdx=isSpanStart?_endSlotIdx:idx;
+      const _pSlots=omniForWindow(d,dayDateStrs[activeDays.indexOf(d)],t2m(getSlotTime(idx)),_lastIdx+1<SLOTS.length?t2m(getSlotTime(_lastIdx+1)):t2m(getSlotTime(_lastIdx))+30).events;
       const _pHtml=_pSlots.map(function(ps){return _omniPillHtml(ps,'week');}).join('');
       const _spanCls=isCleanSpan?' span-cell':'';
       // Flag badges — same truth the day view shows, so a flagged slot is
@@ -27893,6 +28205,7 @@ function renderWeekTasksView(){
     <div class="plan-wk-lbl${ttWeekOffset===0?' cur':''}" id="plan-wk-lbl">W${wNum} · ${fmtD(mon)} – ${fmtD(fri)}<small>${_rel}</small></div>
     ${ttWeekOffset!==0?'<button class="plan-wk-now" onclick="planNavWeek(0)">This week</button>':''}
     <button class="plan-wk-btn" onclick="planNavWeek(1)" aria-label="Next week">›</button>
+    <button class="pl-open-big" onclick="plOpen('week')" title="Open the planner (tasks full screen)">⛶ Planner</button>
   </div>
   <div class="plan-view-toggle">
     <button class="plan-tog-btn${viewMode==='day'?' active':''}" onclick="setPlanView('day')">By Day</button>
@@ -27966,6 +28279,7 @@ function renderWeekTasksView(){
     const daysToShow=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].filter(d=>byDay[d]&&byDay[d].length);
     const daysWithDate=DAYS_ORDER.map((d,i)=>{const date=new Date(mon);date.setDate(mon.getDate()+i);return{d,date};});
 
+    html+='<div class="plan-grid">';
     daysToShow.forEach(day=>{
       const info=daysWithDate.find(x=>x.d===day);
       const dateStr=info?info.date.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
@@ -27986,11 +28300,13 @@ function renderWeekTasksView(){
         ${(_taskSortMode()==='prio'?_prioSortFlat(byDay['__none']):_prioSortGrouped(byDay['__none'])).map(taskCard).join('')}
       </div>`;
     }
+    html+='</div>';
     if(!nonSticky.length&&!sticky.length){
       html+=`<div style="text-align:center;padding:2rem 1rem;color:#adb5bd;font-size:13px">No tasks this week.<br>Tap + to add one.</div>`;
     }
   } else {
     // Group by category
+    html+='<div class="plan-grid">';
     cats.forEach(cat=>{
       const catTasks=nonSticky.filter(t=>t.cat===cat.id);
       if(!catTasks.length)return;
@@ -28011,6 +28327,7 @@ function renderWeekTasksView(){
         <div class="plan-day-col">${_prioSort(uncat).map(taskCard).join('')}</div>
       </div>`;
     }
+    html+='</div>';
     if(!nonSticky.length&&!sticky.length){
       html+=`<div style="text-align:center;padding:2rem 1rem;color:#adb5bd;font-size:13px">No tasks this week.</div>`;
     }
@@ -28182,8 +28499,8 @@ let _ptLpTimer=null,_ptLpSuppress=false;
 function _ptLpTarget(e){
   const el=e.target;
   if(el.closest&&el.closest('input,button,a,.prio-dots,.aw-tag'))return null;
-  const row=el.closest&&el.closest('.plan-task-row[data-task-id],.ov-row[data-task-id]');
-  return row&&(row.closest('#tt-week-view')||row.closest('#tt-today-view'))?row:null;
+  const row=el.closest&&el.closest('.plan-task-row[data-task-id],.ov-row[data-task-id],.pl-card[data-task-id]');
+  return row&&(row.closest('#tt-week-view')||row.closest('#tt-today-view')||row.closest('#pl'))?row:null;
 }
 function _ptLpFire(row){
   _ptLpTimer=null;
@@ -28210,7 +28527,7 @@ document.addEventListener('touchmove',function(e){
 },{passive:true}));
 // The tap that ends a long-press must not tick the checkbox or fire row buttons
 document.addEventListener('click',function(e){
-  if(_ptLpSuppress&&e.target.closest&&e.target.closest('.plan-task-row,.ov-row')){e.stopPropagation();e.preventDefault();}
+  if(_ptLpSuppress&&e.target.closest&&e.target.closest('.plan-task-row,.ov-row,.pl-card')){e.stopPropagation();e.preventDefault();}
 },true);
 // Desktop: right-click a row edits it
 document.addEventListener('contextmenu',function(e){
@@ -29213,6 +29530,11 @@ async function _fetchRegPenalties(){
 // PAINT FIRST: render instantly from cached data, refresh both queries in
 // parallel in the background, re-render once only if something changed.
 async function renderHawkingRegister(el, preloadedMap){
+  // opened without a load (app reopened on My House, or left open overnight): load, then repaint
+  if(_brLoadedDate!==_brToday()){
+    try{_brSubscribeRealtime();}catch(e){}
+    _brEnsureToday().then(()=>{if(_hwkFilter==='register'&&document.getElementById('hawking-list-content')===el)renderHawkingRegister(el,preloadedMap);});
+  }
   const cachedExc=preloadedMap||window._cachedExcusedMap||null;
   const cachedPen=(_regPenCache.date===_todayStr())?_regPenCache.map:{};
   _renderHawkingRegisterNow(el,cachedExc||{},cachedPen);
@@ -29237,7 +29559,9 @@ async function renderHawkingRegister(el, preloadedMap){
 let _hwkRegSess=null; // null = follow the clock
 function _hwkSess(){return _hwkRegSess||getCurrentSession();}
 function hwkRegSess(s){
-  _hwkRegSess=(s===getCurrentSession())?null:s;
+  const _ns=(s===getCurrentSession())?null:s;
+  if(_ns!==_hwkRegSess)window._wkRoomOpen={}; // another session: rooms fold afresh
+  _hwkRegSess=_ns;
   const el=document.getElementById('hawking-list-content');
   if(el&&_hwkFilter==='register'){const sy=window.scrollY;_renderHawkingRegisterNow(el,window._cachedExcusedMap||{},(_regPenCache&&_regPenCache.date===_todayStr())?_regPenCache.map:{});window.scrollTo(0,sy);}
 }
@@ -29248,12 +29572,14 @@ function _hwkRegBtns(name,st){
     return `<button data-n="${n}" onclick="event.stopPropagation();_hwkRegTap(this.dataset.n,'${o}')" title="${o}" style="width:28px;height:28px;border-radius:7px;font-size:12px;font-weight:800;cursor:pointer;padding:0;border:1.5px solid ${on?c[o]:'#e5e7eb'};background:${on?c[o]:'#fff'};color:${on?'#fff':c[o]}">${l[o]}</button>`;}).join('')}</div>`;
 }
 function _hwkRegTap(name,status){
+  window._wkLastTap={name,t:Date.now()};
   const sess=_hwkSess();
   if(!_brStates[sess])_brStates[sess]={};
   const cur=(_brStates[sess][name]||{}).status;
   const prev=_brStates[sess][name]||{};
   if(cur===status)delete _brStates[sess][name];
   else _brStates[sess][name]={...prev,status,updatedAt:new Date().toISOString(),updatedBy:'HSM'};
+  _brPendSet(sess,name,_brStates[sess][name]||null);const _pendT=_brPendW.get(sess+'|'+name).t;
   if(sess===_brCurrentSession){if(_brStates[sess][name])_brState[name]=_brStates[sess][name];else delete _brState[name];}
   // newest registration per student across sessions (what other screens show)
   let best=null;Object.entries(_brStates).forEach(([s,m])=>{const d=m&&m[name];if(d&&(!best||(d.updatedAt||'')>(best.updatedAt||'')))best={...d,session:s};});
@@ -29273,6 +29599,7 @@ function _hwkRegTap(name,status){
           if(r&&r.error)throw r.error;
         }
         supa.from('boarding_registration_history').insert({student_name:name,register_date:today,previous_status:cur||null,new_status:cur===status?null:status,changed_by:'HSM',session_type:sess}).then(()=>{},()=>{});
+        {const _pw=_brPendW.get(sess+'|'+name);if(_pw&&_pw.t===_pendT)_brPendDone(sess,name);}
         return;
       }catch(e){if(a===2){console.warn('My House register save failed',e);try{showToastMsg('✗ Register not saved — check connection','#dc2626');}catch(_){}}else await new Promise(r=>setTimeout(r,600*(a+1)));}
     }
@@ -29321,8 +29648,9 @@ function _renderHawkingRegisterNow(el, excusedMap, _penaltyMap){
     const _eff=_auto?'excused':_st;
     return _eff===_rf;
   });
-  let rows='';
+  let rows='';const _rowOf={};
   filteredPeople.forEach((p,i)=>{
+    rows='';
     // Use merged state (all sessions) so morning registrations show during prep
     const stObj=_ss[p.name]||{};
     let st=stObj.status||'unregistered';
@@ -29376,7 +29704,8 @@ function _renderHawkingRegisterNow(el, excusedMap, _penaltyMap){
         depBtn=`<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap"><button onclick="_undoDeparture('${_lid}')" style="font-size:10px;padding:3px 8px;border-radius:4px;border:1px solid #d1d5db;background:#f9fafb;color:#6b7280;cursor:pointer">↩ Undo</button>${_retBtnL}</div>`;
       }
     }
-    const timeStr=updatedAt?`<span style="font-size:9px;color:#9ca3af;display:block;margin-top:1px">${updatedAt}${updatedBy?' · '+updatedBy:''}</span>`:'';
+    // always one line tall, ticked or not, so a tap never makes the row grow or shift
+    const timeStr=`<span style="font-size:9px;color:#9ca3af;display:block;margin-top:1px;height:12px;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${updatedAt?updatedAt+(updatedBy?' · '+updatedBy:''):'&nbsp;'}</span>`;
     // Penalty badges
     const penalties=_penaltyMap[p.name]||[];
     const hasWake=penalties.some(x=>x.infraction_type==='late_wake');
@@ -29388,7 +29717,7 @@ function _renderHawkingRegisterNow(el, excusedMap, _penaltyMap){
     rows+=`<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #f1f5f9;background:${rowBg}">
       <span style="font-size:10px;color:#d1d5db;min-width:18px;text-align:right;font-variant-numeric:tabular-nums">${i+1}</span>
       <div style="flex:1;min-width:0">
-        <div style="font-size:13px;font-weight:500;color:#111">
+        <div style="font-size:13px;font-weight:500;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
           <span onclick="openCommentModal('${p.name}')" style="cursor:pointer;border-bottom:1px dotted #ccc">${p.name}</span>
           ${(_nurseMap[p.name]||[]).length?`<span style="font-size:10px;color:#a855f7;margin-left:4px">🏥×${(_nurseMap[p.name]||[]).length}</span>`:''}
           ${(_commentMap[p.name]||[]).length?'<span style="font-size:10px;color:#60a5fa;margin-left:4px">💬</span>':''}
@@ -29403,21 +29732,24 @@ function _renderHawkingRegisterNow(el, excusedMap, _penaltyMap){
         </span>`:''}
         ${penBadges}${excuseInfo?'':timeStr}
       </div>
-      <button onclick="logNurseVisit('${p.name}')" style="font-size:12px;padding:3px 6px;border-radius:5px;border:1px solid ${(_nurseMap[p.name]||[]).length?'#a855f7':'#e5e7eb'};background:${(_nurseMap[p.name]||[]).length?'#f3e8ff':'#fff'};color:${(_nurseMap[p.name]||[]).length?'#7c3aed':'#aaa'};cursor:pointer" title="Log nurse visit">🏥</button>
-      <button onclick="openGateMsg({name:'${p.name.replace(/'/g,"\'")}',leaveType:'${(excuseInfo&&excuseInfo.type)||''}'})" style="font-size:12px;padding:3px 6px;border-radius:5px;border:1px solid #f59e0b;background:#fffbeb;color:#d97706;cursor:pointer" title="Gate pass message">📨</button>
-      ${typeTag}
-      ${displayBadge}
-      ${p.type==='tutor'?'':_hwkRegBtns(p.name,stObj.status||'')}
+      <button onclick="logNurseVisit('${p.name}')" style="flex-shrink:0;font-size:12px;padding:3px 6px;border-radius:5px;border:1px solid ${(_nurseMap[p.name]||[]).length?'#a855f7':'#e5e7eb'};background:${(_nurseMap[p.name]||[]).length?'#f3e8ff':'#fff'};color:${(_nurseMap[p.name]||[]).length?'#7c3aed':'#aaa'};cursor:pointer" title="Log nurse visit">🏥</button>
+      <button onclick="openGateMsg({name:'${p.name.replace(/'/g,"\'")}',leaveType:'${(excuseInfo&&excuseInfo.type)||''}'})" style="flex-shrink:0;font-size:12px;padding:3px 6px;border-radius:5px;border:1px solid #f59e0b;background:#fffbeb;color:#d97706;cursor:pointer" title="Gate pass message">📨</button>
+      ${_hwkScope==='all'?`<span style="flex-shrink:0;width:44px;display:flex;justify-content:center">${typeTag}</span>`:''}
+      ${isFire&&fireStatus?displayBadge:(autoExcused?`<span style="flex-shrink:0">${statusBadge}</span>`:'')}
+      ${p.type==='tutor'?statusBadge:_hwkRegBtns(p.name,stObj.status||'')}
     </div>`;
+    _rowOf[p.name]=rows;
   });
+  rows=_wkRegGrouped(filteredPeople,_rowOf,_ss,excusedMap);
 
   const hasFireData=_fireSubmitted;
   const revertBtn=hasFireData?`<button onclick="revertFromFire()" style="font-size:10px;padding:3px 8px;border-radius:5px;border:1px solid #f97316;background:#fff7ed;color:#c2410c;cursor:pointer;font-weight:600;white-space:nowrap">🔥 Revert</button>`:'';
   const fetchedAt=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
   const _sessPills=`<div id="hwk-reg-sess" style="display:flex;gap:6px;padding:8px 12px 0;background:#f8fafc">${['morning','prep','hoob'].map(s=>{const on=s===_sess;
     return `<button onclick="hwkRegSess('${s}')" style="flex:1;font-size:11.5px;font-weight:700;padding:7px 2px;border-radius:8px;cursor:pointer;border:1.5px solid ${on?'#00205B':'#e2e8f0'};background:${on?'#00205B':'#fff'};color:${on?'#fff':'#495057'}">${getSessionEmoji(s)} ${s==='hoob'?'Heads on beds':s==='prep'?'Prep':'Morning'}${s===_sessNow?'<span style="font-size:9px;font-weight:600;opacity:.75"> · now</span>':''}</button>`;}).join('')}</div>`;
+  const _fullBtn=`<div style="padding:8px 12px 0;background:#f8fafc"><button onclick="brSheetOpen('${_sess}','boarding')" style="width:100%;font-size:12px;font-weight:700;padding:8px;border-radius:9px;border:1.5px solid #00205B;background:#fff;color:#00205B;cursor:pointer">📋 Open full register <span style="font-weight:500;color:#64748b">· rooms, lateness</span></button></div>`;
   el.innerHTML=`<div>
-    ${_sessPills}
+    ${_sessPills}${_fullBtn}
     <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:2;flex-wrap:wrap;gap:4px">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <span onclick="setRegFilter('all')" style="font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;cursor:pointer;background:${!window._regFilter||window._regFilter==='all'?'#374151':'transparent'};color:${!window._regFilter||window._regFilter==='all'?'#fff':'#374151'}">${registered}/${total}</span>
@@ -29441,6 +29773,44 @@ function _renderHawkingRegisterNow(el, excusedMap, _penaltyMap){
   </div>`;
 }
 
+// Boarders by room; a room where everyone is registered folds to one line (tap to reopen)
+window._wkRoomOpen=window._wkRoomOpen||{};
+function _wkEff(name,_ss,excusedMap){
+  const exc=excusedMap[name];
+  if(exc&&(exc.state==='excused'||exc.type==='activity'||exc.leave_type==='longterm'))return 'excused';
+  return (_ss[name]||{}).status||'';
+}
+function _wkRegGrouped(list,rowOf,_ss,excusedMap){
+  const rooms=(typeof BOARDER_ROOMS!=='undefined'&&Array.isArray(BOARDER_ROOMS))?BOARDER_ROOMS:[];
+  if(_hwkScope!=='boarders'||!rooms.length)return list.map(p=>rowOf[p.name]).join('');
+  const names=new Set(list.map(p=>p.name)),used=new Set();
+  const groups=[];
+  rooms.forEach(r=>{const m=(r.boarders||[]).filter(n=>names.has(n)&&!used.has(n));m.forEach(n=>used.add(n));if(m.length)groups.push({label:r.name||r.id||'Room',m});});
+  const rest=list.map(p=>p.name).filter(n=>!used.has(n));
+  if(rest.length)groups.push({label:'No room',m:rest});
+  const lt=window._wkLastTap||{};
+  let html='';
+  groups.forEach(g=>{
+    const st=g.m.map(n=>_wkEff(n,_ss,excusedMap));
+    const done=st.every(Boolean);
+    const key=g.label;
+    if(!done&&window._wkRoomOpen[key]===true)delete window._wkRoomOpen[key];
+    // just finished by a tap: stay open a moment so the tap is seen, then fold
+    const fresh=done&&lt.name&&g.m.includes(lt.name)&&Date.now()-lt.t<700;
+    if(fresh){clearTimeout(window._wkFoldT);window._wkFoldT=setTimeout(()=>hwkRegSess(_hwkRegSess),720);}
+    const open=window._wkRoomOpen[key]===true?true:window._wkRoomOpen[key]===false?false:(!done||fresh);
+    const nReg=st.filter(Boolean).length,ab=st.filter(x=>x==='absent').length,aw=st.filter(x=>x==='excused').length;
+    const extra=(ab?` · <span style="color:#dc2626">${ab} absent</span>`:'')+(aw?` · <span style="color:#d97706">${aw} away</span>`:'');
+    const k=key.replace(/'/g,"\\'");
+    if(done&&!open){
+      html+=`<div class="wk-room-done" onclick="wkRoomToggle('${k}',false)"><span>✓ ${_omniEsc(key)}</span><span>${nReg}/${g.m.length}${extra} ▸</span></div>`;
+      return;
+    }
+    html+=`<div class="wk-room-hdr" onclick="wkRoomToggle('${k}',true)"><span>${_omniEsc(key)}</span><span>${nReg}/${g.m.length}${extra} ▾</span></div>`+g.m.map(n=>rowOf[n]).join('');
+  });
+  return html;
+}
+function wkRoomToggle(key,wasOpen){window._wkRoomOpen[key]=!wasOpen;hwkRegSess(_hwkRegSess);}
 function _regToggleAllHouse(val){
   window._regAllHouse=val;
   const el=document.getElementById('hawking-list-content');
@@ -29532,7 +29902,9 @@ function renderTeachingTotals(){
   // No longer a row — count is shown inline in class header. Noop kept for compat.
 }
 
-let _hwkFilter=(()=>{try{const f=localStorage.getItem('hwkFilter')||'register';return (f==='tutees'||f==='daily')?'register':f;}catch{return 'register';}})();
+// Always open on Register after a reload (Away/Sanctions are one tap away). Opening on a
+// remembered Away tab while the Register tab looked selected hid the register (8 Dec).
+let _hwkFilter='register';
 let _hwkScope=(()=>{try{return localStorage.getItem('hwkScope')||'all';}catch{return 'all';}})(); // 'all' | 'boarders'
 let _boarderGrouping='grade'; // 'grade' | 'room'
 
@@ -29579,7 +29951,7 @@ function _hwkRenderCurrent(){
     renderHawkingRegister(el);
   } else if(f==='daily'){
     _dsDayOffset=0;
-    renderDailySummary('hawking-list-content',(_hwkScope==='boarders'?STUDENTS.filter(s=>HAWKING_STATUS[s.name]):STUDENTS),HAWKING_STATUS,_boardingSettings||{});
+    renderDailySummary('hawking-list-content',(_hwkScope==='boarders'?STUDENTS.filter(s=>(HAWKING_STATUS[s.name]||{}).boarder===true):STUDENTS),HAWKING_STATUS,_boardingSettings||{});
   } else if(f==='away'){
     renderAwayList(el);
   } else if(f==='sanctions'){
@@ -29634,7 +30006,7 @@ function setHwkFilter(f,btn){
     });
   } else if(f==='daily'){
     _dsDayOffset=0;
-    renderDailySummary('hawking-list-content',(_hwkScope==='boarders'?STUDENTS.filter(s=>HAWKING_STATUS[s.name]):STUDENTS),HAWKING_STATUS,_boardingSettings||{});
+    renderDailySummary('hawking-list-content',(_hwkScope==='boarders'?STUDENTS.filter(s=>(HAWKING_STATUS[s.name]||{}).boarder===true):STUDENTS),HAWKING_STATUS,_boardingSettings||{});
   } else if(f==='away'){
     renderAwayList(el);
   } else if(f==='sanctions'){
@@ -29690,6 +30062,7 @@ function renderHawkingList(){
   const el=document.getElementById('hawking-list-content');if(!el)return;
   // Tutees + Daily tabs are retired — anything restored from an old saved state lands on Register
   if(_hwkFilter==='tutees'||_hwkFilter==='daily'||!_hwkFilter)_hwkFilter='register';
+  document.querySelectorAll('.hwk-stab').forEach(b=>b.classList.toggle('active',b.id==='hwk-stab-'+_hwkFilter));
   document.querySelectorAll('.hwk-filter-btn').forEach(b=>b.classList.remove('active'));
   const activeBtn=document.getElementById('hwk-f-'+_hwkFilter);
   if(activeBtn)activeBtn.classList.add('active');
@@ -29699,7 +30072,7 @@ function renderHawkingList(){
   if(_hwkFilter==='sanctions'){renderSanctionsList(el);return;}
   if(_hwkFilter==='daily'){renderDailySummary('hawking-list-content',STUDENTS,HAWKING_STATUS,_boardingSettings||{});return;}
   if(_hwkFilter==='daily'){_dsDayOffset=0;
-    const dStudents=_hwkScope==='boarders'?STUDENTS.filter(s=>HAWKING_STATUS[s.name]):STUDENTS;
+    const dStudents=_hwkScope==='boarders'?STUDENTS.filter(s=>(HAWKING_STATUS[s.name]||{}).boarder===true):STUDENTS;
     renderDailySummary('hawking-list-content',dStudents,HAWKING_STATUS,_boardingSettings||{});return;}
 
   if(_hwkFilter==='rooms'){
@@ -32377,6 +32750,44 @@ function loadDuties(){
   _dutyLoadExtras();
   migrateHouseActivityFlag();
 }
+
+// ── Duty schedule for the Boarding app ─────────────────────────────────────
+// Work is the only place the rota is worked out (A/B weeks, covers, holidays).
+// It publishes the result for the next 8 weeks as 'dutySchedule'; the RT's
+// account may read that one key and nothing else of Work's data.
+function _dutyScheduleBuild(){
+  const usesAB=(TUTORS||[]).some(t=>NIGHT_DUTIES[t.name]&&_dutyTutorMeta(t.name).freq!=='weekly');
+  const ft=_tdGet('freeTimePlan')||{},att=_tdGet('tutorAttendance')||{};
+  const mon0=_mondayOf(new Date(_todayStr()+'T00:00:00'));
+  const holName=ds=>{try{const h=(HOLIDAYS||[]).find(h=>h.start<=ds&&ds<=(h.end||h.start));return h?h.name:'';}catch(e){return '';}};
+  const weeks=[];
+  for(let w=0;w<8;w++){
+    const mon=new Date(mon0);mon.setDate(mon0.getDate()+w*7);
+    const ms=_dateToStr(mon);
+    const days=[];
+    for(let k=0;k<5;k++){
+      const d=new Date(mon);d.setDate(mon.getDate()+k);const ds=_dateToStr(d);
+      const off=typeof HOL_DATES!=='undefined'&&HOL_DATES.has(ds)&&!dutyPrepIsOverridden(ds);
+      const plan=ft[ds]||{},a=(att[ds]||{}).off||{};
+      const t=off?[]:dutyPrepFor(ds).map(n=>{const m=_dutyTutorMeta(n);const f=plan[n]||{};
+        return {n,s:m.start||DUTY_META.prepStart,e:m.end||DUTY_META.prepEnd,fl:(f.floor===true||f.floor===false)?f.floor:null,loc:f.loc||'',away:!!a[n]};});
+      days.push({d:ds,dn:['Mon','Tue','Wed','Thu','Fri'][k],off,hol:off?holName(ds):'',cover:!!DUTY_OVERRIDES[ds],t});
+    }
+    weeks.push({mon:ms,ab:usesAB&&!_dutyNoSchool(mon)?(_dutyRotaIsA(ms)?'A':'B'):'',fixed:usesAB&&_dutyIsFixed(ms),noSchool:_dutyNoSchool(mon),off:_dutyOffDays(mon),days});
+  }
+  return {v:1,from:_dateToStr(mon0),house:{s:DUTY_META.boardStart,e:DUTY_META.boardEnd},weeks};
+}
+function dutySchedulePublish(){
+  try{
+    if(typeof _bootSyncGate!=='undefined'&&_bootSyncGate)return setTimeout(dutySchedulePublish,3000);
+    const sch=_dutyScheduleBuild();
+    const prev=localStorage.getItem('dutySchedule');
+    let same=false;try{const p=JSON.parse(prev||'null');same=p&&JSON.stringify({...p,made:0})===JSON.stringify({...sch,made:0});}catch(e){}
+    if(same)return;
+    sch.made=new Date().toISOString();
+    localStorage.setItem('dutySchedule',JSON.stringify(sch));
+  }catch(e){console.warn('dutySchedule',e);}
+}
 function saveDuties(){
   try{
     localStorage.setItem('nightDuties',JSON.stringify(NIGHT_DUTIES));
@@ -32385,6 +32796,7 @@ function saveDuties(){
     localStorage.setItem('dutyMeta',JSON.stringify(DUTY_META));
     localStorage.setItem('dutyOverrides',JSON.stringify(DUTY_OVERRIDES));
   }catch(e){}
+  clearTimeout(window._dsPubT);window._dsPubT=setTimeout(dutySchedulePublish,800);
 }
 
 // ══ DUTY ENGINE ════════════════════════════════════════════════════
@@ -33157,7 +33569,7 @@ function initApp(){
   const sl=document.getElementById('settings-locked');if(sl)sl.style.display='flex';
   const sc=document.getElementById('settings-content');if(sc)sc.style.display='none';
   hydrateDoneState().then(()=>{_subscribeDoneRealtime();drainWorkInbox();_noteFlushQueue();_fireRegFlushQueue();try{if(_curTab==='week'&&typeof renderWeekTasksView==='function')renderWeekTasksView();}catch(e){}});
-  loadSettings();loadPeople();loadState();migrateBaseToDefaults();ensureDefaultContexts();loadSlotNotes();loadTutorChecks();loadDetLog();try{_repairLegacyAorTasks();}catch(e){}loadHolidays();applyHolidaysToCalendar();loadCalCustomEvents();loadListsData();loadLinks();loadDuties();loadTutorMeetings();dsLoad();loadBoardingSettings();try{_hrFlushQueue();}catch(e){}_subscribePenaltiesRealtime();loadNurseMap();loadCommentMap();
+  loadSettings();loadPeople();loadState();migrateBaseToDefaults();ensureDefaultContexts();loadSlotNotes();loadTutorChecks();loadDetLog();try{_repairLegacyAorTasks();}catch(e){}loadHolidays();applyHolidaysToCalendar();loadCalCustomEvents();loadListsData();loadLinks();loadDuties();loadTutorMeetings();dsLoad();loadBoardingSettings();try{_hrFlushQueue();}catch(e){}_subscribePenaltiesRealtime();loadNurseMap();loadCommentMap();setTimeout(()=>{try{_renameFlush(false);}catch(e){}},4000);
   _purgeArchivedFromActive(); // archived list always wins over a synced-back roster
   
   initWeekTab();checkTaskReset();renderCustomFlowsList();
@@ -36619,8 +37031,11 @@ function getCurrentSession(slotStartTime){
     const now=new Date();
     mins=now.getHours()*60+now.getMinutes();
   }
-  if(mins>=morning&&mins<prep)return'morning';
-  if(mins>=prep&&mins<hoob)return'prep';
+  // 00:00–04:00 is still last night; from 04:00 it's the morning register (wake-up checks
+  // happen before the 07:15 clearance time and were being filed under heads on beds)
+  if(mins<240)return'hoob';
+  if(mins<prep)return'morning';
+  if(mins<hoob)return'prep';
   return'hoob';
 }
 
@@ -37607,7 +38022,7 @@ function _dsNav(dir, containerId, students, boarderStatus, bs) {
   if (typeof _hwkFilter !== 'undefined') {
     _dsDayOffset = Math.min(0, _dsDayOffset + dir);
     const el = document.getElementById('hawking-list-content');
-    if (el) renderDailySummary('hawking-list-content', (_hwkScope==='boarders'?STUDENTS.filter(s=>HAWKING_STATUS[s.name]):STUDENTS), HAWKING_STATUS, _boardingSettings||{});
+    if (el) renderDailySummary('hawking-list-content', (_hwkScope==='boarders'?STUDENTS.filter(s=>(HAWKING_STATUS[s.name]||{}).boarder===true):STUDENTS), HAWKING_STATUS, _boardingSettings||{});
     return;
   }
   // Boarding app version
@@ -37821,22 +38236,60 @@ let _brCollapsed=false;
 let _brRealtimeSub=null;
 let _brToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:(_boardingSettings&&_boardingSettings.timezone)||'Asia/Shanghai'});
 
+// Ticks not yet confirmed by the server: 'sess|name' -> {entry|null (= untick), t}.
+// A reload of today's registers lays these back on top, so a load that was already
+// on its way while you ticked can never wipe ticks off the screen.
+const _brPendW=new Map();
+let _brLoadedDate='',_brLoadBusy=null;
+function _brPendSet(sess,name,entry){_brPendW.set(sess+'|'+name,{entry:entry?{...entry}:null,t:Date.now()});}
+function _brPendDone(sess,name){_brPendW.delete(sess+'|'+name);}
+// Make sure the registers on screen are TODAY's, loaded from the server. The app can be
+// reopened straight onto My House (no load ran) or stay open overnight (yesterday's).
+function _brEnsureToday(){
+  const d=_brToday();
+  if(_brLoadedDate===d||_brLoadBusy)return _brLoadBusy||Promise.resolve();
+  return _brLoadToday();
+}
+// back in the app (phone woken, switched back): pick up ticks made elsewhere / a new day
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&_brLoadedDate){try{_brLoadToday();}catch(e){}}});
 async function _brLoadToday(){
+  if(_brLoadBusy)return _brLoadBusy;
+  _brLoadBusy=(async()=>{try{await _brLoadTodayNow();}finally{_brLoadBusy=null;}})();
+  return _brLoadBusy;
+}
+async function _brLoadTodayNow(){
   try{
     _brCurrentSession=getCurrentSession();
+    const day=_brToday();
     const {data,error}=await supa.from('boarding_registrations')
       .select('student_name,status,updated_at,updated_by,session_type,late_wake,late_floor,late_sleep')
-      .eq('register_date',_brToday());
+      .eq('register_date',day);
     if(error)throw error;
-    _brStates={morning:{},prep:{},hoob:{}};
+    const fresh={morning:{},prep:{},hoob:{}};
     (data||[]).forEach(r=>{
       const s=r.session_type||'prep';
-      if(!_brStates[s])_brStates[s]={};
-      _brStates[s][r.student_name]={
+      if(!fresh[s])fresh[s]={};
+      fresh[s][r.student_name]={
         status:r.status,updatedAt:r.updated_at,updatedBy:r.updated_by,
         lateWake:r.late_wake,lateFloor:r.late_floor,lateSleep:r.late_sleep
       };
     });
+    // same day: ticks still on their way to the server win over the loaded copy
+    if(_brLoadedDate===day||!_brLoadedDate){
+      _brPendW.forEach((v,k)=>{
+        if(Date.now()-v.t>10*60*1000){_brPendW.delete(k);return;}
+        const i=k.indexOf('|'),s=k.slice(0,i),n=k.slice(i+1);
+        if(!fresh[s])fresh[s]={};
+        if(v.entry)fresh[s][n]=v.entry;else delete fresh[s][n];
+      });
+    }else _brPendW.clear();
+    // keep the same objects (other screens hold references) and refill them
+    ['morning','prep','hoob'].forEach(s=>{
+      if(!_brStates[s])_brStates[s]={};
+      const o=_brStates[s];Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,fresh[s]||{});
+    });
+    if(_brLoadedDate&&_brLoadedDate!==day){try{if(_brRealtimeSub){supa.removeChannel(_brRealtimeSub);}}catch(e){}_brRealtimeSub=null;_brSubscribeRealtime();}
+    _brLoadedDate=day;
     _brState=_brStates[_brCurrentSession]||{};
     // For the Lists register: merge all sessions, pick most recent registration per student
     _brStateMerged={};
@@ -37855,7 +38308,7 @@ async function _brLoadToday(){
 
 function _brSubscribeRealtime(){
   if(_brRealtimeSub)return;
-  _brRealtimeSub=supa.channel('boarding_reg_changes')
+  _brRealtimeSub=supa.channel('boarding_reg_changes_'+_brToday())
     .on('postgres_changes',{event:'*',schema:'public',table:'boarding_registrations',filter:'register_date=eq.'+_brToday()},
       payload=>{
         const r=payload.new||{};
@@ -37904,7 +38357,7 @@ function _brRefreshListsTab(){
 }
 
 function _amBoardingRegisterHtml(type,excusedMap){
-  excusedMap=excusedMap||{};
+  excusedMap=excusedMap||{};window._brLastType=type;
   const statColor={'present':'#22c55e','absent':'#ef4444','excused':'#f59e0b','':'#555'};
   const statBg={'present':'rgba(34,197,94,.13)','absent':'rgba(239,68,68,.13)','excused':'rgba(245,158,11,.13)','':'transparent'};
   const chevron=_brCollapsed?'▶':'▼';
@@ -37956,7 +38409,8 @@ function _amBoardingRegisterHtml(type,excusedMap){
   // midpoint (07:30) lands in the right window regardless of when in the
   // slot you open it. Clock time stays the fallback when no slot is active.
   let _sess;
-  try{
+  if(window._brForceSess)_sess=window._brForceSess; // opened from "Finish register" / Lists: that register, not the slot running now
+  else try{
     const _slotCtx=amGetCtx();
     if(_slotCtx&&_slotCtx.st&&_slotCtx.et){
       const _mid=(t2m(_slotCtx.st)+t2m(_slotCtx.et))/2;
@@ -37994,11 +38448,22 @@ function _amBoardingRegisterHtml(type,excusedMap){
   let globalIdx=0;
   sections.forEach(sec=>{
     const key='_brSec_'+sec.label;
-    const isOpen=window[key]!==false; // default open
     const secCounts={present:0,absent:0,excused:0,late:0,unset:0};
-    sec.people.forEach(p=>{const st=(_brState[p.name]||{}).status||'';if(st)secCounts[st]=(secCounts[st]||0)+1;else secCounts.unset++;});
+    sec.people.forEach(p=>{const st=_wkEff(p.name,_brState,excusedMap);if(st)secCounts[st]=(secCounts[st]||0)+1;else secCounts.unset++;});
     const secTotal=sec.people.length;
     const secReg=secTotal-secCounts.unset;
+    // a room/grade where everyone is registered folds to one line; tap to reopen
+    const _secDone=!secCounts.unset&&secTotal>0;
+    if(!_secDone&&window[key]===true)delete window[key];
+    const isOpen=window[key]===true?true:window[key]===false?false:!_secDone;
+    if(_secDone&&!isOpen){
+      const _ex=(secCounts.absent?` · <span style="color:#ef4444">${secCounts.absent} absent</span>`:'')+(secCounts.excused?` · <span style="color:#f59e0b">${secCounts.excused} away</span>`:'');
+      sectionsHtml+=`<div data-br-section="${sec.label}" onclick="_brSecToggle('${sec.label}',false)" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(34,197,94,.12);border-left:3px solid #22c55e;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer;user-select:none">
+        <span style="font-size:12.5px;font-weight:800;color:#86efac;letter-spacing:.06em;text-transform:uppercase">✓ ${sec.label}</span>
+        <span style="font-size:11px;color:#aaa">${secReg}/${secTotal}${_ex} ▸</span></div>`;
+      globalIdx+=sec.people.length;
+      return;
+    }
 
     let rows='';
     sec.people.forEach(p=>{
@@ -38056,7 +38521,7 @@ function _amBoardingRegisterHtml(type,excusedMap){
 
     sectionsHtml+=`
       <div data-br-section="${sec.label}" style="border-bottom:1px solid rgba(255,255,255,.08)">
-        <div onclick="_brSecToggle('${sec.label}')" style="display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:rgba(167,139,250,.13);border-left:3px solid #a78bfa;cursor:pointer;user-select:none">
+        <div onclick="_brSecToggle('${sec.label}',${isOpen})" style="display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:rgba(167,139,250,.13);border-left:3px solid #a78bfa;cursor:pointer;user-select:none">
           <span style="font-size:12.5px;font-weight:800;color:#c4b5fd;letter-spacing:.06em;text-transform:uppercase">${sec.label} <span style="font-weight:500;color:#8b8fa3;font-size:10px;text-transform:none">· ${secTotal}</span></span>
           <div style="display:flex;align-items:center;gap:8px">
             <span data-br-sec-count style="font-size:10px;color:#aaa">${secReg}/${secTotal} · <span style="color:#22c55e">${secCounts.present||0}✓</span> <span style="color:#ef4444">${secCounts.absent||0}✗</span></span>
@@ -38091,13 +38556,646 @@ function _brStudentGrade(name){
   return(t&&t.grade)||'No grade';
 }
 
-function _brSecToggle(label){
+function _brSecToggle(label,wasOpen){
   const key='_brSec_'+label;
-  window[key]=window[key]===false?true:false; // default open, toggle
+  if(wasOpen===undefined)wasOpen=window[key]!==false;
+  window[key]=!wasOpen;
   _brRerender();
+}
+// after a tap: if that room/grade is now complete, fold it a moment later
+function _brMaybeFold(name){
+  try{
+    const row=document.querySelector(`[data-br-name="${String(name).replace(/"/g,'&quot;')}"]`);
+    const sec=row&&row.closest('[data-br-section]');if(!sec)return;
+    const names=[...sec.querySelectorAll('[data-br-name]')].map(r=>r.getAttribute('data-br-name'));
+    const m=window._lastExcusedMap||{};
+    if(names.length&&names.every(n=>_wkEff(n,_brState,m))){clearTimeout(window._brFoldT);window._brFoldT=setTimeout(_brRerender,700);}
+  }catch(e){}
+}
+
+
+
+// ══ FOCUS MODE ══════════════════════════════════════════════════════════════
+// Full-screen planner: app bars hidden, a big countdown to the next event with
+// a small clock, Day / Week / Plan, and on a laptop the day laid out in columns
+// with a scratchpad for the day beside it. The screen stays on while it's open.
+let _fmT=null,_fmWakeMine=false;
+function _fmWide(){return window.innerWidth>=900;}
+function fmToggle(){document.body.classList.contains('fm-on')?fmClose():fmOpen();}
+function fmOpen(){
+  if(ttEditMode)try{lockEditMode();}catch(e){}
+  document.body.classList.add('fm-on');
+  try{if(localStorage.getItem('fm_cols')!=='0')document.body.classList.add('fm-cols');}catch(e){}
+  let bar=document.getElementById('fm-bar');
+  if(!bar){bar=document.createElement('div');bar.id='fm-bar';document.body.appendChild(bar);}
+  bar.innerHTML=`<div class="fm-row1">
+      <div class="fm-seg" id="fm-seg"><button onclick="fmView('day')" data-v="day">Day</button><button onclick="fmView('week')" data-v="week">Week</button><button onclick="fmView('plan')" data-v="plan">Plan</button></div>
+      <span style="flex:1"></span>
+      <button class="fm-ic" id="fm-notes-btn" onclick="fmNotesToggle()" title="Notes for the day">📝<span class="fm-wide-only"> Notes</span></button>
+      <button class="fm-ic fm-wide-only" id="fm-cols-btn" onclick="fmArrange()" title="Lay the day out in columns">⇔ Arrange</button>
+      <button class="fm-ic" onclick="fmClose()" title="Leave full screen">✕</button>
+    </div>
+    <div class="fm-hero" id="fm-hero"></div>`;
+  try{if(localStorage.getItem('fm_notes')==='1')fmNotesShow(true);}catch(e){}
+  // already on the planner page? stay there; otherwise open the schedule
+  if(_activeMainTab!=='plan'&&_activeMainTab!=='sched')try{showTab('sched');}catch(e){}
+  _fmTick();clearInterval(_fmT);_fmT=setInterval(_fmTick,1000);
+  if('wakeLock' in navigator&&!_wakeLock){_fmWakeMine=true;try{_amRequestWakeLock();}catch(e){}}
+  _fmAfterLayout();
+}
+function fmClose(){
+  document.body.classList.remove('fm-on','fm-cols','fm-notes');
+  document.getElementById('fm-bar')?.remove();
+  document.getElementById('fm-notes')?.remove();
+  clearInterval(_fmT);_fmT=null;
+  if(_fmWakeMine&&_wakeLock&&!_amOpen){try{_wakeLock.release();}catch(e){}_wakeLock=null;}
+  _fmWakeMine=false;
+  _fmAfterLayout();
+}
+function _fmAfterLayout(){
+  setTimeout(()=>{try{_syncHeaderHeight();}catch(e){}try{_syncStickyTops();}catch(e){}try{renderTimetable();}catch(e){}},30);
+}
+function fmView(v){
+  if(v==='plan'){try{showPlanTab(document.getElementById('plan-fab'));}catch(e){}}
+  else{
+    if(_activeMainTab!=='sched')try{showTab('sched');}catch(e){}
+    try{setTTView(v==='week'?'full':'today',document.getElementById(v==='week'?'tt-btn-full':'tt-btn-today'));}catch(e){}
+  }
+  _fmTick();_fmAfterLayout();
+}
+function fmArrange(){
+  const on=!document.body.classList.contains('fm-cols');
+  document.body.classList.toggle('fm-cols',on);
+  try{localStorage.setItem('fm_cols',on?'1':'0');}catch(e){}
+  _fmTick();_fmAfterLayout();
+}
+function _fmCd(mins){
+  const t=Math.max(0,Math.round(mins*60)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),sec=t%60;
+  return h?h+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0'):m+':'+String(sec).padStart(2,'0');
+}
+function _fmTick(){
+  const hero=document.getElementById('fm-hero');if(!hero)return;
+  const now=new Date(),nm=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+  const clock=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  let next=null,cur=null;
+  try{next=amGetNext();}catch(e){}
+  try{const c=amGetCtx();if(c&&c.label&&c.et)cur=c;}catch(e){}
+  let big;
+  if(next)big=`<div class="fm-next-l">Next · <b>${_omniEsc(next.label||'')}</b> <span>at ${next.st}</span></div><div class="fm-cd">${_fmCd(next.minUntil)}</div>`;
+  else big=`<div class="fm-next-l">Nothing else today</div>`;
+  const nowLine=cur?`<div class="fm-now">Now · ${_omniEsc(cur.label)} · ends ${cur.et} <span>(${_fmCd(t2m(cur.et)-nm)})</span></div>`:'';
+  hero.innerHTML=`<div class="fm-hero-main">${big}${nowLine}</div><div class="fm-clock">${clock}</div>`;
+  // which view is showing
+  const v=_activeMainTab==='plan'?'plan':(typeof ttView!=='undefined'&&ttView==='full'?'week':'day');
+  document.querySelectorAll('#fm-seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  const cb=document.getElementById('fm-cols-btn');if(cb)cb.classList.toggle('on',document.body.classList.contains('fm-cols'));
+  const nb=document.getElementById('fm-notes-btn');if(nb)nb.classList.toggle('on',document.body.classList.contains('fm-notes'));
+}
+window.addEventListener('resize',()=>{if(document.body.classList.contains('fm-on'))_fmAfterLayout();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('fm-on')&&!document.querySelector('.modal-overlay.open,#plan-task-modal,#mp-sheet,#tn-sheet,#br-sheet'))fmClose();});
+
+// ── Notes for the day (scratchpad) ─────────────────────────────────────────
+// One thought per line. Any line can become a task, a meeting point or a note
+// on a task; it then greys out with where it went, so nothing is lost twice.
+function _dnAll(){try{return JSON.parse(localStorage.getItem('dayNotes')||'{}')||{};}catch(e){return{};}}
+function _dnSave(o){
+  // keep the last 60 days
+  try{const keys=Object.keys(o).sort();while(keys.length>60)delete o[keys.shift()];}catch(e){}
+  try{localStorage.setItem('dayNotes',JSON.stringify(o));}catch(e){}
+}
+let _dnDay=null,_dnT=null;
+function _dnList(){const a=_dnAll();return a[_dnDay]||[];}
+function _dnPut(list){const a=_dnAll();const l=list.filter(x=>(x.t||'').trim()||x.to);if(l.length)a[_dnDay]=l;else delete a[_dnDay];_dnSave(a);}
+function fmNotesToggle(){fmNotesShow(!document.body.classList.contains('fm-notes'));}
+function fmNotesShow(on){
+  document.body.classList.toggle('fm-notes',on);
+  try{localStorage.setItem('fm_notes',on?'1':'0');}catch(e){}
+  document.getElementById('fm-notes')?.remove();
+  if(on){
+    _dnDay=_dnDay||_todayStr();
+    const el=document.createElement('div');el.id='fm-notes';document.body.appendChild(el);
+    _dnRender();
+    const l=_dnList();if(!l.length)setTimeout(()=>dnAdd(),50);
+  }
+  _fmTick();_fmAfterLayout();
+}
+function _dnNice(ds){const t=_todayStr();if(ds===t)return 'Today';return new Date(ds+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});}
+function dnDay(dir){const d=new Date(_dnDay+'T00:00:00');d.setDate(d.getDate()+dir);_dnDay=_dateToStr(d);_dnRender();}
+function _dnRender(){
+  const el=document.getElementById('fm-notes');if(!el)return;
+  const list=_dnList();
+  const toLbl={task:'→ task',sticky:'→ sticky task',point:'→ meeting point',note:'→ task note'};
+  el.innerHTML=`<div class="dn-h"><button onclick="dnDay(-1)">‹</button><b>📝 Notes · ${_dnNice(_dnDay)}</b><button onclick="dnDay(1)">›</button><button class="dn-x" onclick="fmNotesShow(false)">✕</button></div>
+    <div class="dn-hint">One thought per line. Tap ⋯ to turn a line into a task, a meeting point or a note on a task.</div>
+    <div class="dn-list">${list.map(x=>`<div class="dn-row${x.to?' done':''}" data-id="${x.id}">
+      <textarea rows="1" data-id="${x.id}" oninput="dnText(this)" onkeydown="dnKey(event,this)" ${x.to?'readonly':''} placeholder="Type a thought…">${_omniEsc(x.t||'')}</textarea>
+      ${x.to?`<span class="dn-to">${toLbl[x.to]||'done'}</span>`:`<button class="dn-more" onclick="dnMenu('${x.id}',this)">⋯</button>`}
+    </div>`).join('')}</div>
+    <button class="dn-add" onclick="dnAdd()">＋ New line</button>`;
+  el.querySelectorAll('textarea').forEach(t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px';});
+}
+function dnAdd(afterId){
+  const list=_dnList();const it={id:'dn'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:''};
+  const i=afterId?list.findIndex(x=>x.id===afterId):-1;
+  if(i>=0)list.splice(i+1,0,it);else list.push(it);
+  const a=_dnAll();a[_dnDay]=list;_dnSave(a);_dnRender();
+  setTimeout(()=>{const t=document.querySelector('#fm-notes textarea[data-id="'+it.id+'"]');if(t)t.focus();},30);
+}
+function dnText(ta){
+  ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';
+  const list=_dnList();const it=list.find(x=>x.id===ta.dataset.id);if(!it)return;it.t=ta.value;
+  const a=_dnAll();a[_dnDay]=list;clearTimeout(_dnT);_dnT=setTimeout(()=>_dnSave(a),400);
+}
+function dnKey(e,ta){
+  let touch=false;try{touch=matchMedia('(pointer:coarse)').matches;}catch(_){}
+  if(e.key==='Enter'&&!e.shiftKey&&!touch){e.preventDefault();clearTimeout(_dnT);dnText(ta);_dnPut(_dnList());dnAdd(ta.dataset.id);}
+  if(e.key==='Backspace'&&!ta.value){e.preventDefault();const l=_dnList().filter(x=>x.id!==ta.dataset.id);const a=_dnAll();if(l.length)a[_dnDay]=l;else delete a[_dnDay];_dnSave(a);_dnRender();}
+}
+function _dnMeetings(){
+  // meetings from today to the end of next week, soonest first
+  const out=[],td=_todayStr();
+  for(let off=0;off<2;off++){
+    ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(dn=>{
+      const ds=_mpDate(off,dn);if(ds<td)return;
+      for(let i=0;i<SLOTS.length;i++){
+        const c=getCustomForWeek(off,i,dn)||getBaseCell(i,dn);
+        if(!c||!(c.cat==='meeting'||c.tp==='meeting'||c.tp==='tmtg'))continue;
+        out.push({off,i,dn,ds,label:c.l||'Meeting',st:c.customStartTime||getSlotTime(i)});
+      }
+    });
+  }
+  return out.sort((a,b)=>(a.ds+a.st)<(b.ds+b.st)?-1:1).slice(0,8);
+}
+function _dnTodayTasks(){
+  const td=_todayStr();
+  return (S.planData||[]).filter(t=>t&&!t.archived&&!t.dropped&&!t.say&&(t.scope==='sticky'||(t.scope==='day'&&t.date===td))).slice(0,15);
+}
+function dnMenu(id,btn){
+  document.getElementById('dn-menu')?.remove();
+  const it=_dnList().find(x=>x.id===id);if(!it||!(it.t||'').trim())return;
+  const m=document.createElement('div');m.id='dn-menu';
+  const r=btn.getBoundingClientRect();
+  m.style.cssText=`position:fixed;z-index:10060;right:${Math.max(8,innerWidth-r.right)}px;top:${Math.min(r.bottom+4,innerHeight-360)}px;width:260px;max-height:340px;overflow:auto;background:#fff;border:1px solid #dee2e6;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25)`;
+  const mt=_dnMeetings(),tk=_dnTodayTasks();
+  m.innerHTML=`<button onclick="dnTo('${id}','task')">✓ Task for today</button>
+    <button onclick="dnTo('${id}','sticky')">📌 Sticky task (no date)</button>
+    <div class="dn-mh">Meeting point for…</div>
+    ${mt.length?mt.map(x=>`<button onclick="dnTo('${id}','point','${x.off}|${x.i}|${x.dn}|${_omniEsc(x.label).replace(/'/g,'')}')">🗒 ${_omniEsc(x.label)} <small>${_dnNice(x.ds)} ${x.st}</small></button>`).join(''):'<div class="dn-none">No meetings this week or next</div>'}
+    <div class="dn-mh">Note on a task…</div>
+    ${tk.length?tk.map(t=>`<button onclick="dnTo('${id}','note','${t.id}')">📝 ${_omniEsc(String(t.text||'').slice(0,40))}</button>`).join(''):'<div class="dn-none">No tasks today</div>'}`;
+  document.body.appendChild(m);
+  setTimeout(()=>document.addEventListener('click',function h(e){if(!m.contains(e.target)){m.remove();document.removeEventListener('click',h,true);}},true),0);
+}
+function dnTo(id,kind,arg){
+  document.getElementById('dn-menu')?.remove();
+  const list=_dnList();const it=list.find(x=>x.id===id);if(!it)return;
+  const text=(it.t||'').trim();if(!text)return;
+  const td=_todayStr(),dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(td+'T00:00:00').getDay()];
+  try{
+    if(kind==='task'||kind==='sticky'){
+      const t={id:'t'+Date.now().toString(36),text,cat:''};
+      if(kind==='task')Object.assign(t,{scope:'day',date:td,day:dn,weekNum:getWeekNumber(0)});else t.scope='sticky';
+      S.planData=S.planData||[];S.planData.push(t);_savePlanNow();
+      showToastMsg(kind==='task'?'✓ Added to today':'📌 Added as a sticky task','#2b8a3e');
+    }else if(kind==='point'){
+      const [off,i,day,label]=arg.split('|');
+      const key=_mpKey(+off,+i,day);const all=_mpAll();
+      const m=all[key]||{title:label||'Meeting',date:_mpDate(+off,day),items:[]};
+      m.items=m.items||[];m.items.push({id:_mpId(),t:text,type:null,who:[],at:Date.now()});
+      all[key]=m;_mpSaveAll(all);
+      showToastMsg('🗒 Added to '+(label||'the meeting'),'#15803d');
+    }else if(kind==='note'){
+      const t=(S.planData||[]).find(x=>x.id===arg);if(!t)return;
+      t.notes=t.notes||[];t.notes.push({id:'n'+Date.now().toString(36),t:text,d:td});_savePlanNow();
+      showToastMsg('📝 Note added to the task','#495057');
+    }
+  }catch(e){console.warn(e);return;}
+  it.to=kind;_dnPut(list);_dnRender();
+  try{renderTimetable();}catch(e){}try{renderWeekTasksView();}catch(e){}
+}
+
+// ══ PLANNER PAGE ════════════════════════════════════════════════════════════
+// A full-screen page that is all tasks. Opened from the Plan tab and from the
+// TASKS line in the Day view (never by default). Show: Today / This week;
+// Columns by: Day (week only) / Category / Priority. Drag between columns on a
+// laptop; ⋯ → Move to… anywhere. The schedule only appears as one grey line
+// under each day ("4 lessons · meeting 10:00") and a slim countdown at the top.
+const _PL_DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+let _pl={show:'week',by:'day',wOff:0,dOff:0};
+try{Object.assign(_pl,JSON.parse(localStorage.getItem('pl_state')||'{}'),{wOff:0,dOff:0});}catch(e){}
+let _plT=null;window._plDoneOpen=window._plDoneOpen||{};window._plPastOpen=window._plPastOpen||{};
+function plIsOpen(){return !!document.getElementById('pl');}
+function _plSaveState(){try{localStorage.setItem('pl_state',JSON.stringify({show:_pl.show,by:_pl.by}));}catch(e){}}
+function plOpen(show){
+  if(show)_pl.show=show;
+  if(_pl.show==='today'&&_pl.by==='day')_pl.by='cat';
+  _pl.wOff=0;_pl.dOff=0;
+  // start on the week the Plan tab is showing
+  try{if(_activeMainTab==='plan'&&_pl.show==='week')_pl.wOff=ttWeekOffset||0;}catch(e){}
+  let o=document.getElementById('pl');
+  if(!o){o=document.createElement('div');o.id='pl';document.body.appendChild(o);}
+  document.body.classList.add('pl-on');
+  plRender();
+  // start on today's column (phone: one column per screen)
+  setTimeout(()=>{const t=document.querySelector('#pl .pl-col.today');if(t){const cs=t.parentElement;cs.scrollLeft=t.offsetLeft-cs.offsetLeft-10;_plStripSync();}},30);
+  clearInterval(_plT);_plT=setInterval(_plTick,1000);
+}
+function plClose(){
+  clearInterval(_plT);_plT=null;
+  document.getElementById('pl')?.remove();
+  document.body.classList.remove('pl-on');
+  try{renderTimetable();}catch(e){}try{renderWeekTasksView();}catch(e){}
+}
+function plSet(k,v){
+  if(k==='by'&&v==='day'&&_pl.show!=='week')return;
+  _pl[k]=v;
+  if(k==='show'){_pl.dOff=0;if(v==='today'&&_pl.by==='day')_pl.by='cat';}
+  _plSaveState();plRender();
+}
+function plNav(dir){
+  if(dir===0){_pl.wOff=0;_pl.dOff=0;}
+  else if(_pl.show==='week')_pl.wOff+=dir;else _pl.dOff+=dir;
+  plRender();
+}
+// ── which tasks sit on which day (same rules as the Day view) ──
+function _plDate(ds){return new Date(ds+'T00:00:00');}
+function _plWeekMon(off){const m=getWeekMondayFor(off);return new Date(m.getFullYear(),m.getMonth(),m.getDate());}
+function _plDayTasks(date){
+  const dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][date.getDay()],ds=_dateToStr(date),wn=_ovWeekNumOf(ds);
+  return (S.planData||[]).filter(t=>{
+    if(!t||t.say||t.archived||t.dropped)return false;
+    try{if(_tpAnchorFuture(t))return false;}catch(e){}
+    if(t.scope==='week-day')return t.weekNum===wn&&t.day===dn;
+    if(t.scope==='day'){
+      if(t.date)return t.date===ds||(t.weekNum===wn&&['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][_plDate(t.date).getDay()]===dn);
+      return t.day===dn&&t.weekNum===wn;
+    }
+    if(t.scope==='recurring'){
+      const rd=t.recurDay||t.day;if(rd!==dn)return false;
+      if(t.recur==='biweekly')return (wn-(t.weekNum||1))%2===0;
+      if(t.recur==='monthly'&&t.date){const w=d=>Math.ceil(d.getDate()/7);return w(_plDate(t.date))===w(date);}
+      return true;
+    }
+    return false;
+  });
+}
+function _plWeekScope(wn){return (S.planData||[]).filter(t=>t&&t.scope==='week'&&t.weekNum===wn&&!t.say&&!t.archived&&!t.dropped);}
+function _plSticky(ds){return (S.planData||[]).filter(t=>t&&t.scope==='sticky'&&!t.say&&!t.archived&&!t.dropped&&!_stickyGone(t,ds));}
+function _plKey(t,wn){return t.scope==='sticky'?'plan_done_'+t.id:'plan_done_'+t.id+'_w'+wn;}
+function _plDone(t,wn){try{return localStorage.getItem(_plKey(t,wn))==='1';}catch(e){return false;}}
+// one grey line: how busy is this day?
+function _plBusy(date){
+  const ds=_dateToStr(date);
+  try{if(typeof HOL_DATES!=='undefined'&&HOL_DATES.has(ds))return 'Holiday';}catch(e){}
+  try{const sp=_spdActive(ds);if(sp)return '✦ '+(sp.title||'Special day');}catch(e){}
+  const dn=_PL_DN[(date.getDay()+6)%7],off=Math.round((_mondayOf(date)-_plWeekMon(0))/(7*864e5));
+  let les=0,mtg=null,duty=false,prev='';
+  for(let i=0;i<SLOTS.length;i++){
+    const c=getCustomForWeek(off,i,dn)||getBaseCell(i,dn);
+    const k=c?(c.cat||c.tp||''):'';const lbl=c?(c.l||''):'';
+    if(!c||!lbl.trim()){prev='';continue;}
+    const sig=k+'|'+lbl;if(sig===prev)continue;prev=sig;
+    if(k==='lesson')les++;
+    else if((k==='meeting'||k==='tmtg')&&!mtg)mtg=c.customStartTime||getSlotTime(i);
+    else if(k==='duty'||k==='gduty')duty=true;
+  }
+  const bits=[];if(les)bits.push(les+' lesson'+(les>1?'s':''));if(mtg)bits.push('meeting '+mtg);if(duty)bits.push('duty');
+  return bits.join(' · ');
+}
+function _plCats(){return (S.planCategories||[]);}
+// ── the columns for the current settings ──
+function _plColumns(){
+  const cols=[],today=_todayStr();
+  const P=[{n:5,l:'●●●●●'},{n:4,l:'●●●●'},{n:3,l:'●●●'},{n:2,l:'●●'},{n:1,l:'●'},{n:0,l:'No priority'}];
+  if(_pl.show==='week'){
+    const mon=_plWeekMon(_pl.wOff),wn=getWeekNumber(_pl.wOff);
+    const days=[];for(let k=0;k<7;k++){const d=new Date(mon);d.setDate(mon.getDate()+k);days.push(d);}
+    const items=[];
+    days.forEach(d=>_plDayTasks(d).forEach(t=>items.push({t,wn,ds:_dateToStr(d)})));
+    _plWeekScope(wn).forEach(t=>items.push({t,wn,ds:null,wk:true}));
+    const sticky=_plSticky(_dateToStr(days[0])).map(t=>({t,wn,ds:null,st:true}));
+    if(_pl.by==='day'){
+      days.forEach((d,k)=>{
+        const ds=_dateToStr(d),its=items.filter(x=>x.ds===ds);
+        if(k>=5&&!its.length)return;
+        // this week's past days fold to a slim strip (click to open)
+        const slim=window.innerWidth>=900&&_pl.wOff===0&&ds<today&&!window._plPastOpen[ds];
+        cols.push({id:'d'+ds,title:d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric'}),sub:_plBusy(d),today:ds===today,past:ds<today,slim,kind:'day',ds,items:its});
+      });
+      // tasks with no day: one column, three sections
+      const secs=[];
+      if(_pl.wOff===0){
+        const seen=new Set(items.map(x=>x.t.id));
+        const ov=_overdueList(true).filter(o=>!seen.has(o.t.id)).map(o=>({t:o.t,wn:null,ov:o}));
+        if(ov.length)secs.push({id:'ov',title:'Overdue',sub:'from earlier weeks',kind:'ov',items:ov});
+      }
+      secs.push({id:'wk',title:'This week',sub:'no set day',kind:'week',wn,items:items.filter(x=>x.wk)});
+      secs.push({id:'st',title:'Sticky',sub:'no date',kind:'sticky',items:sticky});
+      cols.push({id:'side',title:'No day',kind:'side',sections:secs,items:[].concat(...secs.map(x=>x.items))});
+    }else if(_pl.by==='cat'){
+      const all=items.concat(sticky);
+      _plCats().forEach(c=>cols.push({id:'c'+c.id,title:c.name,color:c.color,kind:'cat',cat:c.id,wn,items:all.filter(x=>x.t.cat===c.id)}));
+      const ids=new Set(_plCats().map(c=>c.id));
+      cols.push({id:'cnone',title:'No category',kind:'cat',cat:'',wn,items:all.filter(x=>!x.t.cat||!ids.has(x.t.cat))});
+    }else{
+      const all=items.concat(sticky);
+      P.forEach(p=>cols.push({id:'p'+p.n,title:p.l,kind:'prio',prio:p.n,wn,items:all.filter(x=>planPrio(x.t)===p.n)}));
+    }
+  }else{
+    const d=new Date(today+'T00:00:00');d.setDate(d.getDate()+_pl.dOff);
+    const ds=_dateToStr(d),wn=_ovWeekNumOf(ds);
+    const all=_plDayTasks(d).map(t=>({t,wn,ds})).concat(_plWeekScope(wn).map(t=>({t,wn,ds:null,wk:true})),_plSticky(ds).map(t=>({t,wn,ds:null,st:true})));
+    if(_pl.dOff===0){const ov=_overdueList(true).map(o=>({t:o.t,wn:null,ov:o}));if(ov.length)cols.push({id:'ov',title:'Overdue',kind:'ov',items:ov});}
+    if(_pl.by==='prio'){
+      P.forEach(p=>cols.push({id:'p'+p.n,title:p.l,kind:'prio',prio:p.n,wn,ds,items:all.filter(x=>planPrio(x.t)===p.n)}));
+    }else{
+      _plCats().forEach(c=>cols.push({id:'c'+c.id,title:c.name,color:c.color,kind:'cat',cat:c.id,wn,ds,items:all.filter(x=>x.t.cat===c.id)}));
+      const ids=new Set(_plCats().map(c=>c.id));
+      cols.push({id:'cnone',title:'No category',kind:'cat',cat:'',wn,ds,items:all.filter(x=>!x.t.cat||!ids.has(x.t.cat))});
+    }
+  }
+  // empty category/priority columns are left out (except when nothing at all)
+  return cols.filter(c=>c.kind==='day'||c.kind==='side'||c.kind==='week'||c.kind==='sticky'||c.kind==='ov'||c.items.length||c.id==='cnone'||c.id==='p0');
+}
+function _plCard(x,col){
+  const t=x.t,done=x.ov?false:_plDone(t,x.wn);
+  const cat=_plCats().find(c=>c.id===t.cat);
+  let meta=[];
+  if(x.ov)meta.push(`<span class="pl-late">${x.ov.lateP?_ovLateTxt(x.ov.lateP):'past due'}</span>`);
+  else if(col.kind==='cat'||col.kind==='prio'){
+    if(x.st)meta.push('📌');else if(x.wk)meta.push('this week');else if(x.ds&&_pl.show==='week')meta.push(_plDate(x.ds).toLocaleDateString('en-GB',{weekday:'short'}));
+  }
+  if(t.scope==='recurring')meta.push('↻');
+  if(t.time)meta.push('⏱'+t.time);
+  const drag=_plCanDrag()&&t.scope!=='recurring'&&!x.ov?' draggable="true"':'';
+  return `<div class="pl-card${done?' done':''}" data-task-id="${t.id}" data-wn="${x.wn==null?'':x.wn}"${drag} style="--pc:${cat?cat.color:'#ced4da'}">
+    <input type="checkbox" ${done?'checked':''} onchange="plTick('${t.id}',${x.ov?'null':x.wn})">
+    <div class="pl-txt tn-tap" onclick="tnOpen('${t.id}',event)"><span class="pl-fl">${_prioDotsHtml(t)}<button class="pl-more" onclick="event.stopPropagation();plMenu('${t.id}',this,${x.ov?'true':'false'})" aria-label="More">⋯</button></span>${awText(t.text)}${_duePillHtml(t,done)}${_taskExtras(t)}${meta.length?` <span class="pl-meta">${meta.join(' · ')}</span>`:''}</div>
+  </div>`;
+}
+function _plCanDrag(){try{return matchMedia('(pointer:fine)').matches;}catch(e){return false;}}
+function plRender(){
+  const o=document.getElementById('pl');if(!o)return;
+  const keepX=o.querySelector('.pl-cols')?.scrollLeft||0;
+  const cols=_plColumns();
+  const doneOf=c=>c.items.filter(x=>!x.ov&&_plDone(x.t,x.wn));
+  let title;
+  if(_pl.show==='week'){const m=_plWeekMon(_pl.wOff),f=new Date(m);f.setDate(m.getDate()+4);
+    title=`W${getWeekNumber(_pl.wOff)} · ${m.getDate()} ${m.toLocaleDateString('en-GB',{month:'short'})} – ${f.getDate()} ${f.toLocaleDateString('en-GB',{month:'short'})}`;}
+  else{const d=new Date(_todayStr()+'T00:00:00');d.setDate(d.getDate()+_pl.dOff);title=_pl.dOff===0?'Today · '+d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});}
+  const atNow=_pl.show==='week'?_pl.wOff===0:_pl.dOff===0;
+  const I={
+    today:'<svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14"/><rect x="8" y="10" width="4" height="4" rx="1" class="f"/></svg>',
+    week:'<svg viewBox="0 0 20 20"><rect x="2" y="4" width="16" height="13" rx="2"/><path d="M2 8h16"/><path d="M6 10v5M9 10v5M12 10v5M15 10v5" stroke-width="1.6"/></svg>',
+    day:'<svg viewBox="0 0 20 20"><rect x="2" y="3" width="4" height="14" rx="1.2"/><rect x="8" y="3" width="4" height="14" rx="1.2"/><rect x="14" y="3" width="4" height="14" rx="1.2"/></svg>',
+    cat:'<svg viewBox="0 0 20 20"><circle cx="5" cy="10" r="3" class="c1"/><circle cx="10" cy="10" r="3" class="c2"/><circle cx="15" cy="10" r="3" class="c3"/></svg>',
+    prio:'<svg viewBox="0 0 20 20"><rect x="2" y="12" width="4" height="5" rx="1" class="p1"/><rect x="8" y="8" width="4" height="9" rx="1" class="p2"/><rect x="14" y="3" width="4" height="14" rx="1" class="p3"/></svg>'};
+  const seg=(k,opts)=>`<div class="pl-seg pl-seg-${k}">${opts.map(([v,l,dis])=>`<button class="${_pl[k]===v?'on':''}${dis?' dis':''}" ${dis?'disabled title="Only for a week"':''} onclick="plSet('${k}','${v}')">${I[v]}<span>${l}</span></button>`).join('')}</div>`;
+  const byOpts=[['day','Days',_pl.show!=='week'],['cat','Categories'],['prio','Priority']];
+  o.innerHTML=`<div class="pl-top">
+      <div class="pl-r1">
+        <button class="pl-ic" onclick="plClose()" aria-label="Close">✕</button>
+        <div class="pl-cd" id="pl-cd"></div>
+        <button class="pl-ic${document.getElementById('fm-notes')?' on':''}" onclick="plNotes()" title="Notes for the day">📝</button>
+      </div>
+      <div class="pl-r2">
+        <div class="pl-navg"><button class="pl-ic" onclick="plNav(-1)" aria-label="Back">‹</button>
+        <div class="pl-title">${title}${atNow?'':` <button class="pl-now" onclick="plNav(0)">${_pl.show==='week'?'This week':'Today'}</button>`}</div>
+        <button class="pl-ic" onclick="plNav(1)" aria-label="Forward">›</button></div>
+        <div class="pl-switches">${seg('show',[['today','Today'],['week','Week']])}<span class="pl-vsep"></span>${seg('by',byOpts)}</div>
+        <div class="pl-r2-sp"></div>
+      </div>
+      ${_awFilter?`<div class="pl-filter">${_awBarHtml()}</div>`:''}
+      <div class="pl-strip">${cols.map(c=>`<button onclick="plJump('${c.id}')" data-col="${c.id}">${c.kind==='side'?'No day':c.title}<span>${c.items.length-doneOf(c).length}</span></button>`).join('')}</div>
+    </div>
+    <div class="pl-cols">${cols.map(c=>{
+      if(c.slim){
+        const left=c.items.filter(x=>_awPass(x.t)&&!_plDone(x.t,x.wn)).length;
+        return `<section class="pl-col slim k-day past" id="plc-${c.id}" data-col="${c.id}" onclick="window._plPastOpen['${c.ds}']=true;plRender()" title="Open ${c.title}">
+          <div class="pl-slim"><b>${c.title}</b>${left?`<span class="pl-n on">${left}</span>`:'<span class="pl-n">✓</span>'}</div></section>`;
+      }
+      if(c.kind==='side'){
+        return `<section class="pl-col k-side" id="plc-side" data-col="side">${c.sections.map(x=>_plSecHtml(x,true)).join('')}</section>`;
+      }
+      return _plSecHtml(c,false);}).join('')}</div>`;
+  _prioDoneFn=null;
+  const cs=o.querySelector('.pl-cols');if(cs){cs.scrollLeft=keepX;cs.addEventListener('scroll',_plStripSync,{passive:true});}
+  _plDnD(o);_plTick();_plStripSync();
+}
+function _plSecHtml(c,isSec){
+      const vis=c.items.filter(x=>_awPass(x.t));
+      const live=vis.filter(x=>x.ov||!_plDone(x.t,x.wn)),dn=vis.filter(x=>!x.ov&&_plDone(x.t,x.wn));
+      _prioDoneFn=t=>_plDone(t,c.wn!=null?c.wn:getWeekNumber(0));
+      const sorted=c.kind==='ov'?live:_prioSortFlat(live.map(x=>x.t)).map(t=>live.find(x=>x.t===t));
+      const open=!!window._plDoneOpen[c.id];
+      const tag=isSec?'div':'section';
+      const reclose=c.kind==='day'&&c.past&&_pl.wOff===0&&window._plPastOpen[c.ds]?` <button class="pl-fold" onclick="event.stopPropagation();delete window._plPastOpen['${c.ds}'];plRender()" title="Fold">⇤</button>`:'';
+      return `<${tag} class="${isSec?'pl-sec':'pl-col'}${c.today?' today':''}${c.past?' past':''} k-${c.kind}" id="plc-${c.id}" data-col="${c.id}"${c.color?` style="--cc:${c.color}"`:''}>
+        <header><b>${c.title}</b>${reclose}<span class="pl-n">${live.length||''}</span>${c.sub?`<div class="pl-sub">${c.sub}</div>`:''}</header>
+        <div class="pl-list">${sorted.map(x=>_plCard(x,c)).join('')||(c.kind==='ov'?'':'<div class="pl-empty">—</div>')}</div>
+        ${dn.length?`<button class="pl-donebtn" onclick="window._plDoneOpen['${c.id}']=${!open};plRender()">${open?'▾':'▸'} Done · ${dn.length}</button>${open?`<div class="pl-list">${dn.map(x=>_plCard(x,c)).join('')}</div>`:''}`:''}
+        ${c.kind!=='ov'?`<input class="pl-add" placeholder="＋ Add" onkeydown="if(event.key==='Enter'){plAdd('${c.id}',this.value);this.value='';}">`:''}
+      </${tag}>`;
+}
+function _plTick(){
+  const el=document.getElementById('pl-cd');if(!el)return;
+  const now=new Date(),clock=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  let n=null;try{n=amGetNext();}catch(e){}
+  el.innerHTML=n?`<span class="pl-cd-l">Next · ${_omniEsc(n.label||'')}</span> <b>${_fmCd(n.minUntil)}</b> <span class="pl-clock">${clock}</span>`:`<span class="pl-cd-l">Nothing else today</span> <span class="pl-clock">${clock}</span>`;
+}
+function plJump(id){const c=document.getElementById('plc-'+id);if(c)c.scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'});}
+function _plStripSync(){
+  const o=document.getElementById('pl');if(!o)return;
+  const cs=o.querySelector('.pl-cols');if(!cs)return;
+  const x=cs.getBoundingClientRect().left;
+  let best=null,bd=1e9;
+  cs.querySelectorAll('.pl-col').forEach(c=>{const d=Math.abs(c.getBoundingClientRect().left-x);if(d<bd){bd=d;best=c.dataset.col;}});
+  o.querySelectorAll('.pl-strip button').forEach(b=>b.classList.toggle('on',b.dataset.col===best));
+}
+function _plColById(id){for(const c of _plColumns()){if(c.id===id)return c;for(const x of (c.sections||[]))if(x.id===id)return x;}return null;}
+function _plTask(id){return (S.planData||[]).find(t=>t.id===id);}
+function _plSaved(){try{_savePlanNow();}catch(e){}plRender();}
+function plTick(id,wn){
+  const t=_plTask(id);if(!t)return;
+  const k=wn==null?_ovHomeKey(t):_plKey(t,wn);
+  const was=localStorage.getItem(k)==='1';
+  setDone(k,!was);
+  const card=document.querySelector(`#pl .pl-card[data-task-id="${id}"]`);if(card)card.classList.toggle('done',!was);
+  clearTimeout(window._plTickT);window._plTickT=setTimeout(plRender,700);
+}
+// put a task into a column (drag, or ⋯ → Move to)
+function _plApply(t,col){
+  if(!t||!col)return false;
+  if((col.kind==='day'||col.kind==='week'||col.kind==='sticky')&&t.scope==='recurring'){showToastMsg('Repeating task — edit it to change its day','#b45309');return false;}
+  if(col.kind==='day')Object.assign(t,{scope:'day',date:col.ds,day:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][_plDate(col.ds).getDay()],weekNum:_ovWeekNumOf(col.ds),weekStart:null});
+  else if(col.kind==='week')Object.assign(t,{scope:'week',weekNum:col.wn,date:null,day:null,weekStart:null});
+  else if(col.kind==='sticky')Object.assign(t,{scope:'sticky',date:null,day:null,weekStart:null});
+  else if(col.kind==='cat')t.cat=col.cat||'';
+  else if(col.kind==='prio'){if(col.prio)t.prio=col.prio;else delete t.prio;}
+  else return false;
+  return true;
+}
+function plMoveTo(id,ds){
+  const t=_plTask(id);if(!t)return;
+  document.getElementById('pl-menu')?.remove();
+  if(ds==='sticky'){if(_plApply(t,{kind:'sticky'}))_plSaved();return;}
+  if(_plApply(t,{kind:'day',ds}))_plSaved();
+}
+function plAdd(colId,text){
+  text=(text||'').trim();if(!text)return;
+  const c=_plColById(colId);if(!c)return;
+  const t={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),text,cat:''};
+  const baseDs=c.ds||(_pl.show==='today'?null:null);
+  if(c.kind==='day')_plApply(Object.assign(t,{scope:'day'}),c);
+  else if(c.kind==='week')Object.assign(t,{scope:'week',weekNum:c.wn});
+  else if(c.kind==='sticky')t.scope='sticky';
+  else{
+    // category / priority column: today's list → today; week → this week (no set day)
+    if(_pl.show==='today'&&c.ds)_plApply(Object.assign(t,{scope:'day'}),{kind:'day',ds:c.ds});else Object.assign(t,{scope:'week',weekNum:c.wn});
+    _plApply(t,c);
+  }
+  S.planData=S.planData||[];S.planData.push(t);
+  _plSaved();
+  setTimeout(()=>{const i=document.querySelector(`#plc-${colId} .pl-add`);if(i)i.focus();},30);
+}
+function plMenu(id,btn,isOv){
+  document.getElementById('pl-menu')?.remove();
+  const t=_plTask(id);if(!t)return;
+  const td=new Date(_todayStr()+'T00:00:00');
+  const d=n=>{const x=new Date(td);x.setDate(td.getDate()+n);return _dateToStr(x);};
+  const nextMon=(()=>{const x=new Date(td);x.setDate(td.getDate()+((8-td.getDay())%7||7));return _dateToStr(x);})();
+  const m=document.createElement('div');m.id='pl-menu';
+  const r=btn.getBoundingClientRect();
+  m.style.cssText=`position:fixed;z-index:10070;right:${Math.max(8,innerWidth-r.right)}px;top:${Math.min(r.bottom+4,innerHeight-330)}px`;
+  m.innerHTML=`<div class="pl-mh">Move to</div>
+    <button onclick="plMoveTo('${id}','${d(0)}')">Today</button>
+    <button onclick="plMoveTo('${id}','${d(1)}')">Tomorrow</button>
+    <button onclick="plMoveTo('${id}','${nextMon}')">Next Monday</button>
+    <button onclick="plMoveTo('${id}','${d(7)}')">In a week</button>
+    <button onclick="plMoveTo('${id}','sticky')">Sticky (no date)</button>
+    <button onclick="document.getElementById('pl-menu').remove();ovPick('${id}',this)">📅 Pick a day…</button>
+    <div class="pl-mh"></div>
+    <button onclick="document.getElementById('pl-menu').remove();planEditTask('${id}')">✎ Edit</button>
+    <button onclick="document.getElementById('pl-menu').remove();tnOpen('${id}')">📝 Notes</button>
+    ${isOv?`<button onclick="document.getElementById('pl-menu').remove();ovDrop('${id}');plRender()">Drop</button>`:''}`;
+  document.body.appendChild(m);
+  setTimeout(()=>document.addEventListener('click',function h(e){if(!m.contains(e.target)){m.remove();document.removeEventListener('click',h,true);}},true),0);
+}
+// drag and drop between columns (mouse/trackpad)
+function _plDnD(o){
+  if(!_plCanDrag())return;
+  o.querySelectorAll('.pl-card[draggable]').forEach(c=>{
+    c.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',c.dataset.taskId);e.dataTransfer.effectAllowed='move';c.classList.add('drag');});
+    c.addEventListener('dragend',()=>c.classList.remove('drag'));
+  });
+  o.querySelectorAll('.pl-col:not(.k-side):not(.slim),.pl-sec').forEach(col=>{
+    if(col.classList.contains('k-ov'))return;
+    col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('drop');});
+    col.addEventListener('dragleave',e=>{if(!col.contains(e.relatedTarget))col.classList.remove('drop');});
+    col.addEventListener('drop',e=>{
+      e.preventDefault();col.classList.remove('drop');
+      e.stopPropagation();
+      const id=e.dataTransfer.getData('text/plain'),t=_plTask(id),c=_plColById(col.dataset.col);
+      if(_plApply(t,c))_plSaved();
+    });
+  });
+}
+// notes for the day, as a drawer inside the planner
+function plNotes(){
+  const ex=document.getElementById('fm-notes');
+  if(ex){ex.remove();document.body.classList.remove('fm-notes');plRender();return;}
+  _dnDay=_todayStr();
+  const el=document.createElement('div');el.id='fm-notes';el.className='pl-notes';document.body.appendChild(el);
+  _dnRender();if(!_dnList().length)setTimeout(()=>dnAdd(),50);
+  plRender();
+}
+// keep the planner in step with edits made in other sheets
+(function(){
+  const wrap=n=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(){const r=f.apply(this,arguments);try{if(plIsOpen())setTimeout(plRender,0);}catch(e){}return r;};};
+  ['planSaveTask','planDeleteTask','tnClose','awFilter','ovMove','ovDone','dnTo'].forEach(wrap);
+})();
+window.addEventListener('resize',()=>{if(plIsOpen()){clearTimeout(window._plRz);window._plRz=setTimeout(plRender,200);}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&plIsOpen()&&!document.querySelector('#plan-task-modal,#tn-sheet,#pl-menu,#dn-menu'))plClose();});
+
+// ── Unfinished register: stays reachable after its slot ends ───────────────
+// A late student can keep the morning register open past 07:30. When the
+// register's slot has ended but boarders are still unregistered, live mode
+// shows "Finish … register · N to go" for up to an hour (tap to open it).
+window._brPendDismiss=window._brPendDismiss||{};
+function _brRegSlotsToday(){
+  const dn=DN[new Date().getDay()],out=[];
+  for(let i=0;i<SLOTS.length;i++){
+    const c=getCustomForWeek(0,i,dn)||getBaseCell(i,dn);
+    if(!c||!(c.boarding_register||c.house_register))continue;
+    const st=c.customStartTime||getSlotTime(i);
+    const et=c.customEndTime||slotEndTime(c.endSlotIdx!=null?c.endSlotIdx:i);
+    out.push({i,st,et,type:c.boarding_register?'boarding':'house',label:c.l||'Register'});
+  }
+  return out;
+}
+function _brToGo(sess){
+  const st=_brStates[sess]||{},m=window._lastExcusedMap||window._cachedExcusedMap||{};
+  return STUDENTS.filter(s=>(HAWKING_STATUS[s.name]||{}).boarder===true).filter(s=>!_wkEff(s.name,st,m)).length;
+}
+function _brPending(){
+  try{
+    const now=new Date(),nm=now.getHours()*60+now.getMinutes();
+    const ctx=amGetCtx();
+    if(ctx){const c=getCustomForWeek(ctx.offset,ctx.slotIdx,ctx.dayName);if(c&&(c.boarding_register||c.house_register))return null;}
+    let best=null;
+    _brRegSlotsToday().forEach(r=>{const e=t2m(r.et);if(e<=nm&&nm-e<=60&&(!best||e>t2m(best.et)))best=r;});
+    if(!best)return null;
+    const mid=(t2m(best.st)+t2m(best.et))/2;
+    const sess=getCurrentSession(String(Math.floor(mid/60)).padStart(2,'0')+':'+String(Math.floor(mid%60)).padStart(2,'0'));
+    const key=_todayStr()+'|'+sess;
+    if(window._brPendDismiss[key])return null;
+    const n=_brToGo(sess);
+    return n?{...best,sess,n,key}:null;
+  }catch(e){return null;}
+}
+let _brPendT=0;
+function _amPendRegTick(){
+  if(Date.now()-_brPendT<5000)return;_brPendT=Date.now();
+  const el=document.getElementById('am-pendreg');if(!el)return;
+  const p=_brPending();
+  if(!p||document.getElementById('br-sheet')){el.style.display='none';return;}
+  const nm={morning:'morning',prep:'prep',hoob:'bedtime'}[p.sess]||'';
+  el.style.display='flex';
+  el.innerHTML=`<span style="flex:1">📋 Finish ${nm} register · ${p.n} to go</span><span style="font-size:11px;opacity:.8">Open ›</span><span onclick="event.stopPropagation();window._brPendDismiss['${p.key}']=1;_brPendT=0;_amPendRegTick()" style="padding:0 4px;font-size:15px;opacity:.7">✕</span>`;
+  el.dataset.sess=p.sess;el.dataset.type=p.type;
+}
+// Full register sheet — the same live-mode register (sorting, lateness), for a chosen session.
+// Used by the "Finish register" card and by Lists → My House → Open full register.
+async function brSheetOpen(sess,type){
+  const pill=document.getElementById('am-pendreg');
+  sess=sess||(pill&&pill.dataset.sess)||getCurrentSession();
+  type=type||(pill&&pill.dataset.type)||'boarding';
+  window._brForceSess=sess;window._brForceType=type;
+  try{window._lastExcusedMap=await getTodayExcusedMap();}catch(e){}
+  try{_brSubscribeRealtime();await _brEnsureToday();}catch(e){}
+  document.getElementById('br-sheet')?.remove();
+  const o=document.createElement('div');o.id='br-sheet';
+  o.style.cssText='position:fixed;inset:0;z-index:10050;background:#111;display:flex;flex-direction:column';
+  const nm={morning:'Morning',prep:'Evening prep',hoob:'Heads on beds'}[sess]||sess;
+  o.innerHTML=`<div style="display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid rgba(255,255,255,.1)">
+      <div style="flex:1;color:#fff;font-size:15px;font-weight:800">📋 ${nm} register</div>
+      <button onclick="brSheetClose()" style="background:rgba(255,255,255,.1);border:none;color:#fff;font-size:13px;font-weight:700;padding:7px 14px;border-radius:9px;cursor:pointer">Done</button></div>
+    <div id="br-sheet-body" style="flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:30px"></div>`;
+  document.body.appendChild(o);
+  document.getElementById('br-sheet-body').innerHTML=_amBoardingRegisterHtml(type,window._lastExcusedMap||{});
+  const p=document.getElementById('am-pendreg');if(p)p.style.display='none';
+}
+function brSheetClose(){
+  document.getElementById('br-sheet')?.remove();
+  window._brForceSess=null;window._brForceType=null;
+  try{_brCurrentSession=getCurrentSession();_brState=_brStates[_brCurrentSession]||{};}catch(e){}
+  _brPendT=0;try{_amPendRegTick();}catch(e){}
+  try{_brRefreshListsTab();}catch(e){}
+  try{_amLastCtxKey='';amRender();}catch(e){}
 }
 
 function _brGetType(){
+  if(window._brForceType)return window._brForceType;
   const ctx=amGetCtx();if(!ctx)return'boarding';
   const cust=getCustomForWeek(ctx.offset,ctx.slotIdx,ctx.dayName);
   return cust&&cust.boarding_register?'boarding':'house';
@@ -38238,7 +39336,9 @@ function _brTap(name,status,sessionType){
     if(!_brStates[sType])_brStates[sType]={};
     _brStates[sType][name]=entry;
   }
+  _brPendSet(sType,name,cur===status?null:_brStates[sType][name]);const _pendT=_brPendW.get(sType+'|'+name).t;
   // Snapshot this run — each register occurrence keeps its own record
+  _brMaybeFold(name);
   _hrSnapNote(name,sType,(_brState[name]||{}).status||'');
   // Surgical DOM update — find row by data-br-name, update buttons only
   const newSt=(_brState[name]||{}).status||'';
@@ -38293,6 +39393,7 @@ function _brTap(name,status,sessionType){
           await supa.from('boarding_registrations').upsert(rec,{onConflict:'student_name,register_date,session_type'});
           supa.from('boarding_registration_history').insert({student_name:name,register_date:today,previous_status:cur||null,new_status:status,changed_by:'HSM',session_type:sType}).then(()=>{},()=>{});
         }
+        {const _pw=_brPendW.get(sType+'|'+name);if(_pw&&_pw.t===_pendT)_brPendDone(sType,name);}
         return; // success
       }catch(e){
         if(attempt===2){
@@ -40008,7 +41109,20 @@ function _amOmniSync(){
   body.insertBefore(cur,body.firstChild);
 }
 function amRender(){
+  // A register on screen in live mode stays until you close it: when its slot ends,
+  // it moves into the full-screen register sheet (Done closes it) instead of vanishing.
+  let _keepReg=null;
+  try{
+    const sec=document.querySelector('#am-body #am-br-section');
+    if(sec&&_amOpen&&!_amPeek&&!_fireOpen&&!document.getElementById('br-sheet'))
+      _keepReg={sess:_brCurrentSession,type:window._brLastType||'boarding'};
+  }catch(e){}
   _amRenderCore();
+  if(_keepReg&&_amOpen&&!_amPeek&&!_fireOpen&&!document.querySelector('#am-body #am-br-section')&&!document.getElementById('br-sheet')){
+    try{window._brPendDismiss[_brToday()+'|'+_keepReg.sess]=1;}catch(e){}
+    try{brSheetOpen(_keepReg.sess,_keepReg.type);}catch(e){}
+  }
+  try{_amPendRegTick();}catch(e){}
   try{_amOmniSync();}catch(e){}
 }
 function _amRenderCore(){
@@ -40564,7 +41678,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v284';
+const APP_BUILD='v296';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
