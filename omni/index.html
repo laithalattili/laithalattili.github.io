@@ -635,6 +635,8 @@ input,textarea,select{font-family:var(--font);font-size:14px;color:var(--tx)}
 .gl-hint{padding:.2rem .8rem .35rem;font-size:11px;color:#666;background:#0d0d0d}
 .gl-reps{font-size:11px;padding:4px 4px;border:1px solid #2a2a2a;border-radius:12px;background:#151515;color:#ccc}
 .gl-opts{flex-wrap:wrap;row-gap:6px}
+.hab-lm-btn{flex-shrink:0;display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border:1px solid var(--bd2);border-radius:14px;color:var(--acc);font-size:12px;font-weight:600;text-decoration:none}
+.gl-done-sum{padding:.2rem .8rem .45rem;font-size:11px;color:#777;font-family:var(--mono)}
 .gl-hist{display:flex;align-items:center;gap:8px;padding:.35rem .8rem;background:#0d0d0d;border-top:.5px solid #1a1a1a;font-size:12px;color:#999}
 .gl-hist>div{flex:1;min-width:0}.gl-hist b{color:#ccc;font-weight:600}.gl-hist span{font-family:var(--mono);color:#ddd}
 .gl-use{flex-shrink:0;min-height:32px;padding:0 10px;border:1px solid #3a3a3a;border-radius:14px;background:#1c1c1c;color:#eee;font-size:11px;font-weight:600}
@@ -6459,6 +6461,30 @@ async function _loadHabitsNet(dateStr){
   return HD;
 }
 
+// Life Manager re-plans the week (unread days from last week move the plan, and every later book,
+// forward) the first time it opens in a new week. If it has not been opened yet, Omni opens it
+// out of sight once a day so this happens on its own; this only works when Life Manager is
+// signed in on this device and its PIN was entered in the last 7 days, otherwise the button is there.
+let _lmReplanBusy=false;
+function _lmOpened(){try{localStorage.setItem('omni_lm_bg',_ld(new Date()));}catch(e){}}
+function _lmReplanBg(dateStr,dayName){
+  try{
+    const t=_ld(new Date());
+    if(localStorage.getItem('omni_lm_bg')===t)return;
+    if(!localStorage.getItem('life_auth_prod'))return;
+    const lu=parseInt(localStorage.getItem('llm_last_unlock'))||0;if(!lu||Date.now()-lu>7*864e5)return;
+    localStorage.setItem('omni_lm_bg',t);
+  }catch(e){return;}
+  _lmReplanBusy=true;
+  const f=document.createElement('iframe');f.src='../life/?bg=1';f.setAttribute('aria-hidden','true');f.tabIndex=-1;
+  f.style.cssText='position:fixed;width:1px;height:1px;left:-9999px;top:0;border:0;opacity:0;pointer-events:none';
+  document.body.appendChild(f);
+  const redraw=()=>{try{_habDirty&&_habDirty();}catch(e){}renderHabits(dateStr,dayName).catch(()=>{});};
+  setTimeout(redraw,9000);
+  setTimeout(()=>{_lmReplanBusy=false;try{f.remove();}catch(e){}redraw();},20000);
+  setTimeout(()=>{if(_lmReplanBusy)renderHabits(dateStr,dayName,true).catch(()=>{});},50);
+}
+
 // ── Reading plan shared with Life Manager ─────────────────────────────────────
 // A feed row written by the new Life Manager carries the plan's base page and start date.
 function _bkNew(r){return!!(r&&r.meta&&r.meta.queueId&&('since' in r.meta)&&('base' in r.meta));}
@@ -6729,9 +6755,12 @@ async function renderHabits(dateStr,dayName,noLoad){
   });
 
   if(HAB_DATA.readingBehind>0){
+    const busy=_lmReplanBusy;
     h+=`<div class="habit-row" id="hab-book-behind"><span class="habit-icon" style="color:var(--tx3)">${icn('book',18)}</span>
     <div class="habit-body"><div class="habit-name">Reading is behind</div>
-    <div class="habit-sub">${HAB_DATA.readingBehind} planned day${HAB_DATA.readingBehind===1?'':'s'} from before this week. Open Life Manager to re-plan.</div></div></div>`;
+    <div class="habit-sub">${busy?'Moving the plan forward…':`${HAB_DATA.readingBehind} unread day${HAB_DATA.readingBehind===1?'':'s'} from last week. Life Manager moves the plan forward the first time it opens in a new week.`}</div></div>
+    ${busy?'':`<a class="hab-lm-btn" href="../life/" onclick="_lmOpened()">Move plan</a>`}</div>`;
+    if(!busy&&dateStr===_ld(new Date()))_lmReplanBg(dateStr,dayName);
   }
 
   // ── FILM ──────────────────────────────────────────────────────────────────
@@ -6859,8 +6888,22 @@ async function _toggleBookTick(bookIdx,dateStr){
           .eq('book_id',bk.source_id).eq('is_review',isRev).eq('date',dateStr);
         if(error)throw error;
         const hit=(rows||[]).filter(r=>(+r.current_page_after||0)>=(+m.fromPage||0));
-        if(!hit.length){show(wasDone);showToast('Logged on another day. Change it in Life Manager.',3400);bk._busy=false;return;}
-        for(const r of hit){const d=await supaFrom('reading_log').delete().eq('id',r.id);if(d&&d.error)throw d.error;}
+        if(!hit.length){
+          // Logged on another day (e.g. ticked ahead on a rest day): offer to remove that log,
+          // but only when it covers just these pages, never reading done past them.
+          const{data:all,error:e2}=await supaFrom('reading_log').select('id,date,current_page_after')
+            .eq('book_id',bk.source_id).eq('is_review',isRev).gte('date',m.since||'1900-01-01');
+          if(e2)throw e2;
+          const from=+m.fromPage||0,to=+m.toPage||0;
+          const cand=(all||[]).filter(r=>(+r.current_page_after||0)>=from);
+          if(!cand.length||cand.some(r=>(+r.current_page_after||0)>to)){show(wasDone);showToast('You read past these pages on a later day. Change it in Life Manager.',3800);bk._busy=false;return;}
+          const days=[...new Set(cand.map(r=>r.date))].map(x=>{const d=new Date(x+'T12:00:00');return DS[d.getDay()]+' '+d.getDate()+' '+MN[d.getMonth()];}).join(', ');
+          if(!confirm(`Pages ${from}–${to} were logged on ${days}. Remove that log?`)){show(wasDone);bk._busy=false;return;}
+          for(const r of cand){const d=await supaFrom('reading_log').delete().eq('id',r.id);if(d&&d.error)throw d.error;}
+          showToast('Removed the log from '+days,2600);
+        }else{
+          for(const r of hit){const d=await supaFrom('reading_log').delete().eq('id',r.id);if(d&&d.error)throw d.error;}
+        }
       }else{
         await _bookTickNew(bk,dateStr>t?t:dateStr);
       }
@@ -8484,12 +8527,13 @@ function _gymLiveRender(){
     const isActive=ei===firstIncompleteIdx;
     const isExpanded=_gymLiveExpandedEx===ei||(isActive&&_gymLiveExpandedEx===-1);
     const isHighlighted=isExpanded&&!allDone; // orange border follows selection
-    const showSets=isExpanded||allDone;
+    const showSets=allDone?_gymLiveExpandedEx===ei:isExpanded;
     body+=`<div class="gl-ex-block${isHighlighted?' active':''}${allDone?' done-ex':''}" id="glex-${ei}" onclick="glToggleEx(${ei})"><div class="gl-ex-hdr">${gymIcon(ex.name)}<div class="gl-ex-name${allDone?' done-name':''}">${ex.name}</div>${allDone?'<span style="color:var(--ok);font-size:14px">✓</span>':`<span style="font-size:11px;color:#666;margin-left:auto">${isExpanded?'▾':'›'}</span>`}</div>`;
     if(isExpanded&&!allDone)body+=_glHistHTML(ex,ei)+_glOptsHTML(ex,ei);
     if(showSets){ex.sets.forEach((set,si)=>{body+=_glSetHTML(ex,ei,set,si);});}
-    else{body+=`<div style="padding:.28rem .8rem;font-size:11px;color:#333">${ex.sets.length} sets</div>`;}
-    if(isExpanded&&_gymLiveRestType){const restLeft=Math.max(0,(_gymLiveRestEndMs-Date.now())/1000);const total=_gymLiveRestType==='set'?_gymSetRestMs()/1000:_gymExRestMs()/1000;const pct2=Math.max(0,Math.min(100,(1-restLeft/total)*100));const done2=restLeft<=0;const cls=done2?'done-rest':_gymLiveRestType==='set'?'set-rest':'ex-rest';const m2=Math.floor(restLeft/60),s2=Math.round(restLeft%60);const tStr=done2?'Go!':`${m2>0?m2+'m ':''}${String(s2).padStart(2,'0')}s`;body+=`<div class="gl-rest"><span class="gl-rest-lbl">${_gymLiveRestType==='set'?'Set rest':'Exercise rest'}</span><span class="gl-rest-val ${cls}" id="gl-rest-val">${tStr}</span><div class="gl-rest-bg"><div class="gl-rest-fill" id="gl-rest-fill" style="width:${pct2}%"></div></div><button class="gl-rest-adj" onclick="event.stopPropagation();glRestAdj(-15)" aria-label="15 seconds less">−15</button><button class="gl-rest-adj" onclick="event.stopPropagation();glRestAdj(15)" aria-label="15 seconds more">+15</button><button class="gl-rest-skip" onclick="glSkipRest()">Skip ›</button></div>`;}
+    else if(allDone){body+=`<div class="gl-done-sum">${ex.sets.map(x=>(x.weight!==''&&x.weight!=null?_wTxt(x.weight)+(x.unit||ex.unit):'–')+'×'+(+x.reps||0)).join(' · ')}</div>`;}
+    else{body+=`<div style="padding:.28rem .8rem;font-size:11px;color:#666">${ex.sets.length} sets</div>`;}
+    if(isExpanded&&_gymLiveRestType){const restLeft=Math.max(0,(_gymLiveRestEndMs-Date.now())/1000);const total=_gymLiveRestType==='set'?_gymSetRestMs()/1000:_gymExRestMs()/1000;const pct2=Math.max(0,Math.min(100,(1-restLeft/total)*100));const done2=restLeft<=0;const cls=done2?'done-rest':_gymLiveRestType==='set'?'set-rest':'ex-rest';const m2=Math.floor(restLeft/60),s2=Math.round(restLeft%60);const tStr=done2?'Go!':`${m2>0?m2+'m ':''}${String(s2).padStart(2,'0')}s`;body+=`<div class="gl-rest"><span class="gl-rest-lbl">${_gymLiveRestType==='set'?'Set rest':'Exercise rest'}</span><span class="gl-rest-val ${cls}" id="gl-rest-val">${tStr}</span><div class="gl-rest-bg"><div class="gl-rest-fill" id="gl-rest-fill" style="width:${pct2}%"></div></div><button class="gl-rest-adj" onclick="event.stopPropagation();glRestAdj(-15)" aria-label="15 seconds less">−15</button><button class="gl-rest-adj" onclick="event.stopPropagation();glRestAdj(15)" aria-label="15 seconds more">+15</button><button class="gl-rest-skip" onclick="event.stopPropagation();glSkipRest()">Skip ›</button></div>`;}
     body+=`</div>`;
   });
   if(firstIncompleteIdx===-1){body+=`<div style="margin:.5rem .8rem;background:#0d0d0d;border:1px solid #1a1a1a;border-radius:10px;padding:1.25rem;text-align:center"><div style="font-size:28px;margin-bottom:8px">💪</div><div style="font-size:15px;font-weight:700;color:#e0e0e0;margin-bottom:4px">Session complete!</div><div style="font-size:12px;color:#555;margin-bottom:1rem">${_gymLiveExs.length} exercises · ${Math.round(elapsed)} min</div><button onclick="glSaveAndClose()" style="padding:10px 24px;background:var(--acc);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;font-family:var(--font)">Save & Exit</button></div>`;}
@@ -8512,11 +8556,12 @@ function glTickSet(ei,si){
   if(set.done&&!_gymLiveStartMs)_gymLiveStartMs=Date.now();
   // Ticking a set you didn't type a weight for takes the suggested one
   if(set.done&&(set.weight===''||set.weight==null)){const g=_gxGhost(ex,si);if(g!=null)set.weight=_wTxt(g);}
+  if(set.done&&ex.sets.every(s=>s.done)&&_gymLiveExpandedEx===ei)_gymLiveExpandedEx=-1;
   if(set.done){const allDone=ex.sets.every(s=>s.done);const isLast=_gymLiveExs.slice(ei+1).every(e=>e.sets.every(s=>s.done));if(allDone&&!isLast){_gymLiveRestType='ex';_gymLiveRestEndMs=Date.now()+_gymExRestMs();_gymLiveRestBeepDone=false;}else if(!allDone){_gymLiveRestType='set';_gymLiveRestEndMs=Date.now()+_gymSetRestMs();_gymLiveRestBeepDone=false;}else{_gymLiveRestType=null;}}else{_gymLiveRestType=null;}
   _glChanged();
   _gymLiveRender();
 }
-function glSkipRest(){_gymLiveRestType=null;_gymLiveRestBeepDone=true;_gymLiveRender();}
+function glSkipRest(){_gymLiveRestType=null;_gymLiveRestEndMs=0;_gymLiveRestBeepDone=true;_gymLiveRender();}
 // ── Gym tick from the planner or the habits list ──
 // These two were lost in an upload in June, so the gym tick did nothing since then.
 // The tick shows at once; the session is saved behind it and taken back if the save fails.
