@@ -38901,11 +38901,13 @@ function _plColumns(){
       cols.push({id:'side',title:'No day',kind:'side',sections:secs,items:[].concat(...secs.map(x=>x.items))});
     }else if(_pl.by==='cat'){
       const all=items.concat(sticky);
+      _plOvCol(cols,items);
       _plCats().forEach(c=>cols.push({id:'c'+c.id,title:c.name,color:c.color,kind:'cat',cat:c.id,wn,items:all.filter(x=>x.t.cat===c.id)}));
       const ids=new Set(_plCats().map(c=>c.id));
       cols.push({id:'cnone',title:'No category',kind:'cat',cat:'',wn,items:all.filter(x=>!x.t.cat||!ids.has(x.t.cat))});
     }else{
       const all=items.concat(sticky);
+      _plOvCol(cols,items);
       P.forEach(p=>cols.push({id:'p'+p.n,title:p.l,kind:'prio',prio:p.n,wn,items:all.filter(x=>planPrio(x.t)===p.n)}));
     }
   }else{
@@ -38924,6 +38926,13 @@ function _plColumns(){
   // empty category/priority columns are left out (except when nothing at all)
   return cols.filter(c=>c.kind==='day'||c.kind==='side'||c.kind==='week'||c.kind==='sticky'||c.kind==='ov'||c.items.length||c.id==='cnone'||c.id==='p0');
 }
+// Week by category / priority: this week's view starts with the overdue tasks from earlier weeks
+function _plOvCol(cols,items){
+  if(_pl.wOff!==0)return;
+  const seen=new Set(items.map(x=>x.t.id));
+  const ov=_overdueList(true).filter(o=>!seen.has(o.t.id)).map(o=>({t:o.t,wn:null,ov:o}));
+  if(ov.length)cols.push({id:'ov',title:'Overdue',kind:'ov',items:ov});
+}
 function _plCard(x,col){
   const t=x.t,done=x.ov?false:_plDone(t,x.wn);
   const cat=_plCats().find(c=>c.id===t.cat);
@@ -38934,7 +38943,7 @@ function _plCard(x,col){
   }
   if(t.scope==='recurring')meta.push('↻');
   if(t.time)meta.push('⏱'+t.time);
-  const drag=_plCanDrag()&&t.scope!=='recurring'&&!x.ov?' draggable="true"':'';
+  const drag=_plCanDrag()&&t.scope!=='recurring'?' draggable="true"':'';
   return `<div class="pl-card${done?' done':''}" data-task-id="${t.id}" data-wn="${x.wn==null?'':x.wn}"${drag} style="--pc:${cat?cat.color:'#ced4da'}">
     <input type="checkbox" ${done?'checked':''} onchange="plTick('${t.id}',${x.ov?'null':x.wn})">
     <div class="pl-txt tn-tap" onclick="tnOpen('${t.id}',event)"><span class="pl-fl">${_prioDotsHtml(t)}<button class="pl-more" onclick="event.stopPropagation();plMenu('${t.id}',this,${x.ov?'true':'false'})" aria-label="More">⋯</button></span>${awText(t.text)}${_duePillHtml(t,done)}${_taskExtras(t)}${meta.length?` <span class="pl-meta">${meta.join(' · ')}</span>`:''}</div>
@@ -39126,6 +39135,23 @@ function _plDropPrio(t,col,y){
   const n=_plPrioFit(planPrio(t),k>0?pp(cards[k-1]):null,k<cards.length?pp(cards[k]):null);
   if(n!==planPrio(t)){if(n)t.prio=n;else delete t.prio;}
 }
+// An overdue task dropped anywhere is re-planned there. Dropped on a category or priority
+// column, it also comes forward: to the day on screen (Today view) or this week (Week view).
+// A missed due date moves with it (to the new day / that week's Friday; cleared for Sticky).
+function _plIsOv(t){try{return _overdueList(false).some(o=>o.t===t);}catch(e){return false;}}
+function _plOvFix(t,c,wasOv){
+  if(!wasOv||!t)return;
+  if(c.kind==='cat'||c.kind==='prio'){
+    if(_pl.show==='today'&&c.ds)_plApply(t,{kind:'day',ds:c.ds});
+    else _plApply(t,{kind:'week',wn:c.wn!=null?c.wn:getWeekNumber(0)});
+  }
+  const today=_todayStr();
+  if(t.due&&t.due<today){
+    if(t.scope==='day'&&t.date)t.due=t.date<today?today:t.date;
+    else if(t.scope==='week'){const m=_plWeekMon(_pl.show==='week'?_pl.wOff:0),f=new Date(m);f.setDate(m.getDate()+4);const fs=_dateToStr(f);t.due=fs<today?today:fs;}
+    else if(t.scope==='sticky')delete t.due;
+  }
+}
 function _plDropBar(){
   document.getElementById('pl-dropbar')?.remove();
   if(_pl.show==='week'&&_pl.by==='day')return;          // the columns already are the days
@@ -39151,7 +39177,8 @@ function _plDropBar(){
       const x=_plTask(e.dataTransfer.getData('text/plain'));
       const c=z.k==='day'?{kind:'day',ds:z.ds}:z.k==='week'?{kind:'week',wn:z.wn}:{kind:'sticky'};
       bar.remove();
-      if(_plApply(x,c)){_plSaved();showToastMsg('Moved to '+(z.k==='day'?_plDate(z.ds).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'}):z.l),'#1c7ed6');}
+      const _wo=_plIsOv(x);
+      if(_plApply(x,c)){_plOvFix(x,c,_wo);_plSaved();showToastMsg('Moved to '+(z.k==='day'?_plDate(z.ds).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'}):z.l),'#1c7ed6');}
     });
   });
 }
@@ -39172,9 +39199,11 @@ function _plDnD(o){
       const id=e.dataTransfer.getData('text/plain'),t=_plTask(id),c=_plColById(col.dataset.col);
       if(!t||!c)return;
       // position first (it reads the list as it stands), then the move itself
+      const _wo=_plIsOv(t);
       if(!slim&&c.kind!=='prio')_plDropPrio(t,col,e.clientY);
       col.querySelectorAll('.pl-ins').forEach(x=>x.remove());
-      if(_plApply(t,c)||true)_plSaved();
+      if(_plApply(t,c))_plOvFix(t,c,_wo);
+      _plSaved();
     });
   });
 }
@@ -41756,7 +41785,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v297';
+const APP_BUILD='v298';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
