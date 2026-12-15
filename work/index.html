@@ -809,6 +809,8 @@ body.pl-on{overflow:hidden}
 #pl .pl-sec header{position:static;border-radius:0;border-top:none;background:transparent}
 #pl .pl-col.k-side{background:#fff}
 #pl .pl-sec.drop{box-shadow:inset 0 0 0 2px #1c7ed6;background:#f1f8ff}
+#pl .pl-stlbl{font:700 10px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#868e96;margin:10px 4px 5px;display:flex;align-items:center;gap:6px}
+#pl .pl-stlbl::after{content:'';flex:1;height:1px;background:#e9ecef}
 #pl .pl-ins{height:3px;border-radius:2px;background:#1c7ed6;margin:2px 4px;pointer-events:none}
 #pl-dropbar{position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:10060;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:96vw;padding:8px 10px;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.22);border:1px solid #dee2e6}
 #pl-dropbar .pl-dz{min-width:58px;padding:9px 10px;border-radius:10px;border:1.5px dashed #adb5bd;font:600 12px/1.15 system-ui,sans-serif;color:#495057;text-align:center;background:#f8f9fa}
@@ -27217,9 +27219,10 @@ function renderTodayView(){
 
     html+=`<div style="margin-top:.75rem;padding:.5rem .25rem 0">
       ${_isTodayView?_ovBoxHtml():''}
-      <div class="task-sort-hdr" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem">
-        <div style="font-size:10px;font-weight:700;color:#868e96;text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:8px">Tasks<button class="pl-open-btn pl-open-big" onclick="plOpen('today')" title="Open the planner (tasks full screen)">⛶ Planner</button></div>
-        <button onclick="toggleTaskSort()" style="font-size:10px;font-weight:700;padding:4px 9px;border-radius:7px;border:1px solid var(--border);background:#fff;color:${_taskSortMode()==='prio'?'#e03131':'#495057'};cursor:pointer">⇅ ${_taskSortMode()==='prio'?'By priority':'By category'}</button>
+      <div class="task-sort-hdr" style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:.4rem">
+        <div style="font-size:10px;font-weight:700;color:#868e96;text-transform:uppercase;letter-spacing:.06em">Tasks</div>
+        <button class="pl-open-btn pl-open-big" onclick="plOpen('today')" title="Open the planner (tasks full screen)">⛶ Planner</button>
+        <button onclick="toggleTaskSort()" style="justify-self:end;font-size:10px;font-weight:700;padding:4px 9px;border-radius:7px;border:1px solid var(--border);background:#fff;color:${_taskSortMode()==='prio'?'#e03131':'#495057'};cursor:pointer">⇅ ${_taskSortMode()==='prio'?'By priority':'By category'}</button>
       </div>
       ${_awBarHtml()}${_tHtml}
       <button onclick="planAddTask('${dayName}')" style="width:100%;padding:.45rem;border:1.5px dashed var(--border);border-radius:8px;background:transparent;color:#868e96;font-size:12px;cursor:pointer;margin-top:4px">＋ Add task for this day</button>
@@ -28212,8 +28215,8 @@ function renderWeekTasksView(){
     <div class="plan-wk-lbl${ttWeekOffset===0?' cur':''}" id="plan-wk-lbl">W${wNum} · ${fmtD(mon)} – ${fmtD(fri)}<small>${_rel}</small></div>
     ${ttWeekOffset!==0?'<button class="plan-wk-now" onclick="planNavWeek(0)">This week</button>':''}
     <button class="plan-wk-btn" onclick="planNavWeek(1)" aria-label="Next week">›</button>
-    <button class="pl-open-big" onclick="plOpen('week')" title="Open the planner (tasks full screen)">⛶ Planner</button>
   </div>
+  <div style="display:flex;justify-content:center;margin:2px 0 6px"><button class="pl-open-big" onclick="plOpen('week')" title="Open the planner (tasks full screen)">⛶ Planner</button></div>
   <div class="plan-view-toggle">
     <button class="plan-tog-btn${viewMode==='day'?' active':''}" onclick="setPlanView('day')">By Day</button>
     <button class="plan-tog-btn${viewMode==='cat'?' active':''}" onclick="setPlanView('cat')">By Category</button>
@@ -38939,7 +38942,7 @@ function _plCard(x,col){
   let meta=[];
   if(x.ov)meta.push(`<span class="pl-late">${x.ov.lateP?_ovLateTxt(x.ov.lateP):'past due'}</span>`);
   else if(col.kind==='cat'||col.kind==='prio'){
-    if(x.st)meta.push('📌');else if(x.wk)meta.push('this week');else if(x.ds&&_pl.show==='week')meta.push(_plDate(x.ds).toLocaleDateString('en-GB',{weekday:'short'}));
+    if(x.st);else if(x.wk)meta.push('this week');else if(x.ds&&_pl.show==='week')meta.push(_plDate(x.ds).toLocaleDateString('en-GB',{weekday:'short'}));
   }
   if(t.scope==='recurring')meta.push('↻');
   if(t.time)meta.push('⏱'+t.time);
@@ -39008,10 +39011,17 @@ function _plSecHtml(c,isSec){
       const reclose=c.kind==='day'&&c.past&&_pl.wOff===0&&window._plPastOpen[c.ds]?` <button class="pl-fold" onclick="event.stopPropagation();delete window._plPastOpen['${c.ds}'];plRender()" title="Fold">⇤</button>`:'';
       return `<${tag} class="${isSec?'pl-sec':'pl-col'}${c.today?' today':''}${c.past?' past':''} k-${c.kind}" id="plc-${c.id}" data-col="${c.id}"${c.color?` style="--cc:${c.color}"`:''}>
         <header><b>${c.title}</b>${reclose}<span class="pl-n">${live.length||''}</span>${c.sub?`<div class="pl-sub">${c.sub}</div>`:''}</header>
-        <div class="pl-list">${sorted.map(x=>_plCard(x,c)).join('')||(c.kind==='ov'?'':'<div class="pl-empty">—</div>')}</div>
+        <div class="pl-list">${_plListHtml(sorted,c)||(c.kind==='ov'?'':'<div class="pl-empty">—</div>')}</div>
         ${dn.length?`<button class="pl-donebtn" onclick="window._plDoneOpen['${c.id}']=${!open};plRender()">${open?'▾':'▸'} Done · ${dn.length}</button>${open?`<div class="pl-list">${dn.map(x=>_plCard(x,c)).join('')}</div>`:''}`:''}
         ${c.kind!=='ov'?`<input class="pl-add" placeholder="＋ Add" onkeydown="if(event.key==='Enter'){plAdd('${c.id}',this.value);this.value='';}">`:''}
       </${tag}>`;
+}
+// Category / priority columns: the day's tasks first, then that column's sticky tasks under a
+// small "📌 Sticky" label, so the open-ended jobs stay visible without blending into the day
+function _plListHtml(sorted,c){
+  if(c.kind!=='cat'&&c.kind!=='prio')return sorted.map(x=>_plCard(x,c)).join('');
+  const a=sorted.filter(x=>!x.st),b=sorted.filter(x=>x.st);
+  return a.map(x=>_plCard(x,c)).join('')+(b.length?`<div class="pl-stlbl">📌 Sticky</div>`+b.map(x=>_plCard(x,c)).join(''):'');
 }
 function _plTick(){
   const el=document.getElementById('pl-cd');if(!el)return;
@@ -41785,7 +41795,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v298';
+const APP_BUILD='v299';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
