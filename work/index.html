@@ -809,6 +809,13 @@ body.pl-on{overflow:hidden}
 #pl .pl-sec header{position:static;border-radius:0;border-top:none;background:transparent}
 #pl .pl-col.k-side{background:#fff}
 #pl .pl-sec.drop{box-shadow:inset 0 0 0 2px #1c7ed6;background:#f1f8ff}
+#pl .pl-ins{height:3px;border-radius:2px;background:#1c7ed6;margin:2px 4px;pointer-events:none}
+#pl-dropbar{position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:10060;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:96vw;padding:8px 10px;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.22);border:1px solid #dee2e6}
+#pl-dropbar .pl-dz{min-width:58px;padding:9px 10px;border-radius:10px;border:1.5px dashed #adb5bd;font:600 12px/1.15 system-ui,sans-serif;color:#495057;text-align:center;background:#f8f9fa}
+#pl-dropbar .pl-dz small{display:block;font-weight:500;color:#868e96;font-size:10.5px}
+#pl-dropbar .pl-dz.cur{border-style:solid;border-color:#ced4da;opacity:.55}
+#pl-dropbar .pl-dz.drop{border-color:#1c7ed6;border-style:solid;background:#e7f5ff;color:#1864ab}
+#pl-dropbar .pl-dz.today{border-color:#1c7ed6}
 #pl .pl-fold{border:none;background:none;color:#adb5bd;cursor:pointer;font-size:12px;padding:0 4px}
 @media (min-width:900px){
   #pl .pl-col.slim{display:flex;flex:0 0 42px;min-width:42px;max-width:42px;cursor:pointer;align-items:center;padding-top:10px;opacity:1;background:#f8f9fa}
@@ -39082,21 +39089,92 @@ function plMenu(id,btn,isOv){
   setTimeout(()=>document.addEventListener('click',function h(e){if(!m.contains(e.target)){m.remove();document.removeEventListener('click',h,true);}},true),0);
 }
 // drag and drop between columns (mouse/trackpad)
+// Drag & drop in the planner (mouse/trackpad):
+// · drop on a column or section → it moves there (day, week, sticky, category, priority)
+// · WHERE you drop sets the dots: a blue line shows the spot, and the task takes a priority
+//   that fits between its new neighbours (unchanged if it already fits). Priority columns
+//   simply set their own priority.
+// · in views without day columns, a bar of days appears at the top while dragging
+let _plDragId=null;
+function _plInsIdx(list,y){
+  const cards=[...list.querySelectorAll(':scope > .pl-card')].filter(c=>c.dataset.taskId!==_plDragId);
+  let k=cards.findIndex(c=>{const r=c.getBoundingClientRect();return y<r.top+r.height/2;});
+  if(k<0)k=cards.length;
+  return {cards,k};
+}
+function _plShowIns(col,y){
+  document.querySelectorAll('#pl .pl-ins').forEach(x=>x.remove());
+  const list=col.querySelector(':scope > .pl-list');if(!list)return;
+  const {cards,k}=_plInsIdx(list,y);
+  const line=document.createElement('div');line.className='pl-ins';
+  if(k<cards.length)list.insertBefore(line,cards[k]);else{const last=cards[cards.length-1];if(last)last.after(line);else list.prepend(line);}
+}
+// the priority a task should take to sit between `above` and `below` (null = list edge)
+function _plPrioFit(own,above,below){
+  if(above==null&&below==null)return own;
+  if(above==null)return own>=below?own:Math.min(3,below+1);   // top of the list
+  if(below==null)return Math.min(own,above);                   // bottom of the list
+  const hi=Math.max(above,below),lo=Math.min(above,below);
+  if(hi-lo>=2)return Math.max(lo+1,Math.min(hi-1,own));       // room strictly between: land exactly there
+  return Math.max(lo,Math.min(hi,own));
+}
+function _plDropPrio(t,col,y){
+  if(!t||t.scope==='recurring')return;
+  const list=col.querySelector(':scope > .pl-list');if(!list)return;
+  const {cards,k}=_plInsIdx(list,y);
+  const pp=c=>{const x=c&&_plTask(c.dataset.taskId);return x?planPrio(x):null;};
+  const n=_plPrioFit(planPrio(t),k>0?pp(cards[k-1]):null,k<cards.length?pp(cards[k]):null);
+  if(n!==planPrio(t)){if(n)t.prio=n;else delete t.prio;}
+}
+function _plDropBar(){
+  document.getElementById('pl-dropbar')?.remove();
+  if(_pl.show==='week'&&_pl.by==='day')return;          // the columns already are the days
+  const t=_plTask(_plDragId);if(!t||t.scope==='recurring')return;
+  let mon;
+  if(_pl.show==='week')mon=_plWeekMon(_pl.wOff);
+  else{const d=new Date(_todayStr()+'T00:00:00');d.setDate(d.getDate()+_pl.dOff);mon=new Date(d);mon.setDate(d.getDate()-((d.getDay()+6)%7));}
+  const today=_todayStr(),wn=_ovWeekNumOf(_dateToStr(mon));
+  const zs=[];
+  for(let k=0;k<7;k++){const d=new Date(mon);d.setDate(mon.getDate()+k);const ds=_dateToStr(d);
+    zs.push({k:'day',ds,l:d.toLocaleDateString('en-GB',{weekday:'short'}),sub:String(d.getDate()),cur:t.scope==='day'&&t.date===ds,today:ds===today});}
+  zs.push({k:'week',wn,l:'This week',sub:'no day',cur:t.scope==='week'&&t.weekNum==wn});
+  zs.push({k:'sticky',l:'Sticky',sub:'no date',cur:t.scope==='sticky'});
+  const bar=document.createElement('div');bar.id='pl-dropbar';
+  bar.innerHTML=zs.map((z,n)=>`<div class="pl-dz${z.cur?' cur':''}${z.today?' today':''}" data-n="${n}">${z.l}<small>${z.sub}</small></div>`).join('');
+  document.body.appendChild(bar);
+  bar.querySelectorAll('.pl-dz').forEach(el=>{
+    const z=zs[+el.dataset.n];
+    el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('drop');});
+    el.addEventListener('dragleave',()=>el.classList.remove('drop'));
+    el.addEventListener('drop',e=>{
+      e.preventDefault();e.stopPropagation();
+      const x=_plTask(e.dataTransfer.getData('text/plain'));
+      const c=z.k==='day'?{kind:'day',ds:z.ds}:z.k==='week'?{kind:'week',wn:z.wn}:{kind:'sticky'};
+      bar.remove();
+      if(_plApply(x,c)){_plSaved();showToastMsg('Moved to '+(z.k==='day'?_plDate(z.ds).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'}):z.l),'#1c7ed6');}
+    });
+  });
+}
 function _plDnD(o){
   if(!_plCanDrag())return;
   o.querySelectorAll('.pl-card[draggable]').forEach(c=>{
-    c.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',c.dataset.taskId);e.dataTransfer.effectAllowed='move';c.classList.add('drag');});
-    c.addEventListener('dragend',()=>c.classList.remove('drag'));
+    c.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',c.dataset.taskId);e.dataTransfer.effectAllowed='move';c.classList.add('drag');_plDragId=c.dataset.taskId;setTimeout(_plDropBar,0);});
+    c.addEventListener('dragend',()=>{c.classList.remove('drag');_plDragId=null;document.querySelectorAll('#pl .pl-ins').forEach(x=>x.remove());setTimeout(()=>document.getElementById('pl-dropbar')?.remove(),50);});
   });
-  o.querySelectorAll('.pl-col:not(.k-side):not(.slim),.pl-sec').forEach(col=>{
+  o.querySelectorAll('.pl-col:not(.k-side),.pl-sec').forEach(col=>{
     if(col.classList.contains('k-ov'))return;
-    col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('drop');});
-    col.addEventListener('dragleave',e=>{if(!col.contains(e.relatedTarget))col.classList.remove('drop');});
+    const slim=col.classList.contains('slim');
+    col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('drop');if(!slim&&!col.classList.contains('k-prio'))_plShowIns(col,e.clientY);});
+    col.addEventListener('dragleave',e=>{if(!col.contains(e.relatedTarget)){col.classList.remove('drop');col.querySelectorAll('.pl-ins').forEach(x=>x.remove());}});
     col.addEventListener('drop',e=>{
       e.preventDefault();col.classList.remove('drop');
       e.stopPropagation();
       const id=e.dataTransfer.getData('text/plain'),t=_plTask(id),c=_plColById(col.dataset.col);
-      if(_plApply(t,c))_plSaved();
+      if(!t||!c)return;
+      // position first (it reads the list as it stands), then the move itself
+      if(!slim&&c.kind!=='prio')_plDropPrio(t,col,e.clientY);
+      col.querySelectorAll('.pl-ins').forEach(x=>x.remove());
+      if(_plApply(t,c)||true)_plSaved();
     });
   });
 }
@@ -41678,7 +41756,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v296';
+const APP_BUILD='v297';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
