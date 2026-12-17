@@ -444,7 +444,7 @@ input,textarea,select{font-family:var(--font);font-size:14px;color:var(--tx)}
 
 /* ── MONTH VIEW ── */
 .mo-blk{margin-bottom:1.5rem}
-.mo-sticky{position:sticky;top:37px;z-index:30;background:var(--bg)}
+.mo-sticky{position:sticky;top:var(--below-entry,77px);z-index:30;background:var(--bg)}
 .mo-title{font-size:13px;font-weight:700;color:var(--tx);padding:.42rem .6rem .18rem}
 .mo-dow{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid var(--bd);padding-bottom:3px}
 .mo-dow div{font-size:11px;font-weight:700;text-align:center;color:var(--tx4);text-transform:uppercase;padding:2px 0}
@@ -731,6 +731,7 @@ body.audio-on #toast{bottom:calc(var(--nav) + var(--audio-bar-h,54px) + 10px + e
 
 /* ── Full-screen Planner ── */
 .opl-entry{display:flex;justify-content:center;margin:6px 0 4px}
+.opl-entry.top{position:sticky;top:37px;z-index:45;background:var(--bg);margin:0;padding:4px 0}
 .opl-open{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 16px;border:none;border-radius:17px;background:#18130e;color:#fff;font-size:13px;font-weight:700;letter-spacing:.01em;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer}
 body.opl-on{overflow:hidden}
 #opl{position:fixed;inset:0;z-index:450;background:#f4f5f7;display:flex;flex-direction:column;color:#212529;font-family:system-ui,-apple-system,sans-serif}
@@ -983,9 +984,9 @@ body.opl-on{overflow:hidden}
         <button class="stab" data-pv="year" onclick="switchPV('year')">Year</button>
         <button class="pv-more" onclick="openPVMenu()" aria-label="More options" title="More options">⋯</button>
       </div>
-      <div class="opl-entry"><button class="opl-open" onclick="oplOpen('week')" title="Open the planner (tasks full screen)">⛶ Planner</button></div>
+      <div class="opl-entry top" id="opl-entry-top"><button class="opl-open" onclick="oplOpen('week')" title="Open the planner (tasks full screen)">⛶ Planner</button></div>
       <div id="pv-day">
-        <div class="nav-bar" id="day-nav" style="top:37px">
+        <div class="nav-bar" id="day-nav" style="top:77px">
           <button class="nav-arr" onclick="navDay(-1)" aria-label="Previous day">‹</button>
           <div class="nav-center" style="display:none">
             <div class="nav-lbl" id="day-lbl">–</div>
@@ -1012,7 +1013,7 @@ body.opl-on{overflow:hidden}
         <div style="height:.5rem"></div>
       </div>
       <div id="pv-week" style="display:none">
-        <div class="nav-bar" id="week-nav" style="top:37px">
+        <div class="nav-bar" id="week-nav" style="top:77px">
           <button class="nav-arr" onclick="navWeek(-1)">‹</button>
           <div class="nav-center">
             <div class="nav-lbl" id="week-lbl">–</div>
@@ -2785,10 +2786,11 @@ async function _ntSave(){
 
 // ── Planner switches: Personal (always) · Work events · Work tasks — synced in omni_settings 'plan_filter' ──
 function _pf(){const f=S.plan_filter||{};return{we:f.we!==false,wt:f.wt!==false};}
-function togglePF(k){const f=_pf();f[k]=!f[k];saveSetting('plan_filter',f);if(_pv==='week')renderWeek();else renderDay();}
+function togglePF(k){const f=_pf();if(k==='p'){const only=!f.we&&!f.wt;f.we=only;f.wt=only;}else f[k]=!f[k];saveSetting('plan_filter',f);if(_pv==='week')renderWeek();else renderDay();}
 function _pfRender(id){
   const box=el(id);if(!box)return;const f=_pf();
-  box.innerHTML=`<button class="pf on" style="--pc:var(--acc)" aria-pressed="true" title="Your own events and tasks are always shown">Personal</button>`+
+  const only=!f.we&&!f.wt;
+  box.innerHTML=`<button class="pf on" style="--pc:var(--acc)" aria-pressed="${only}" onclick="togglePF('p')" title="${only?'Showing only your own events and tasks. Tap to show Work again':'Tap to show only your own events and tasks'}">${only?'Personal only ✓':'Personal'}</button>`+
     `<button class="pf${f.we?' on':''}" style="--pc:#3b6fb6" aria-pressed="${f.we}" onclick="togglePF('we')">Work events</button>`+
     `<button class="pf${f.wt?' on':''}" style="--pc:#0d9488" aria-pressed="${f.wt}" onclick="togglePF('wt')">Work tasks</button>`;
 }
@@ -9302,6 +9304,14 @@ try{const s=JSON.parse(localStorage.getItem('omni_pl_state')||'{}');['show','by'
 let _oplT=null,_oplDragId=null;const _oplDoneOpen={},_oplPastOpen={};
 function _oplSave(){try{localStorage.setItem('omni_pl_state',JSON.stringify({show:_opl.show,by:_opl.by,src:_opl.src}));}catch(e){}}
 function oplIsOpen(){return !!el('opl');}
+function _oplStack(){
+  const tabs=el('pv-tabs'),ent=el('opl-entry-top');if(!tabs||!ent||!tabs.offsetHeight)return;
+  const a=tabs.offsetHeight,b=a+ent.offsetHeight;
+  if(ent.style.top!==a+'px')ent.style.top=a+'px';
+  ['day-nav','week-nav'].forEach(id=>{const n=el(id);if(n&&n.style.top!==b+'px')n.style.top=b+'px';});
+  document.documentElement.style.setProperty('--below-entry',b+'px');
+}
+try{const ro=new ResizeObserver(()=>_oplStack());setTimeout(()=>{['pv-tabs','opl-entry-top'].forEach(id=>{const n=el(id);if(n)ro.observe(n);});_oplStack();},0);}catch(e){}
 function oplOpen(show){
   if(show)_opl.show=show;
   if(_opl.show==='today'&&_opl.by==='day')_opl.by='area';
