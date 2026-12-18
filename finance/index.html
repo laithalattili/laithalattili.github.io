@@ -680,6 +680,7 @@ body.on-log:not(.log-banners-open) #finance-banner,body.on-log:not(.log-banners-
     <button class="btn btn-sm" onclick="cMov(1)">&raquo;</button>
     <button class="btn btn-sm" id="commit-today-btn" onclick="commitMon={year:today().getFullYear(),month:today().getMonth()+1};renderCommitments();" style="margin-left:4px">Today</button>
     <div style="display:flex;gap:6px;margin-left:auto;flex-wrap:wrap">
+      <button class="btn btn-sm" onclick="ccToggleArrange()">&#8693; Arrange</button>
       <button class="btn btn-sm" id="cc-expand-btn" onclick="commitToggleAll()">&#8645; Expand all</button>
       <button class="btn btn-sm btn-g" onclick="tickAll()">&#10003; Tick all</button>
       <button class="btn btn-sm" onclick="untickAll()">&#9633; Reset</button>
@@ -1300,6 +1301,68 @@ function isBelowMinimum(targetId){
 // records and Commitments use short keys. Map both to the Commitments group key.
 var CM_KEYS={'transfer':'transfer','transfers':'transfer','arab bank app':'app','app':'app','bank app':'app','automated':'auto','auto':'auto','automatic':'auto','settlement':'settlement','income':'income'};
 function commitMethodKey(m){var k=String(m||'auto').trim().toLowerCase();return CM_KEYS[k]||('custom:'+String(m).trim());}
+
+// ── Commitments group order (S.commitGroupOrder, synced with settings) ──
+var CC_BUILTIN_GROUPS=[['transfer','Transfers to Jordan','🏦'],['app','Arab Bank app payments','📱'],['settlement','Settlement payments','📋'],['auto','Automated debits','⚡'],['holiday','Holiday budgets','✈️'],['surplus','Budget surplus','💰'],['wishlist','Wishlist purchases','🛒']];
+function ccDefaultKeys(extra){
+  // built-in payment methods, then custom methods, then holiday/surplus/wishlist
+  var out=['transfer','app','settlement','auto'];
+  (extra||[]).forEach(function(k){if(out.indexOf(k)<0&&['holiday','surplus','wishlist','income'].indexOf(k)<0)out.push(k);});
+  return out.concat(['holiday','surplus','wishlist']);
+}
+function ccCustomKeys(){
+  var ks=[];
+  getCommitMethods().forEach(function(m){var k=commitMethodKey(m);if(k.indexOf('custom:')===0&&ks.indexOf(k)<0)ks.push(k);});
+  safeArr(streams).forEach(function(st){if(!st.isCommitment)return;var k=commitMethodKey(st.commitMethod);if(k.indexOf('custom:')===0&&ks.indexOf(k)<0)ks.push(k);});
+  return ks;
+}
+function ccOrderedKeys(extra){
+  var def=ccDefaultKeys(ccCustomKeys().concat(extra||[]));
+  var saved=Array.isArray(S.commitGroupOrder)?S.commitGroupOrder.filter(function(k){return def.indexOf(k)>=0;}):[];
+  if(!saved.length)return def;
+  var res=saved.slice();
+  def.forEach(function(k,i){
+    if(res.indexOf(k)>=0)return;
+    // new group: place right after the nearest earlier default group already placed
+    var at=0;for(var j=i-1;j>=0;j--){var p=res.indexOf(def[j]);if(p>=0){at=p+1;break;}}
+    res.splice(at,0,k);
+  });
+  return res;
+}
+function ccOrderGroups(groups){
+  var extra=groups.map(function(g){return g.key;});
+  var keys=ccOrderedKeys(extra);
+  return groups.slice().sort(function(a,b){
+    var ia=keys.indexOf(a.key),ib=keys.indexOf(b.key);
+    if(ia<0)ia=999;if(ib<0)ib=999;return ia-ib;
+  });
+}
+var _ccArrange=false;
+function ccToggleArrange(){_ccArrange=!_ccArrange;renderCommitments();}
+function ccMoveGroup(key,dir){
+  var keys=ccOrderedKeys();var i=keys.indexOf(key),j=i+dir;
+  if(i<0||j<0||j>=keys.length)return;
+  var t=keys[i];keys[i]=keys[j];keys[j]=t;
+  S.commitGroupOrder=keys;autosave();renderCommitments();
+}
+function ccResetOrder(){delete S.commitGroupOrder;autosave();renderCommitments();}
+function ccRenderArrange(cb){
+  var keys=ccOrderedKeys();
+  var box=document.createElement('div');box.className='card';box.id='cc-arrange';
+  box.style.cssText='border-left:3px solid var(--blu);margin-bottom:12px';
+  var h='<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div class="card-title" style="margin:0;flex:1">Arrange groups</div>'+
+    '<button class="btn btn-sm" onclick="ccResetOrder()">Default order</button><button class="btn btn-sm btn-g" onclick="ccToggleArrange()">Done</button></div>'+
+    '<div style="font-size:12px;color:var(--ink3);margin-bottom:8px">Order of the Money Out groups, on all your devices. Income stays at the bottom.</div>';
+  keys.forEach(function(k,i){
+    var b=CC_BUILTIN_GROUPS.find(function(g){return g[0]===k;});
+    var title=b?b[1]:k.slice(7),icon=b?b[2]:'\u2022';
+    h+='<div style="display:flex;align-items:center;gap:8px;padding:7px 2px;border-top:.5px solid var(--brd)">'+
+      '<span style="width:22px;text-align:center">'+icon+'</span><span style="flex:1;font-size:14px">'+escHtml(title)+'</span>'+
+      '<button class="btn btn-sm" style="min-width:40px;min-height:34px" '+(i===0?'disabled':'')+' data-k="'+escHtml(k)+'" onclick="ccMoveGroup(this.dataset.k,-1)">\u25B2</button>'+
+      '<button class="btn btn-sm" style="min-width:40px;min-height:34px" '+(i===keys.length-1?'disabled':'')+' data-k="'+escHtml(k)+'" onclick="ccMoveGroup(this.dataset.k,1)">\u25BC</button></div>';
+  });
+  box.innerHTML=h;cb.appendChild(box);
+}
 function getCommitMethods(){
   if(!Array.isArray(S.commitMethods)||!S.commitMethods.length){
     S.commitMethods=['Transfer','Arab Bank app','Automated','Settlement','Income'];
@@ -3513,6 +3576,7 @@ function renderCommitments(){
     var k=c.method+'|'+(c.type==='in'?'in':'out');if(_seenCustom[k])return;_seenCustom[k]=1;
     subGroups.push({key:c.method,title:c.method.slice(7),cat:c.type==='in'?'in':'out',type:c.type==='in'?'in':'out',icon:'\u2022'});
   });
+  subGroups=ccOrderGroups(subGroups);
 
   // Top-level category definitions
   var cats=[
@@ -3522,6 +3586,7 @@ function renderCommitments(){
   ];
 
   var cb=document.getElementById('commit-body');if(!cb)return;cb.innerHTML='';
+  if(_ccArrange)ccRenderArrange(cb);
 
   // Helper: build a single commit item row
   function buildRow(c,isCarry){
