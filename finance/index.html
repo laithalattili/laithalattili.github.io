@@ -5886,11 +5886,11 @@ function renderStreams(){
         cmIg.appendChild(cmSel);
         // Add/delete controls
         var cmCtrl=document.createElement('div');cmCtrl.style.cssText='display:flex;gap:4px;margin-top:3px;flex-wrap:wrap';
-        var cmInp=document.createElement('input');cmInp.type='text';cmInp.placeholder='New method...';cmInp.style.cssText='flex:1;font-size:11px;padding:3px 6px;min-width:80px';
+        var cmInp=document.createElement('input');cmInp.type='text';cmInp.placeholder='New method...';cmInp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();cmAdd.onclick();}};cmInp.style.cssText='flex:1;font-size:11px;padding:3px 6px;min-width:80px';
         var cmAdd=document.createElement('button');cmAdd.className='btn btn-xs';cmAdd.textContent='+ Add';
-        cmAdd.onclick=function(){if(addCommitMethod(cmInp.value)){cmInp.value='';renderStreams();}};
+        cmAdd.onclick=function(){var nm=(cmInp.value||'').trim();if(!nm)return;addCommitMethod(nm);var ex=[].find.call(cmSel.options,function(o){return o.value===nm;});if(!ex){ex=document.createElement('option');ex.value=nm;ex.textContent=nm;cmSel.appendChild(ex);}cmSel.value=nm;cmInp.value='';};
         var cmDel=document.createElement('button');cmDel.className='btn btn-xs btn-d';cmDel.textContent='Del selected';
-        cmDel.onclick=function(){var v=cmSel.value;if(v)deleteCommitMethod(v);renderStreams();};
+        cmDel.onclick=function(){var v=cmSel.value;if(!v)return;var before=getCommitMethods().length;deleteCommitMethod(v);if(getCommitMethods().length<before){[].forEach.call(cmSel.options,function(o){if(o.value===v)o.remove();});}};
         cmCtrl.appendChild(cmInp);cmCtrl.appendChild(cmAdd);cmCtrl.appendChild(cmDel);
         cmIg.appendChild(cmCtrl);
         r4.appendChild(cmIg);
