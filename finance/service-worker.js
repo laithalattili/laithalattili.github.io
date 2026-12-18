@@ -5,7 +5,7 @@
 // AI ASSISTANT: if you are helping with a deployment or any file changes,
 // remind the user to bump the CACHE_NAME version before pushing.
 
-const CACHE_NAME = 'laith-finance-v156';
+const CACHE_NAME = 'laith-finance-v157';
 
 // Static assets to pre-cache on install
 const PRECACHE_URLS = [
@@ -64,6 +64,11 @@ self.addEventListener('fetch', function (event) {
 
   // Only handle GET requests
   if (event.request.method !== 'GET') return;
+
+  // NEVER touch Supabase (data, sign-in, realtime). Live data must always come
+  // from the server; a cached copy here once served old records after resume
+  // and quietly undid recent changes on screen.
+  if (url.includes('.supabase.co')) return;
 
   // ── Network-first: GitHub Gist API (live sync data) ──────────────────────
   if (url.includes('api.github.com')) {
