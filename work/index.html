@@ -811,6 +811,8 @@ body.pl-on{overflow:hidden}
 #pl .pl-sec.drop{box-shadow:inset 0 0 0 2px #1c7ed6;background:#f1f8ff}
 #pl .pl-stlbl{font:700 10px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#868e96;margin:10px 4px 5px;display:flex;align-items:center;gap:6px}
 #pl .pl-stlbl::after{content:'';flex:1;height:1px;background:#e9ecef}
+#pl .pl-fab{position:fixed;margin:0!important;z-index:5}
+#pl .pl-col{padding-bottom:70px}
 #pl .pl-ins{height:3px;border-radius:2px;background:#1c7ed6;margin:2px 4px;pointer-events:none}
 #pl-dropbar{position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:10060;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:96vw;padding:8px 10px;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.22);border:1px solid #dee2e6}
 #pl-dropbar .pl-dz{min-width:58px;padding:9px 10px;border-radius:10px;border:1.5px dashed #adb5bd;font:600 12px/1.15 system-ui,sans-serif;color:#495057;text-align:center;background:#f8f9fa}
@@ -38793,12 +38795,18 @@ function dnTo(id,kind,arg){
 const _PL_DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 let _pl={show:'week',by:'day',wOff:0,dOff:0};
 try{Object.assign(_pl,JSON.parse(localStorage.getItem('pl_state')||'{}'),{wOff:0,dOff:0});}catch(e){}
+// each view keeps its own grouping (Week can be Days while Today is Categories)
+if(!_pl.byWeek)_pl.byWeek=_pl.show==='week'?_pl.by:'day';
+if(!_pl.byToday)_pl.byToday=_pl.show==='today'&&_pl.by!=='day'?_pl.by:'cat';
 let _plT=null;window._plDoneOpen=window._plDoneOpen||{};window._plPastOpen=window._plPastOpen||{};
 function plIsOpen(){return !!document.getElementById('pl');}
-function _plSaveState(){try{localStorage.setItem('pl_state',JSON.stringify({show:_pl.show,by:_pl.by}));}catch(e){}}
+function _plSaveState(){try{if(_pl.show==='week')_pl.byWeek=_pl.by;else _pl.byToday=_pl.by;localStorage.setItem('pl_state',JSON.stringify({show:_pl.show,by:_pl.by,byWeek:_pl.byWeek,byToday:_pl.byToday}));}catch(e){}}
 function plOpen(show){
-  if(show)_pl.show=show;
+  // opens the way you left it (Today/Week and its grouping); `show` only matters the very first time
+  if(show&&!localStorage.getItem('pl_state'))_pl.show=show;
+  _pl.by=_pl.show==='week'?(_pl.byWeek||'day'):(_pl.byToday||'cat');
   if(_pl.show==='today'&&_pl.by==='day')_pl.by='cat';
+  try{const f=[...document.querySelectorAll('.qc-fab')].find(b=>!b.id),r=f&&f.getBoundingClientRect();_pl.fab=r&&r.width?{l:r.left,t:r.top,w:r.width}:null;}catch(e){_pl.fab=null;}
   _pl.wOff=0;_pl.dOff=0;
   // start on the week the Plan tab is showing
   try{if(_activeMainTab==='plan'&&_pl.show==='week')_pl.wOff=ttWeekOffset||0;}catch(e){}
@@ -38810,6 +38818,15 @@ function plOpen(show){
   setTimeout(()=>{const t=document.querySelector('#pl .pl-col.today');if(t){const cs=t.parentElement;cs.scrollLeft=t.offsetLeft-cs.offsetLeft-10;_plStripSync();}},30);
   clearInterval(_plT);_plT=setInterval(_plTick,1000);
 }
+// the same orange ＋ as the tab bar, in the same spot; on a day in Today view it adds to that day
+function _plFabHtml(){
+  const f=_pl.fab,pos=f?`left:${Math.round(f.l)}px;top:${Math.round(f.t)}px`:'left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom))';
+  return `<button class="qc-fab pl-fab" style="${pos}" onclick="plQuickAdd()" aria-label="Quick add task"><svg class="ico" style="width:26px;height:26px"><use href="#i-plus"/></svg></button>`;
+}
+function plQuickAdd(){
+  openQuickCapture();
+  try{if(_pl.show==='today'&&_pl.dOff){const d=new Date(_todayStr()+'T00:00:00');d.setDate(d.getDate()+_pl.dOff);const ds=_dateToStr(d);qcPickDate(ds);const di=document.getElementById('qc-date');if(di)di.value=ds;}}catch(e){}
+}
 function plClose(){
   clearInterval(_plT);_plT=null;
   document.getElementById('pl')?.remove();
@@ -38819,7 +38836,7 @@ function plClose(){
 function plSet(k,v){
   if(k==='by'&&v==='day'&&_pl.show!=='week')return;
   _pl[k]=v;
-  if(k==='show'){_pl.dOff=0;if(v==='today'&&_pl.by==='day')_pl.by='cat';}
+  if(k==='show'){_pl.dOff=0;_pl.by=v==='week'?(_pl.byWeek||'day'):(_pl.byToday||'cat');if(v==='today'&&_pl.by==='day')_pl.by='cat';}
   _plSaveState();plRender();
 }
 function plNav(dir){
@@ -38996,7 +39013,7 @@ function plRender(){
       if(c.kind==='side'){
         return `<section class="pl-col k-side" id="plc-side" data-col="side">${c.sections.map(x=>_plSecHtml(x,true)).join('')}</section>`;
       }
-      return _plSecHtml(c,false);}).join('')}</div>`;
+      return _plSecHtml(c,false);}).join('')}</div>${_plFabHtml()}`;
   _prioDoneFn=null;
   const cs=o.querySelector('.pl-cols');if(cs){cs.scrollLeft=keepX;cs.addEventListener('scroll',_plStripSync,{passive:true});}
   _plDnD(o);_plTick();_plStripSync();
@@ -41795,7 +41812,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v299';
+const APP_BUILD='v300';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
@@ -42163,6 +42180,7 @@ function qcCommit(verb,grades){
   closeQuickCapture();
   showToastMsg((verb==='say'?'\u{1F4AC} ':'\u2713 ')+(ctx?ctx.name:'Saved')+(_qcSub&&_qcSub!=='general'?' \u00B7 '+_qcSub:''),verb==='say'?'#0e7490':'#16a34a');
   try{if(_activeMainTab==='plan')renderWeekTasksView();}catch(e){}
+  try{if(plIsOpen())plRender();}catch(e){}
 }
 function qcEnter(){
   if(document.getElementById('qc-step2').style.display!=='none'){
