@@ -75,6 +75,8 @@ PAGES.reading = async (container, app, weekOffset = 0) => {
             <div class="today-label" style="${isReview ? 'color:var(--blue);' : ''}">${plan.optional ? 'Optional · rest day · ' : ''}${isReview ? 'Review Session' : 'Reading'}${plan.overdue ? ' · missed ' + SCHEDULER.dayShort(plan.date) + ' ' + SCHEDULER.formatDateShort(plan.date) : ''}${required.length > 1 && !plan.optional ? ` · ${idx+1}/${todayPlans.length}` : ''}</div>
             <div class="today-book-title">${esc(plan.book.title)}</div>
             <div class="today-book-author">${esc(plan.book.author)}</div>
+            ${(() => { const q = (app.yearQueue || []).find(x => x.id === plan.book.queueId);
+              return q && SCHEDULER.hasOwnSchedule(q, app.phases) ? `<div class="own-sum" style="color:var(--accent);">📅 Own schedule · ${esc(SCHEDULER.ownScheduleSummary(q, app.phases))}</div>` : ''; })()}
             <div style="display:flex;align-items:baseline;gap:1rem;margin:0.875rem 0;">
               <div style="text-align:center;">
                 <div style="font-family:var(--mono);font-size:1.6rem;color:var(--accent);line-height:1;">${plan.fromPage}</div>

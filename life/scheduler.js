@@ -64,6 +64,57 @@ const SCHEDULER = {
     return null;
   },
 
+  // ── A book's own schedule (yearly_queue: read_days, review_days, custom_review_pages, review_off) ──
+  // Empty fields mean "use my defaults". Days are stored as 'monday,wednesday,friday'.
+  _dayList(v) {
+    if (!v) return null;
+    const a = (Array.isArray(v) ? v : String(v).split(',')).map(x => String(x).trim().toLowerCase()).filter(x => this.DAYS.includes(x));
+    return a.length ? a : null;
+  },
+  // The routine this book reads by: only its own days; on a day the routine rests, its usual amount
+  bookRoutine(q, routine) {
+    const rd = this._dayList(q && q.read_days);
+    if (!rd) return routine;
+    const typical = Math.max(0, ...this.DAYS.map(d => parseInt(routine && routine[d]) || 0)) || 20;
+    const r = { ...(routine || {}) };
+    this.DAYS.forEach(d => { r[d] = rd.includes(d) ? ((parseInt(routine && routine[d]) || 0) || typical) : 0; });
+    return r;
+  },
+  bookReview(q, rev) {
+    const r = { ...(rev || {}) };
+    if (parseInt(q && q.custom_review_pages) > 0) r.pages_per_day = parseInt(q.custom_review_pages);
+    const rd = this._dayList(q && q.review_days);
+    if (rd) this.DAYS.forEach(d => { r[d] = rd.includes(d); });
+    return r;
+  },
+  hasOwnSchedule(q, phases) {
+    if (!q) return false;
+    const ph = (phases || []).filter(p => p.queue_id === q.id);
+    return !!(ph.length || q.pinned_start_date || this._dayList(q.read_days) || this._dayList(q.review_days) || parseInt(q.custom_review_pages) > 0 || q.review_off);
+  },
+  // "Mon Wed Fri · 20 p/day · revise 30 p Sat Sun" — what makes this book different
+  ownScheduleSummary(q, phases) {
+    const S2 = d => d.slice(0, 1).toUpperCase() + d.slice(1, 3);
+    const out = [];
+    const ph = (phases || []).filter(p => p.queue_id === q.id).sort((a, b) => a.position - b.position);
+    if (q.pinned_start_date) out.push('alongside from ' + this.formatDateDisplay(q.pinned_start_date));
+    const rd = this._dayList(q.read_days);
+    if (rd) out.push('reads ' + this.DAYS.filter(d => rd.includes(d)).map(S2).join(' '));
+    if (ph.length) {
+      const p0 = ph[0];
+      out.push(ph.length > 1 ? ph.length + ' phases'
+        : p0.phase_type === 'custom' ? (p0.daily_pages || 15) + ' p/day'
+        : p0.phase_type === 'intensive' ? 'every day, ' + (p0.daily_pages || 20) + ' p'
+        : p0.phase_type === 'finish_by' && p0.finish_by_date ? 'finish by ' + this.formatDateDisplay(p0.finish_by_date) : 'own phases');
+    }
+    if (q.review_off) out.push('no revision');
+    else {
+      const vd = this._dayList(q.review_days), vp = parseInt(q.custom_review_pages) || 0;
+      if (vd || vp) out.push('revise' + (vp ? ' ' + vp + ' p' : '') + (vd ? ' ' + this.DAYS.filter(d => vd.includes(d)).map(S2).join(' ') : ''));
+    }
+    return out.join(' · ');
+  },
+
   getPagesForDate(dateStr, routine, calRules) {
     const d = new Date(dateStr + 'T12:00:00');
     const dayName = this.DAYS[d.getDay()];
@@ -121,6 +172,10 @@ const SCHEDULER = {
   // Build plan for one book — returns {plan, readStart, readEnd, reviewStart, reviewEnd}
   buildBookPlan(book, queueItem, phases, routine, rev, calRules, startDate, opts) {
     opts = opts || {};
+    // This book's own reading days and revision settings, where it has them
+    routine = this.bookRoutine(queueItem, routine);
+    rev = this.bookReview(queueItem, rev);
+    if (queueItem && queueItem.review_off) opts = { ...opts, noReview: true };
     const totalPages = parseInt(book.pages) || 200;
     const startPage = parseInt(queueItem.start_page) || 1;
     const currentPage = parseInt(queueItem.current_page) || startPage;
