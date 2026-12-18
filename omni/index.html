@@ -444,7 +444,7 @@ input,textarea,select{font-family:var(--font);font-size:14px;color:var(--tx)}
 
 /* ── MONTH VIEW ── */
 .mo-blk{margin-bottom:1.5rem}
-.mo-sticky{position:sticky;top:37px;z-index:30;background:var(--bg)}
+.mo-sticky{position:sticky;top:var(--below-entry,77px);z-index:30;background:var(--bg)}
 .mo-title{font-size:13px;font-weight:700;color:var(--tx);padding:.42rem .6rem .18rem}
 .mo-dow{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid var(--bd);padding-bottom:3px}
 .mo-dow div{font-size:11px;font-weight:700;text-align:center;color:var(--tx4);text-transform:uppercase;padding:2px 0}
@@ -729,6 +729,157 @@ body.audio-on #toast{bottom:calc(var(--nav) + var(--audio-bar-h,54px) + 10px + e
 .habit-tick:active{transform:scale(.88)}
 .guitar-cfg-sh{font-size:12px;color:var(--acc);background:none;border:none;padding:0;font-weight:600;flex-shrink:0}
 
+/* ── Full-screen Planner ── */
+.opl-entry{display:flex;justify-content:center;margin:6px 0 4px}
+.opl-entry.top{position:sticky;top:37px;z-index:45;background:var(--bg);margin:0;padding:4px 0}
+.opl-open{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 16px;border:none;border-radius:17px;background:#18130e;color:#fff;font-size:13px;font-weight:700;letter-spacing:.01em;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer}
+body.opl-on{overflow:hidden}
+#opl{position:fixed;inset:0;z-index:450;background:#f4f5f7;display:flex;flex-direction:column;color:#212529;font-family:system-ui,-apple-system,sans-serif}
+#opl .opl-top{background:#fff;border-bottom:1px solid #e9ecef;padding:calc(6px + env(safe-area-inset-top)) 10px 0;flex-shrink:0}
+#opl .opl-r1,#opl .opl-r2{display:flex;align-items:center;gap:6px}
+#opl .opl-r2{justify-content:center;margin-top:4px}
+#opl .opl-cd{flex:1;min-width:0;font-size:12.5px;color:#495057;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+#opl .opl-cd b{font-size:15px;color:#b45309;font-variant-numeric:tabular-nums}
+#opl .opl-clock{color:#868e96;font-variant-numeric:tabular-nums;margin-left:6px}
+#opl .opl-ic{min-width:34px;min-height:32px;border:1px solid #e9ecef;border-radius:8px;background:#fff;font-size:14px;cursor:pointer;color:#495057}
+#opl .opl-ic.on{background:#fff4e6;border-color:#f59f00}
+#opl .opl-title{font-size:13px;font-weight:800;white-space:nowrap;min-width:150px;text-align:center}
+#opl .opl-now{font-size:11px;font-weight:700;border:1px solid #f59f00;background:#fff7e6;color:#b45309;border-radius:10px;padding:0 8px;min-height:32px;margin-left:4px;cursor:pointer}
+#opl .opl-sw{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 10px;margin-top:6px}
+#opl .opl-seg{display:flex;background:#f1f3f5;border-radius:9px;padding:2px;gap:2px}
+#opl .opl-seg button{min-height:32px;font-size:12px;font-weight:700;padding:0 10px;border:none;border-radius:7px;background:transparent;color:#6c757d;cursor:pointer;text-align:center}
+#opl .opl-seg-show button{width:64px}#opl .opl-seg-by button{width:70px}#opl .opl-seg-src button{width:76px}
+#opl .opl-seg button.on{background:#fff;color:#212529;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+#opl .opl-seg button.dis{opacity:.4;cursor:default}
+#opl .opl-strip{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:6px 0 7px}
+#opl .opl-strip::-webkit-scrollbar{display:none}
+#opl .opl-strip button{flex-shrink:0;min-height:32px;font-size:12px;font-weight:700;border:1px solid #e9ecef;background:#fff;border-radius:16px;padding:0 10px;color:#495057;cursor:pointer;white-space:nowrap}
+#opl .opl-strip button span{margin-left:5px;color:#868e96;font-weight:600}
+#opl .opl-strip button.on{background:#212529;color:#fff;border-color:#212529}
+#opl .opl-strip button.on span{color:#ced4da}
+#opl .opl-cols{flex:1;display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:10px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+#opl .opl-col{flex:0 0 calc(100vw - 34px);scroll-snap-align:start;display:flex;flex-direction:column;background:#fff;border:1px solid #e9ecef;border-radius:12px;overflow-y:auto;max-height:100%}
+#opl .opl-col header{position:sticky;top:0;background:inherit;padding:9px 11px 6px;border-bottom:1px solid #f1f3f5;z-index:1;border-top:3px solid var(--cc,transparent);border-radius:12px 12px 0 0}
+#opl .opl-col header b{font-size:13px}
+#opl .opl-n{float:right;font-size:11px;font-weight:700;color:#868e96}
+#opl .opl-sub{font-size:11px;color:#868e96;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#opl .opl-col.today{border-color:#1c7ed6;box-shadow:0 0 0 1px #1c7ed6}
+#opl .opl-col.today header b{color:#1c7ed6}
+#opl .opl-col.past{opacity:.65}
+#opl .opl-col.k-ov{background:#fff5f5;border-color:#ffc9c9}#opl .opl-col.k-ov header b{color:#c92a2a}
+#opl .opl-col.drop{box-shadow:0 0 0 2px #1c7ed6;background:#f1f8ff}
+#opl .opl-list{padding:6px 7px 0}
+#opl .opl-card{position:relative;display:flex;align-items:flex-start;gap:6px;padding:6px 6px 6px 8px;margin-bottom:5px;border:1px solid #e9ecef;border-radius:8px;background:#fff}
+#opl .opl-card.w{background:#eef1f5;border-color:#dde3ea;cursor:pointer}
+#opl .opl-card.done .opl-txt{color:#868e96;text-decoration:line-through}
+#opl .opl-card.drag{opacity:.4}
+#opl .opl-card[draggable]{cursor:grab}
+#opl .opl-card input{margin-top:3px;flex-shrink:0;width:16px;height:16px}
+#opl .opl-w{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-top:1px;border-radius:4px;background:#64748b;color:#fff;font-size:11px;font-weight:800;line-height:1}
+#opl .opl-txt{flex:1;min-width:0;font-size:13px;line-height:1.4;cursor:pointer;word-break:break-word}
+#opl .opl-txt .aw-tag{font-size:11px;font-weight:700;padding:0 4px;border-radius:4px;margin-right:4px}
+#opl .opl-fl{float:right;display:inline-flex;align-items:center;margin:-6px -4px -4px 4px}
+#opl .opl-fl .prio-dots{margin:0}
+#opl .opl-meta{font-size:11px;color:#868e96;margin-left:3px}
+#opl .opl-late{color:#e03131;font-weight:700}
+#opl .opl-more{min-width:32px;min-height:32px;border:none;background:none;color:#868e96;font-size:16px;cursor:pointer;padding:0;line-height:1}
+#opl .opl-empty{color:#ced4da;font-size:12px;padding:2px 4px 6px}
+#opl .opl-wdiv{display:flex;align-items:center;gap:6px;margin:8px 2px 5px;font:800 11px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#64748b}
+#opl .opl-wdiv::after{content:'';flex:1;height:1px;background:#cbd5e1}
+#opl .opl-stlbl{font:700 11px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#868e96;margin:10px 4px 5px;display:flex;align-items:center;gap:6px}
+#opl .opl-stlbl::after{content:'';flex:1;height:1px;background:#e9ecef}
+#opl .opl-donebtn{min-height:32px;margin:2px 8px 0;border:none;background:none;color:#868e96;font-size:12px;font-weight:700;cursor:pointer;text-align:left;padding:0}
+#opl .opl-add{display:block;box-sizing:border-box;width:calc(100% - 14px);min-height:34px;margin:6px 7px 9px;border:1px dashed #dee2e6;border-radius:8px;padding:7px 9px;font-size:13px;background:transparent;outline:none;color:#212529}
+#opl .opl-add:focus{border-style:solid;border-color:#1c7ed6;background:#fff}
+#opl .opl-sec{border-bottom:1px solid #f1f3f5}
+#opl .opl-sec header{position:static;border-radius:0;border-top:none;background:transparent;padding:9px 11px 6px}
+#opl .opl-sec.k-ov{background:#fff5f5}#opl .opl-sec.k-ov header b{color:#c92a2a}
+#opl .opl-sec.k-sticky{background:#fffbeb}
+#opl .opl-sec.drop{box-shadow:inset 0 0 0 2px #1c7ed6;background:#f1f8ff}
+#opl .opl-ins{height:3px;border-radius:2px;background:#1c7ed6;margin:2px 4px;pointer-events:none}
+#opl .opl-fold{min-width:32px;min-height:32px;border:none;background:none;color:#868e96;cursor:pointer;font-size:12px;padding:0}
+#opl-dropbar{position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:480;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:96vw;padding:8px 10px;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.22);border:1px solid #dee2e6}
+#opl-dropbar .opl-dz{min-width:58px;padding:9px 10px;border-radius:10px;border:1.5px dashed #adb5bd;font:600 12px/1.15 system-ui,sans-serif;color:#495057;text-align:center;background:#f8f9fa}
+#opl-dropbar .opl-dz small{display:block;font-weight:500;color:#868e96;font-size:11px}
+#opl-dropbar .opl-dz.cur{border-style:solid;border-color:#ced4da;opacity:.55}
+#opl-dropbar .opl-dz.drop{border-color:#1c7ed6;border-style:solid;background:#e7f5ff;color:#1864ab}
+#opl-dropbar .opl-dz.today{border-color:#1c7ed6}
+#opl-menu{background:#fff;border:1px solid #dee2e6;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.2);padding:6px;min-width:170px;display:flex;flex-direction:column;color:#212529;font-family:system-ui,-apple-system,sans-serif}
+#opl-menu>button{min-height:34px;border:none;background:none;text-align:left;padding:0 10px;font-size:13px;border-radius:8px;cursor:pointer;color:#212529}
+#opl-menu>button:hover{background:#f1f3f5}
+#opl-menu .opl-mh{font-size:11px;font-weight:700;color:#868e96;text-transform:uppercase;letter-spacing:.06em;padding:4px 10px 2px}
+#opl-menu .opl-mh:empty{height:1px;background:#e9ecef;padding:0;margin:4px 0}
+#opl-menu.opl-wsheet{position:fixed;z-index:470;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,92vw);padding:12px 14px;gap:6px}
+.opl-wsh-h{display:flex;align-items:center;gap:6px;font-size:12px;color:#64748b;font-weight:600}
+.opl-wsh-h .opl-ic{margin-left:auto;min-width:32px;min-height:32px;border:1px solid #e9ecef;border-radius:8px;background:#fff}
+.opl-wsheet .opl-w{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;background:#64748b;color:#fff;font-size:11px;font-weight:800}
+.opl-wsh-t{font-size:15px;font-weight:600;line-height:1.4;margin:4px 0}
+.opl-wsh-t .aw-tag{font-size:11px;font-weight:700;padding:0 4px;border-radius:4px;margin-right:4px}
+.opl-wsh-r{display:flex;gap:8px;font-size:13px}.opl-wsh-r span{width:64px;color:#868e96}
+.opl-wsh-r i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.opl-wsh-n{border-top:1px solid #e9ecef;padding-top:6px;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.opl-wsh-n .used{color:#868e96;text-decoration:line-through}
+.opl-wsh-f{font-size:11px;color:#868e96;margin-top:4px}
+#opl-notes{position:fixed;z-index:460;right:0;bottom:0;left:0;height:50vh;background:#fff;border-top:1px solid #dee2e6;box-shadow:0 -6px 24px rgba(0,0,0,.15);display:flex;flex-direction:column;padding:10px 12px;gap:8px;color:#212529;font-family:system-ui,-apple-system,sans-serif}
+#opl-notes .opl-nh{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+#opl-notes .opl-ic{min-width:32px;min-height:32px;border:1px solid #e9ecef;border-radius:8px;background:#fff}
+#opl-notes textarea{flex:1;min-height:80px;border:1px solid #dee2e6;border-radius:8px;padding:8px;font-size:14px;resize:none;font-family:inherit;color:#212529;background:#fff}
+#opl-notes .opl-nw{max-height:40%;overflow-y:auto;background:#eef1f5;border-radius:8px;padding:8px}
+#opl-notes .opl-nwh{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:#64748b;margin-bottom:4px}
+#opl-notes .opl-w{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;background:#64748b;color:#fff;font-size:11px;font-weight:800}
+#opl-notes .opl-nwi{font-size:13px;padding:2px 0}#opl-notes .opl-nwi span{color:#868e96}#opl-notes .opl-nwi.none{color:#868e96}
+
+/* v49 header: icon switches (as in Work), Personal / Work chips, Omni mark */
+#opl .opl-brand{flex-shrink:0;font-size:11px;font-weight:800;letter-spacing:.02em;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 35%,#fff);background:color-mix(in srgb,var(--acc) 9%,#fff);border-radius:6px;padding:2px 7px}
+#opl .opl-r2{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-top:6px}
+#opl .opl-navg{display:flex;align-items:center;gap:6px;min-width:0}
+#opl .opl-title{overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:left}
+#opl .opl-sw{display:flex;align-items:center;gap:10px;justify-self:center;margin:0;flex-wrap:nowrap}
+#opl .opl-vsep{width:1px;height:28px;background:#e9ecef}
+#opl .opl-seg{padding:3px;gap:3px;border-radius:10px}
+#opl .opl-seg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:auto!important;min-width:60px;min-height:40px;padding:3px 8px 2px;border-radius:8px;font-size:11px;font-weight:700;color:#868e96}
+#opl .opl-seg button svg{width:20px;height:20px;fill:none;stroke:#adb5bd;stroke-width:1.5}
+#opl .opl-seg button svg .f,#opl .opl-seg button svg .c1,#opl .opl-seg button svg .p3{fill:#adb5bd;stroke:none}
+#opl .opl-seg button svg .c2,#opl .opl-seg button svg .p2{fill:#ced4da;stroke:none}
+#opl .opl-seg button svg .c3,#opl .opl-seg button svg .p1{fill:#dee2e6;stroke:none}
+#opl .opl-seg button.on{background:#fff;color:#212529;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#opl .opl-seg button.on svg{stroke:var(--acc)}
+#opl .opl-seg button.on svg .f,#opl .opl-seg button.on svg .c1,#opl .opl-seg button.on svg .p3{fill:var(--acc)}
+#opl .opl-seg button.on svg .c2,#opl .opl-seg button.on svg .p2{fill:color-mix(in srgb,var(--acc) 65%,#fff)}
+#opl .opl-seg button.on svg .c3,#opl .opl-seg button.on svg .p1{fill:color-mix(in srgb,var(--acc) 35%,#fff)}
+#opl .opl-show{display:flex;align-items:center;gap:6px;justify-self:end}
+#opl .opl-show-l{font-size:11px;color:#868e96}
+#opl .opl-chip{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 11px;border-radius:16px;border:1px solid #dee2e6;background:#f8f9fa;color:#868e96;font-size:12px;font-weight:700;cursor:pointer}
+#opl .opl-chip .opl-w{margin:0;width:15px;height:15px;opacity:.5}
+#opl .opl-chip.p.on{background:#fff;border-color:var(--acc);color:#212529}
+#opl .opl-chip.w.on{background:#eef1f5;border-color:#94a3b8;color:#334155}
+#opl .opl-chip.on .opl-w{opacity:1}
+#opl .opl-col.today{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+#opl .opl-col.today header b{color:var(--acc)}
+#opl .opl-strip button.on{background:var(--acc);border-color:var(--acc)}
+#opl .opl-now{border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,#fff)}
+@media (max-width:899px){
+  #opl .opl-r2{grid-template-columns:1fr}
+  #opl .opl-navg{justify-content:space-between}
+  #opl .opl-title{text-align:center}
+  #opl .opl-sw{gap:6px}
+  #opl .opl-seg button{min-width:50px;padding:3px 5px 2px}
+  #opl .opl-show{justify-self:center}
+}
+@media (min-width:900px){
+  #opl .opl-strip{display:none}
+  #opl .opl-top{padding:8px 16px 8px}
+  #opl .opl-cols{scroll-snap-type:none;padding:12px 16px;gap:8px}
+  #opl .opl-col{flex:1 1 0;min-width:150px;max-width:420px}
+  #opl .opl-more{opacity:0}
+  #opl .opl-card:hover .opl-more{opacity:1}
+  #opl .opl-col.slim{display:flex;flex:0 0 42px;min-width:42px;max-width:42px;cursor:pointer;align-items:center;padding-top:10px;opacity:1;background:#f8f9fa}
+  #opl .opl-col.slim:hover{background:#eef1f4}
+  #opl .opl-slim{writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;gap:8px;font-size:12px;color:#868e96}
+  #opl .opl-slim .opl-n{float:none;writing-mode:horizontal-tb;transform:rotate(180deg)}
+  #opl-notes{left:auto;top:0;height:auto;width:330px;border-top:none;border-left:1px solid #dee2e6}
+  body.opl-on:has(#opl-notes) #opl{right:330px}
+}
 </style>
 </head>
 <body>
@@ -871,8 +1022,9 @@ body.audio-on #toast{bottom:calc(var(--nav) + var(--audio-bar-h,54px) + 10px + e
         <button class="stab" data-pv="year" onclick="switchPV('year')">Year</button>
         <button class="pv-more" onclick="openPVMenu()" aria-label="More options" title="More options">⋯</button>
       </div>
+      <div class="opl-entry top" id="opl-entry-top"><button class="opl-open" onclick="oplOpen('week')" title="Open the planner (tasks full screen)">⛶ Planner</button></div>
       <div id="pv-day">
-        <div class="nav-bar" id="day-nav" style="top:37px">
+        <div class="nav-bar" id="day-nav" style="top:77px">
           <button class="nav-arr" onclick="navDay(-1)" aria-label="Previous day">‹</button>
           <div class="nav-center" style="display:none">
             <div class="nav-lbl" id="day-lbl">–</div>
@@ -894,11 +1046,12 @@ body.audio-on #toast{bottom:calc(var(--nav) + var(--audio-bar-h,54px) + 10px + e
         </div>
         <div id="day-slots"></div>
         <div id="day-habits"></div>
+        <div class="opl-entry"><button class="opl-open" onclick="oplOpen('today')" title="Open the planner (tasks full screen)">⛶ Planner</button></div>
         <div id="day-tasks"></div>
         <div style="height:.5rem"></div>
       </div>
       <div id="pv-week" style="display:none">
-        <div class="nav-bar" id="week-nav" style="top:37px">
+        <div class="nav-bar" id="week-nav" style="top:77px">
           <button class="nav-arr" onclick="navWeek(-1)">‹</button>
           <div class="nav-center">
             <div class="nav-lbl" id="week-lbl">–</div>
@@ -2389,7 +2542,7 @@ async function loadWorkData(){
   try{
     // Load plan tasks + categories
     const{data:wd}=await supaFrom('work_app_data').select('key,value')
-      .in('key',['settings','ttCustom','ttDefaults','dayStructure','globalDefault','slotTimes','specialDays','holidaysData']);
+      .in('key',['settings','ttCustom','ttDefaults','dayStructure','globalDefault','slotTimes','specialDays','holidaysData','dayNotes']);
     if(wd){
       let _ds=null,_dsKey=null,_w1=null,_td=null,_tc=null,_ov=null;
       wd.forEach(row=>{
@@ -2397,6 +2550,7 @@ async function loadWorkData(){
         if(row.key==='settings'&&v){if(Array.isArray(v.dayStructure)&&v.dayStructure.length)_ds=v.dayStructure;if(v['tt-w1-date'])_w1=v['tt-w1-date'];if(v.slotTimesOverride&&typeof v.slotTimesOverride==='object')_ov=v.slotTimesOverride;}
         if(row.key==='dayStructure'&&Array.isArray(v)&&v.length)_dsKey=v;
         if(row.key==='ttDefaults'&&v&&typeof v==='object')_td=v;
+        if(row.key==='dayNotes'&&v&&typeof v==='object')window._wDayNotes=v;
         if(row.key==='ttCustom'&&v&&typeof v==='object')_tc=v;
         if(row.key==='settings'){
           WTASKS=(v.planData||[]).filter(t=>!t.say&&!t.archived); // points (say) stay in the work app
@@ -2670,10 +2824,11 @@ async function _ntSave(){
 
 // ── Planner switches: Personal (always) · Work events · Work tasks — synced in omni_settings 'plan_filter' ──
 function _pf(){const f=S.plan_filter||{};return{we:f.we!==false,wt:f.wt!==false};}
-function togglePF(k){const f=_pf();f[k]=!f[k];saveSetting('plan_filter',f);if(_pv==='week')renderWeek();else renderDay();}
+function togglePF(k){const f=_pf();if(k==='p'){const only=!f.we&&!f.wt;f.we=only;f.wt=only;}else f[k]=!f[k];saveSetting('plan_filter',f);if(_pv==='week')renderWeek();else renderDay();}
 function _pfRender(id){
   const box=el(id);if(!box)return;const f=_pf();
-  box.innerHTML=`<button class="pf on" style="--pc:var(--acc)" aria-pressed="true" title="Your own events and tasks are always shown">Personal</button>`+
+  const only=!f.we&&!f.wt;
+  box.innerHTML=`<button class="pf on" style="--pc:var(--acc)" aria-pressed="${only}" onclick="togglePF('p')" title="${only?'Showing only your own events and tasks. Tap to show Work again':'Tap to show only your own events and tasks'}">${only?'Personal only ✓':'Personal'}</button>`+
     `<button class="pf${f.we?' on':''}" style="--pc:#3b6fb6" aria-pressed="${f.we}" onclick="togglePF('we')">Work events</button>`+
     `<button class="pf${f.wt?' on':''}" style="--pc:#0d9488" aria-pressed="${f.wt}" onclick="togglePF('wt')">Work tasks</button>`;
 }
@@ -4704,7 +4859,8 @@ function _scrollToNow(){
   const scr=document.getElementById('scr');
   if(!nowEl||!scr)return;
   const bar=document.getElementById('day-nav');                // the sticky bar above the timetable
-  const barH=bar?bar.getBoundingClientRect().bottom:110;
+  // where the bar sits once stuck (it may still be lower down when the page is at the top)
+  const barH=bar?scr.getBoundingClientRect().top+(parseFloat(getComputedStyle(bar).top)||0)+bar.offsetHeight:110;
   // nowEl.getBoundingClientRect().top = position relative to viewport
   // We want it to be just below the sticky bar
   const currentTop=nowEl.getBoundingClientRect().top;
@@ -9176,5 +9332,477 @@ function oqcSendWork(catId){
 }
 </script>
 
+<script>
+// ═══════════════════════════════════════════════════
+// FULL-SCREEN PLANNER (same layout as Work's Planner, plus a Personal / Work split)
+// Personal tasks: tick, add, move, drag. Work tasks: shown read-only (Omni never writes Work data).
+// ═══════════════════════════════════════════════════
+let _opl={show:'week',by:'day',src:'both',wOff:0,dOff:0};
+try{const s=JSON.parse(localStorage.getItem('omni_pl_state')||'{}');['show','by','src'].forEach(k=>{if(s[k])_opl[k]=s[k];});}catch(e){}
+let _oplT=null,_oplDragId=null;const _oplDoneOpen={},_oplPastOpen={};
+function _oplSave(){try{localStorage.setItem('omni_pl_state',JSON.stringify({show:_opl.show,by:_opl.by,src:_opl.src}));}catch(e){}}
+function oplIsOpen(){return !!el('opl');}
+function _oplStack(){
+  const tabs=el('pv-tabs'),ent=el('opl-entry-top');if(!tabs||!ent||!tabs.offsetHeight)return;
+  const a=tabs.offsetHeight,b=a+ent.offsetHeight;
+  if(ent.style.top!==a+'px')ent.style.top=a+'px';
+  ['day-nav','week-nav'].forEach(id=>{const n=el(id);if(n&&n.style.top!==b+'px')n.style.top=b+'px';});
+  document.documentElement.style.setProperty('--below-entry',b+'px');
+}
+try{const ro=new ResizeObserver(()=>_oplStack());setTimeout(()=>{['pv-tabs','opl-entry-top'].forEach(id=>{const n=el(id);if(n)ro.observe(n);});_oplStack();},0);}catch(e){}
+function oplOpen(show){
+  if(show)_opl.show=show;
+  if(_opl.show==='today'&&_opl.by==='day')_opl.by='area';
+  _opl.wOff=0;_opl.dOff=0;
+  let o=el('opl');if(!o){o=document.createElement('div');o.id='opl';document.body.appendChild(o);}
+  document.body.classList.add('opl-on');
+  oplRender();
+  setTimeout(()=>{const t=document.querySelector('#opl .opl-col.today');if(t){const cs=t.parentElement;cs.scrollLeft=t.offsetLeft-cs.offsetLeft-10;_oplStripSync();}},30);
+  clearInterval(_oplT);_oplT=setInterval(_oplTick,1000);
+}
+function oplClose(){
+  clearInterval(_oplT);_oplT=null;el('opl')?.remove();el('opl-notes')?.remove();el('opl-menu')?.remove();
+  document.body.classList.remove('opl-on');
+  try{if(_curTab==='planner'){_pv==='week'?renderWeek():renderDay();}}catch(e){}
+}
+function oplSet(k,v){
+  if(k==='by'&&v==='day'&&_opl.show!=='week')return;
+  _opl[k]=v;
+  if(k==='show'){_opl.dOff=0;_opl.wOff=0;if(v==='today'&&_opl.by==='day')_opl.by='area';}
+  _oplSave();oplRender();
+}
+// Personal / Work chips: each on or off; the last one on can't be switched off (the screen would be empty)
+function oplSrc(k){
+  let p=_opl.src!=='work',w=_opl.src!=='personal';
+  if(k==='p'){if(p&&!w){showToast('One of the two stays on');return;}p=!p;}
+  else{if(w&&!p){showToast('One of the two stays on');return;}w=!w;}
+  oplSet('src',p&&w?'both':p?'personal':'work');
+}
+function oplNav(dir){
+  if(dir===0){_opl.wOff=0;_opl.dOff=0;}
+  else if(_opl.show==='week')_opl.wOff+=dir;else _opl.dOff+=dir;
+  oplRender();
+}
+// ── dates ──
+function _oplMon(off){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)+7*(off||0));return _ld(d);}
+function _oplDay(){return _addDays(todayStr(),_opl.dOff);}
+function _oplDayLbl(ds,long){const d=new Date(ds+'T12:00:00');return long?['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()]+' '+d.getDate()+' '+MN[d.getMonth()]:DS[d.getDay()]+' '+d.getDate();}
+function _oplDone(k){try{return localStorage.getItem(k)==='1';}catch(e){return false;}}
+// ── Personal tasks (same rules as the Day view) ──
+function _oplPOnDay(t,ds){
+  const tier=t.tier||1;if(tier!==1)return false;
+  if(t.recurring)return t.day===DS[new Date(ds+'T12:00:00').getDay()];
+  if(t.date)return t.date===ds;
+  return t.day===DS[new Date(ds+'T12:00:00').getDay()];
+}
+// A "this week" (window) task is done once it is ticked on any day of its window
+function _oplWinKey(t){const td=todayStr();const d=td<t.from?t.from:td>t.to?t.to:td;return 'omni_td_'+t.id+'_'+d;}
+function _oplWinDone(t){for(let d=t.from;d&&d<=t.to;d=_addDays(d,1))if(_oplDone('omni_td_'+t.id+'_'+d))return true;return false;}
+function _oplStickyShown(t,ds){return !(_oplDone('omni_td_'+t.id)&&ds>(t.doneAt||''));}
+// ── Work tasks (read-only; same rules as getTasksFor) ──
+function _oplWOnDay(t,ds){
+  const dn=DS[new Date(ds+'T12:00:00').getDay()],wn=_workWeekNum(ds),cur=_workWeekNum(todayStr());
+  if(t.scope==='week-day')return (t.weekNum||cur)===wn&&t.day===dn;
+  if(t.scope==='day'){if(t.date)return t.date===ds;return t.day===dn&&(t.weekNum||cur)===wn;}
+  if(t.scope==='recurring'){const rd=t.recurDay||t.day;if(rd!==dn)return false;if(t.recur==='biweekly')return (wn-(t.weekNum||1))%2===0;return true;}
+  return false;
+}
+function _oplWKey(t,ds){return t.scope==='sticky'?'plan_done_'+t.id:'plan_done_'+t.id+'_w'+_workWeekNum(ds);}
+function _oplWPrio(t,ds){if(t.scope==='recurring')return(t.prioBy&&t.prioBy[_oplMonOf(ds)])||0;return t.prio||0;}
+function _oplMonOf(ds){const d=new Date(ds+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return _ld(d);}
+function _oplWorkOn(ds){return _opl.src!=='personal'&&!(_opl.src==='both'&&typeof _isHoliday==='function'&&_isHoliday(ds));}
+// One entry per task shown: {src:'p'|'w', t, ds, wk, st, ov, dk, done, prio, pds (date its priority belongs to)}
+function _oplP(t,o){return Object.assign({src:'p',t},o);}
+function _oplItemsFor(days,refDs){
+  const out=[],P=_opl.src!=='work';
+  if(P)(OTASKS||[]).forEach(t=>{
+    if(!t||!t.id)return;const tier=t.tier||1;
+    if(tier===1)days.forEach(ds=>{if(_oplPOnDay(t,ds)){const dk='omni_td_'+t.id+'_'+ds;out.push(_oplP(t,{ds,dk,done:_oplDone(dk),prio:_prioGet(t,ds),pds:ds}));}});
+    else if(tier===2){if(t.from&&t.to&&t.to>=days[0]&&t.from<=days[days.length-1])out.push(_oplP(t,{ds:null,wk:true,dk:_oplWinKey(t),done:_oplWinDone(t),prio:_prioGet(t,refDs),pds:refDs}));}
+    else if(tier===3){if(_oplStickyShown(t,refDs))out.push(_oplP(t,{ds:null,st:true,dk:'omni_td_'+t.id,done:_oplDone('omni_td_'+t.id),prio:_prioGet(t,refDs),pds:refDs}));}
+  });
+  if(_opl.src!=='personal')(WTASKS||[]).forEach(t=>{
+    if(!t||!t.id||t.say||t.archived||t.dropped)return;
+    if(t.scope==='sticky'){if(!_oplWorkOn(refDs))return;const dk='plan_done_'+t.id;if(_oplDone(dk)&&refDs>(t.doneAt||''))return;
+      out.push({src:'w',t,ds:null,st:true,dk,done:_oplDone(dk),prio:_oplWPrio(t,refDs)});return;}
+    if(t.scope==='week'){const wn=t.weekNum||_workWeekNum(todayStr());if(!days.some(ds=>_workWeekNum(ds)===wn)||!_oplWorkOn(refDs))return;
+      const dk='plan_done_'+t.id+'_w'+wn;out.push({src:'w',t,ds:null,wk:true,dk,done:_oplDone(dk),prio:_oplWPrio(t,refDs)});return;}
+    days.forEach(ds=>{if(_oplWOnDay(t,ds)&&_oplWorkOn(ds)){const dk=_oplWKey(t,ds);out.push({src:'w',t,ds,dk,done:_oplDone(dk),prio:_oplWPrio(t,ds)});}});
+  });
+  return out;
+}
+// Overdue (Personal only): a dated task or a "this week" window that passed without a tick
+function _oplOverdue(before){
+  if(_opl.src==='work')return[];
+  const out=[];
+  (OTASKS||[]).forEach(t=>{
+    if(!t||!t.id)return;const tier=t.tier||1;
+    if(tier===1&&!t.recurring&&t.date&&t.date<before&&!_oplDone('omni_td_'+t.id+'_'+t.date))
+      out.push(_oplP(t,{ds:null,ov:'was '+_oplDayLbl(t.date),dk:'omni_td_'+t.id+'_'+t.date,done:false,prio:_prioGet(t,t.date),pds:t.date}));
+    else if(tier===2&&t.from&&t.to&&t.to<before&&!_oplWinDone(t))
+      out.push(_oplP(t,{ds:null,ov:'week ended '+_oplDayLbl(t.to),dk:_oplWinKey(t),done:false,prio:_prioGet(t,t.to),pds:t.to}));
+  });
+  // only recent ones: older than 8 weeks are left for the task list
+  const lim=_addDays(todayStr(),-56);
+  return out.filter(x=>(x.t.date||x.t.to||'')>=lim);
+}
+// ── columns ──
+const _OPL_P=[{n:3,l:'●●●'},{n:2,l:'●●'},{n:1,l:'●'},{n:0,l:'No priority'}];
+function _oplPrioCol(x){return Math.min(3,x.prio||0);}
+function _oplColumns(){
+  const cols=[],today=todayStr();
+  let days,refDs,mon=null;
+  if(_opl.show==='week'){mon=_oplMon(_opl.wOff);days=[0,1,2,3,4,5,6].map(k=>_addDays(mon,k));refDs=(today>=days[0]&&today<=days[6])?today:days[0];}
+  else{refDs=_oplDay();days=[refDs];}
+  const items=_oplItemsFor(days,refDs);
+  const ovBefore=_opl.show==='week'?days[0]:refDs;
+  const showOv=_opl.show==='week'?_opl.wOff===0:_opl.dOff===0;
+  const ov=showOv?_oplOverdue(_opl.show==='week'?today:refDs).filter(x=>!(x.t.date&&days.includes(x.t.date))):[];
+  const base={wn:_opl.show==='week'?mon:null,ds:_opl.show==='today'?refDs:null,refDs};
+  if(_opl.show==='week'&&_opl.by==='day'){
+    days.forEach((ds,k)=>{
+      const its=items.filter(x=>x.ds===ds);
+      if(k>=5&&!its.length)return;
+      const slim=window.innerWidth>=900&&_opl.wOff===0&&ds<today&&!_oplPastOpen[ds];
+      cols.push({id:'d'+ds,title:_oplDayLbl(ds),today:ds===today,past:ds<today,slim,kind:'day',ds,items:its});
+    });
+    const secs=[];
+    if(ov.length)secs.push({id:'ov',title:'Overdue',sub:'not ticked in time',kind:'ov',items:ov});
+    secs.push({id:'wk',title:'This week',sub:'no set day',kind:'week',mon,items:items.filter(x=>x.wk)});
+    secs.push({id:'st',title:'Someday',sub:'no date',kind:'sticky',items:items.filter(x=>x.st)});
+    cols.push({id:'side',title:'No day',kind:'side',sections:secs,items:[].concat(...secs.map(x=>x.items))});
+    return cols;
+  }
+  if(ov.length)cols.push({id:'ov',title:'Overdue',sub:'Personal',kind:'ov',items:ov});
+  if(_opl.by==='prio'){
+    _OPL_P.forEach(p=>cols.push(Object.assign({id:'p'+p.n,title:p.l,kind:'prio',prio:p.n,items:items.filter(x=>_oplPrioCol(x)===p.n)},base)));
+  }else{
+    if(_opl.src!=='work')cols.push(Object.assign({id:'aP',title:'Personal',color:'var(--acc)',kind:'area',area:'p',items:items.filter(x=>x.src==='p')},base));
+    if(_opl.src!=='personal'){
+      const ids=new Set((WCATS||[]).map(c=>c.id));
+      (WCATS||[]).forEach(c=>{const its=items.filter(x=>x.src==='w'&&x.t.cat===c.id);if(its.length)cols.push(Object.assign({id:'a'+c.id,title:c.name,color:c.color,kind:'area',area:'w',work:true,items:its},base));});
+      const rest=items.filter(x=>x.src==='w'&&(!x.t.cat||!ids.has(x.t.cat)));
+      if(rest.length)cols.push(Object.assign({id:'anone',title:'Work · other',color:'#adb5bd',kind:'area',area:'w',work:true,items:rest},base));
+    }
+  }
+  return cols;
+}
+function _oplColById(id){for(const c of _oplColumns()){if(c.id===id)return c;for(const x of (c.sections||[]))if(x.id===id)return x;}return null;}
+// ── render ──
+function _oplSort(list){
+  // the day's own tasks before "this week" ones, then by priority
+  return list.map((x,n)=>({x,n})).sort((a,b)=>(a.x.wk?1:0)-(b.x.wk?1:0)||(b.x.prio||0)-(a.x.prio||0)||a.n-b.n).map(o=>o.x);
+}
+function _oplTextHtml(text){
+  const p=_awParse(text);
+  if(!p)return _wkEsc(text);
+  return p.tags.map(x=>`<span class="aw-tag" style="background:${x.c};color:${_awInk(x.c)}">${_wkEsc(x.w)}</span>`).join('')+_wkEsc(p.rest);
+}
+function _oplDots(x){
+  const n=x.done?0:(x.prio||0),cls='prio-dots p'+Math.min(3,n)+(x.src==='w'?' prio-ro':'');
+  const dots=n?'<i></i>'.repeat(n):'<i></i>';
+  if(x.src==='w')return`<span class="${cls}" title="Priority · set in the Work app">${dots}</span>`;
+  return`<button class="${cls}" onclick="event.stopPropagation();oplPrio('${x.t.id}','${x.pds||''}')" title="Priority" aria-label="Priority ${n} of 3">${dots}</button>`;
+}
+function _oplCard(x,col){
+  const t=x.t,meta=[];
+  if(x.ov)meta.push(`<span class="opl-late">${x.ov}</span>`);
+  else if(col.kind==='area'||col.kind==='prio'){if(x.wk)meta.push('this week');else if(x.ds&&_opl.show==='week')meta.push(DS[new Date(x.ds+'T12:00:00').getDay()]);}
+  if(x.src==='p'&&t.recurring)meta.push('↻');
+  if(x.src==='w'&&t.scope==='recurring')meta.push('↻');
+  if(x.src==='w'&&t.due)meta.push('due '+_oplDayLbl(t.due));
+  const metaH=meta.length?` <span class="opl-meta">${meta.join(' · ')}</span>`:'';
+  if(x.src==='w'){
+    return`<div class="opl-card w${x.done?' done':''}" data-task-id="${t.id}" data-src="w" data-prio="${x.prio||0}" onclick="oplWorkCard('${t.id}')">
+      <span class="opl-w" title="From the Work app">W</span>
+      <div class="opl-txt"><span class="opl-fl">${_oplDots(x)}</span>${_oplTextHtml(t.text)}${metaH}</div></div>`;
+  }
+  const drag=_oplCanDrag()&&!t.recurring?' draggable="true"':'';
+  const nn=(t.notes||[]).filter(n=>(n.t||'').trim()&&!n.used).length;
+  return`<div class="opl-card${x.done?' done':''}" data-task-id="${t.id}" data-src="p" data-prio="${x.prio||0}" data-pds="${x.pds||''}"${drag}>
+    <input type="checkbox" ${x.done?'checked':''} onchange="oplTick('${t.id}','${x.dk}')" aria-label="Done">
+    <div class="opl-txt" onclick="oplMenu('${t.id}',this.querySelector('.opl-more'),${x.ov?'true':'false'})"><span class="opl-fl">${_oplDots(x)}<button class="opl-more" onclick="event.stopPropagation();oplMenu('${t.id}',this,${x.ov?'true':'false'})" aria-label="More">⋯</button></span>${_oplTextHtml(t.text)}${nn?` <span class="opl-meta">📝${nn}</span>`:''}${metaH}</div>
+  </div>`;
+}
+// Inside a column: Personal first, then a thin WORK line and the Work tasks. In area and priority
+// columns the day's tasks come first, then the column's undated ones under "📌 Someday".
+function _oplListHtml(list,c){
+  const block=arr=>{
+    const P=arr.filter(x=>x.src==='p'),W=arr.filter(x=>x.src==='w');
+    return P.map(x=>_oplCard(x,c)).join('')+(W.length?(_opl.src==='both'&&c.area!=='w'?'<div class="opl-wdiv">Work</div>':'')+W.map(x=>_oplCard(x,c)).join(''):'');
+  };
+  if(c.kind!=='area'&&c.kind!=='prio')return block(list);
+  const a=list.filter(x=>!x.st),b=list.filter(x=>x.st);
+  return block(a)+(b.length?'<div class="opl-stlbl">📌 Someday</div>'+block(b):'');
+}
+function _oplSecHtml(c,isSec){
+  const live=_oplSort(c.items.filter(x=>!x.done)),dn=c.items.filter(x=>x.done);
+  const open=!!_oplDoneOpen[c.id],tag=isSec?'div':'section';
+  const reclose=c.kind==='day'&&c.past&&_opl.wOff===0&&_oplPastOpen[c.ds]?` <button class="opl-fold" onclick="event.stopPropagation();delete _oplPastOpen['${c.ds}'];oplRender()" title="Fold this day">⇤</button>`:'';
+  const canAdd=c.kind!=='ov'&&!c.work&&_opl.src!=='work';
+  return`<${tag} class="${isSec?'opl-sec':'opl-col'}${c.today?' today':''}${c.past?' past':''} k-${c.kind}" id="oplc-${c.id}" data-col="${c.id}"${c.color?` style="--cc:${c.color}"`:''}>
+    <header><b>${c.title}</b>${reclose}<span class="opl-n">${live.length||''}</span>${c.sub?`<div class="opl-sub">${c.sub}</div>`:''}</header>
+    <div class="opl-list">${_oplListHtml(live,c)||(c.kind==='ov'?'':'<div class="opl-empty">—</div>')}</div>
+    ${dn.length?`<button class="opl-donebtn" onclick="_oplDoneOpen['${c.id}']=${!open};oplRender()">${open?'▾':'▸'} Done · ${dn.length}</button>${open?`<div class="opl-list opl-dlist">${_oplListHtml(dn,c)}</div>`:''}`:''}
+    ${canAdd?`<input class="opl-add" placeholder="＋ Add" aria-label="Add a personal task" onkeydown="if(event.key==='Enter'){oplAdd('${c.id}',this.value);this.value='';}">`:''}
+  </${tag}>`;
+}
+function oplRender(){
+  const o=el('opl');if(!o)return;
+  const keepX=o.querySelector('.opl-cols')?.scrollLeft||0;
+  const cols=_oplColumns();
+  let title;
+  if(_opl.show==='week'){const m=_oplMon(_opl.wOff),s=_addDays(m,6),a=new Date(m+'T12:00:00'),b=new Date(s+'T12:00:00');
+    title=`${a.getDate()} ${MN[a.getMonth()]} – ${b.getDate()} ${MN[b.getMonth()]}`;}
+  else{const ds=_oplDay();title=(_opl.dOff===0?'Today · ':'')+_oplDayLbl(ds,true);}
+  const atNow=_opl.show==='week'?_opl.wOff===0:_opl.dOff===0;
+  // same icons as the Work app's Planner, so one picture means the same thing in both
+  const I={
+    today:'<svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14"/><rect x="8" y="10" width="4" height="4" rx="1" class="f"/></svg>',
+    week:'<svg viewBox="0 0 20 20"><rect x="2" y="4" width="16" height="13" rx="2"/><path d="M2 8h16"/><path d="M6 10v5M9 10v5M12 10v5M15 10v5" stroke-width="1.6"/></svg>',
+    day:'<svg viewBox="0 0 20 20"><rect x="2" y="3" width="4" height="14" rx="1.2"/><rect x="8" y="3" width="4" height="14" rx="1.2"/><rect x="14" y="3" width="4" height="14" rx="1.2"/></svg>',
+    area:'<svg viewBox="0 0 20 20"><circle cx="5" cy="10" r="3" class="c1"/><circle cx="10" cy="10" r="3" class="c2"/><circle cx="15" cy="10" r="3" class="c3"/></svg>',
+    prio:'<svg viewBox="0 0 20 20"><rect x="2" y="12" width="4" height="5" rx="1" class="p1"/><rect x="8" y="8" width="4" height="9" rx="1" class="p2"/><rect x="14" y="3" width="4" height="14" rx="1" class="p3"/></svg>'};
+  const seg=(k,opts)=>`<div class="opl-seg opl-seg-${k}">${opts.map(([v,l,dis])=>`<button class="${_opl[k]===v?'on':''}${dis?' dis':''}"${dis?' disabled title="Only in Week"':''} onclick="oplSet('${k}','${v}')" aria-pressed="${_opl[k]===v}">${I[v]}<span>${l}</span></button>`).join('')}</div>`;
+  const pOn=_opl.src!=='work',wOn=_opl.src!=='personal';
+  const chips=`<div class="opl-show"><span class="opl-show-l">Show</span>
+    <button class="opl-chip p${pOn?' on':''}" onclick="oplSrc('p')" aria-pressed="${pOn}">${pOn?'✓ ':''}Personal</button>
+    <button class="opl-chip w${wOn?' on':''}" onclick="oplSrc('w')" aria-pressed="${wOn}">${wOn?'✓ ':''}<span class="opl-w">W</span> Work</button></div>`;
+  const live=c=>c.items.filter(x=>!x.done).length;
+  o.innerHTML=`<div class="opl-top">
+      <div class="opl-r1">
+        <button class="opl-ic" onclick="oplClose()" aria-label="Close">✕</button>
+        <span class="opl-brand" title="Omni planner">Omni</span>
+        <div class="opl-cd" id="opl-cd"></div>
+        <button class="opl-ic${el('opl-notes')?' on':''}" onclick="oplNotes()" title="Notes for the day" aria-label="Notes for the day">📝</button>
+      </div>
+      <div class="opl-r2">
+        <div class="opl-navg"><button class="opl-ic" onclick="oplNav(-1)" aria-label="Back">‹</button>
+        <div class="opl-title">${title}${atNow?'':` <button class="opl-now" onclick="oplNav(0)">${_opl.show==='week'?'This week':'Today'}</button>`}</div>
+        <button class="opl-ic" onclick="oplNav(1)" aria-label="Next">›</button></div>
+        <div class="opl-sw">${seg('show',[['today','Today'],['week','Week']])}<span class="opl-vsep"></span>${seg('by',[['day','Days',_opl.show!=='week'],['area','Areas'],['prio','Priority']])}</div>
+        ${chips}
+      </div>
+      <div class="opl-strip">${cols.map(c=>`<button onclick="oplJump('${c.id}')" data-col="${c.id}">${c.kind==='side'?'No day':c.title}<span>${live(c)}</span></button>`).join('')}</div>
+    </div>
+    <div class="opl-cols">${cols.map(c=>{
+      if(c.slim){const left=live(c);
+        return`<section class="opl-col slim k-day past" id="oplc-${c.id}" data-col="${c.id}" onclick="_oplPastOpen['${c.ds}']=true;oplRender()" title="Open ${c.title}">
+          <div class="opl-slim"><b>${c.title}</b>${left?`<span class="opl-n on">${left}</span>`:'<span class="opl-n">✓</span>'}</div></section>`;}
+      if(c.kind==='side')return`<section class="opl-col k-side" id="oplc-side" data-col="side">${c.sections.map(x=>_oplSecHtml(x,true)).join('')}</section>`;
+      return _oplSecHtml(c,false);}).join('')}</div>`;
+  const cs=o.querySelector('.opl-cols');if(cs){cs.scrollLeft=keepX;cs.addEventListener('scroll',_oplStripSync,{passive:true});}
+  _oplDnD(o);_oplTick();_oplStripSync();
+}
+function oplJump(id){const c=el('oplc-'+id);if(c)c.scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'});}
+function _oplStripSync(){
+  const o=el('opl');if(!o)return;const cs=o.querySelector('.opl-cols');if(!cs)return;
+  const x=cs.getBoundingClientRect().left;let best=null,bd=1e9;
+  cs.querySelectorAll('.opl-col').forEach(c=>{const d=Math.abs(c.getBoundingClientRect().left-x);if(d<bd){bd=d;best=c.dataset.col;}});
+  o.querySelectorAll('.opl-strip button').forEach(b=>b.classList.toggle('on',b.dataset.col===best));
+}
+function _oplTick(){
+  const e=el('opl-cd');if(!e)return;
+  const now=new Date(),clock=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  let n=null;try{n=_getLiveCtx().next;}catch(er){}
+  if(n&&n.secUntil>0){const s=n.secUntil,h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;
+    const cd=h?`${h}h ${String(m).padStart(2,'0')}m`:`${m}:${String(sec).padStart(2,'0')}`;
+    e.innerHTML=`<span class="opl-cd-l">Next · ${_wkEsc(n.label||'')}</span> <b>${cd}</b> <span class="opl-clock">${clock}</span>`;}
+  else e.innerHTML=`<span class="opl-cd-l">Nothing else today</span> <span class="opl-clock">${clock}</span>`;
+}
+// ── personal task actions ──
+function _oplTask(id){return (OTASKS||[]).find(t=>t&&t.id===id);}
+function _oplSaved(){saveOmniTasks();oplRender();}
+function oplTick(id,dk){
+  const t=_oplTask(id);if(!t)return;
+  const was=_oplDone(dk);setDone(dk,!was);
+  if((t.tier||1)===3){if(!was)t.doneAt=todayStr();else delete t.doneAt;saveOmniTasks();}
+  if((t.tier||1)===2&&was){for(let d=t.from;d&&d<=t.to;d=_addDays(d,1)){const k='omni_td_'+t.id+'_'+d;if(_oplDone(k))setDone(k,false);}}
+  const card=document.querySelector(`#opl .opl-card[data-task-id="${id}"]`);if(card)card.classList.toggle('done',!was);
+  clearTimeout(window._oplTickT);window._oplTickT=setTimeout(oplRender,700);
+}
+function oplPrio(id,ds){const t=_oplTask(id);if(!t)return;const n=(_prioGet(t,ds||todayStr())+1)%4;_prioSet(t,ds||todayStr(),n);_oplSaved();}
+// put a Personal task into a column (drag, ⋯ menu)
+function _oplApply(t,col){
+  if(!t||!col)return false;
+  if(t.recurring&&['day','week','sticky'].includes(col.kind)){showToast('Repeating task: edit it to change its day');return false;}
+  const clear={from:null,to:null};
+  if(col.kind==='day')Object.assign(t,clear,{tier:1,date:col.ds,day:DS[new Date(col.ds+'T12:00:00').getDay()],recurring:false});
+  else if(col.kind==='week'){const m=col.mon||_oplMon(0);Object.assign(t,{tier:2,from:m,to:_addDays(m,6),date:null,day:null,recurring:false});}
+  else if(col.kind==='sticky'){Object.assign(t,clear,{tier:3,date:null,day:null,recurring:false});delete t.doneAt;}
+  else if(col.kind==='prio')_prioSet(t,col.ds||col.refDs||todayStr(),col.prio);
+  else if(col.kind==='area'){if(col.area==='w'){showToast('Personal tasks stay in Personal');return false;}}
+  else return false;
+  return true;
+}
+// An overdue task dropped on an area or priority column comes forward: to the day on screen
+// (Today) or this week (Week); its missed date or week moves with it.
+function _oplOvFix(t,c,wasOv){
+  if(!wasOv||!t||(c.kind!=='area'&&c.kind!=='prio'))return;
+  if(_opl.show==='today')_oplApply(t,{kind:'day',ds:c.ds||_oplDay()});
+  else{const m=_oplMon(_opl.wOff),td=todayStr();_oplApply(t,{kind:'week',mon:m});if(t.from<td&&_addDays(m,6)>=td)t.from=td;}
+}
+function _oplIsOv(t){return _oplOverdue(todayStr()).some(x=>x.t===t);}
+function oplMoveTo(id,where){
+  const t=_oplTask(id);if(!t)return;el('opl-menu')?.remove();
+  const wasOv=_oplIsOv(t);let c,msg;
+  if(where==='sticky'){c={kind:'sticky'};msg='Someday';}
+  else if(where==='next'){c={kind:'week',mon:_oplMon(1)};msg='next week';}
+  else{c={kind:'day',ds:where};msg=_oplDayLbl(where,true);}
+  if(_oplApply(t,c)){_oplSaved();showToast('Moved to '+msg);}
+}
+function oplAdd(colId,text){
+  text=(text||'').trim();if(!text)return;
+  const c=_oplColById(colId);if(!c)return;
+  const t={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),text,tier:1,day:null,recurring:false,date:null,from:null,to:null,taskTime:null};
+  if(c.kind==='day'||c.kind==='week'||c.kind==='sticky')_oplApply(t,c);
+  else{
+    if(_opl.show==='today')_oplApply(t,{kind:'day',ds:c.ds||_oplDay()});else _oplApply(t,{kind:'week',mon:_oplMon(_opl.wOff)});
+    if(c.kind==='prio')_oplApply(t,c);
+  }
+  OTASKS.push(t);_oplSaved();
+  setTimeout(()=>{const i=document.querySelector(`#oplc-${colId} .opl-add`);if(i)i.focus();},30);
+}
+function oplMenu(id,btn,isOv){
+  el('opl-menu')?.remove();const t=_oplTask(id);if(!t||!btn)return;
+  const td=todayStr();
+  const m=document.createElement('div');m.id='opl-menu';const r=btn.getBoundingClientRect();
+  m.style.cssText=`position:fixed;z-index:470;right:${Math.max(8,innerWidth-r.right)}px;top:${Math.max(8,Math.min(r.bottom+4,innerHeight-290))}px`;
+  m.innerHTML=`<div class="opl-mh">Move to</div>
+    <button onclick="oplMoveTo('${id}','${td}')">Today</button>
+    <button onclick="oplMoveTo('${id}','${_addDays(td,1)}')">Tomorrow</button>
+    <button onclick="oplMoveTo('${id}','next')">Next week</button>
+    <button onclick="oplMoveTo('${id}','sticky')">Someday</button>
+    <div class="opl-mh"></div>
+    <button onclick="el('opl-menu').remove();openEditTask('${id}')">✎ Edit</button>
+    <button onclick="el('opl-menu').remove();openTaskNotes('${id}')">📝 Notes</button>`;
+  document.body.appendChild(m);
+  setTimeout(()=>document.addEventListener('click',function h(e){if(!m.contains(e.target)){m.remove();document.removeEventListener('click',h,true);}},true),0);
+}
+// ── Work task: read-only card ──
+function oplWorkCard(id){
+  const t=(WTASKS||[]).find(x=>x&&x.id===id);if(!t)return;
+  el('opl-menu')?.remove();
+  const cat=(WCATS||[]).find(c=>c.id===t.cat);
+  const when=t.scope==='sticky'?'No date':t.scope==='week'?'This week (Work week '+(t.weekNum||'')+')':t.scope==='recurring'?'Every '+(t.recurDay||t.day||''):t.date?_oplDayLbl(t.date,true):(t.day||'');
+  const notes=(t.notes||[]).filter(n=>(n.t||'').trim());
+  const m=document.createElement('div');m.id='opl-menu';m.className='opl-wsheet';
+  m.innerHTML=`<div class="opl-wsh-h"><span class="opl-w">W</span> From the Work app · view only<button class="opl-ic" onclick="el('opl-menu').remove()" aria-label="Close">✕</button></div>
+    <div class="opl-wsh-t">${_oplTextHtml(t.text)}</div>
+    <div class="opl-wsh-r"><span>Area</span><b>${cat?`<i style="background:${cat.color}"></i>${_wkEsc(cat.name)}`:'—'}</b></div>
+    <div class="opl-wsh-r"><span>When</span><b>${_wkEsc(when)}</b></div>
+    ${t.due?`<div class="opl-wsh-r"><span>Due</span><b>${_oplDayLbl(t.due,true)}</b></div>`:''}
+    <div class="opl-wsh-r"><span>Priority</span><b>${(t.prio||0)?'●'.repeat(t.prio):'—'}</b></div>
+    ${notes.length?`<div class="opl-wsh-n">${notes.map(n=>`<div${n.used?' class="used"':''}>${_wkEsc(n.t)}</div>`).join('')}</div>`:''}
+    <div class="opl-wsh-f">Change it in the Work app.</div>`;
+  document.body.appendChild(m);
+  setTimeout(()=>document.addEventListener('click',function h(e){if(!m.contains(e.target)){m.remove();document.removeEventListener('click',h,true);}},true),0);
+}
+// ── drag and drop (mouse / trackpad, Personal tasks only) ──
+function _oplCanDrag(){try{return matchMedia('(pointer:fine)').matches;}catch(e){return false;}}
+function _oplInsIdx(list,y){
+  const cards=[...list.querySelectorAll(':scope > .opl-card')].filter(c=>c.dataset.taskId!==_oplDragId);
+  let k=cards.findIndex(c=>{const r=c.getBoundingClientRect();return y<r.top+r.height/2;});if(k<0)k=cards.length;return{cards,k};
+}
+function _oplShowIns(col,y){
+  document.querySelectorAll('#opl .opl-ins').forEach(x=>x.remove());
+  const list=col.querySelector(':scope > .opl-list');if(!list)return;
+  const{cards,k}=_oplInsIdx(list,y);const line=document.createElement('div');line.className='opl-ins';
+  if(k<cards.length)list.insertBefore(line,cards[k]);else{const last=cards[cards.length-1];if(last)last.after(line);else list.prepend(line);}
+}
+// the priority a task should take to sit between `above` and `below` (null = list edge)
+function _oplPrioFit(own,above,below){
+  if(above==null&&below==null)return own;
+  if(above==null)return own>=below?own:Math.min(3,below+1);
+  if(below==null)return Math.min(own,above);
+  const hi=Math.min(3,Math.max(above,below)),lo=Math.min(3,Math.min(above,below));
+  if(hi-lo>=2)return Math.max(lo+1,Math.min(hi-1,own));
+  return Math.max(lo,Math.min(hi,own));
+}
+function _oplDropPrio(t,col,y,ds){
+  if(!t||t.recurring)return;
+  const list=col.querySelector(':scope > .opl-list');if(!list)return;
+  const{cards,k}=_oplInsIdx(list,y);const pp=c=>c?(+c.dataset.prio||0):null;
+  const own=_prioGet(t,ds),n=_oplPrioFit(own,k>0?pp(cards[k-1]):null,k<cards.length?pp(cards[k]):null);
+  if(n!==own)_prioSet(t,ds,n);
+}
+function _oplDropBar(){
+  el('opl-dropbar')?.remove();
+  if(_opl.show==='week'&&_opl.by==='day')return;
+  const t=_oplTask(_oplDragId);if(!t||t.recurring)return;
+  const mon=_opl.show==='week'?_oplMon(_opl.wOff):_oplMonOf(_oplDay()),td=todayStr();
+  const zs=[0,1,2,3,4,5,6].map(k=>{const ds=_addDays(mon,k);return{k:'day',ds,l:DS[new Date(ds+'T12:00:00').getDay()],sub:String(new Date(ds+'T12:00:00').getDate()),cur:(t.tier||1)===1&&t.date===ds,today:ds===td};});
+  zs.push({k:'week',mon,l:'This week',sub:'no day',cur:(t.tier||1)===2&&t.from===mon});
+  zs.push({k:'sticky',l:'Someday',sub:'no date',cur:(t.tier||1)===3});
+  const bar=document.createElement('div');bar.id='opl-dropbar';
+  bar.innerHTML=zs.map((z,n)=>`<div class="opl-dz${z.cur?' cur':''}${z.today?' today':''}" data-n="${n}">${z.l}<small>${z.sub}</small></div>`).join('');
+  document.body.appendChild(bar);
+  bar.querySelectorAll('.opl-dz').forEach(d=>{
+    const z=zs[+d.dataset.n];
+    d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('drop');});
+    d.addEventListener('dragleave',()=>d.classList.remove('drop'));
+    d.addEventListener('drop',e=>{
+      e.preventDefault();e.stopPropagation();bar.remove();
+      const x=_oplTask(e.dataTransfer.getData('text/plain'));
+      const c=z.k==='day'?{kind:'day',ds:z.ds}:z.k==='week'?{kind:'week',mon:z.mon}:{kind:'sticky'};
+      if(_oplApply(x,c)){_oplSaved();showToast('Moved to '+(z.k==='day'?_oplDayLbl(z.ds,true):z.l));}
+    });
+  });
+}
+function _oplDnD(o){
+  if(!_oplCanDrag())return;
+  o.querySelectorAll('.opl-card[draggable]').forEach(c=>{
+    c.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',c.dataset.taskId);e.dataTransfer.effectAllowed='move';c.classList.add('drag');_oplDragId=c.dataset.taskId;setTimeout(_oplDropBar,0);});
+    c.addEventListener('dragend',()=>{c.classList.remove('drag');_oplDragId=null;document.querySelectorAll('#opl .opl-ins').forEach(x=>x.remove());setTimeout(()=>el('opl-dropbar')?.remove(),50);});
+  });
+  o.querySelectorAll('.opl-col:not(.k-side),.opl-sec').forEach(col=>{
+    if(col.classList.contains('k-ov'))return;
+    const slim=col.classList.contains('slim');
+    col.addEventListener('dragover',e=>{if(!_oplDragId)return;e.preventDefault();col.classList.add('drop');if(!slim&&!col.classList.contains('k-prio'))_oplShowIns(col,e.clientY);});
+    col.addEventListener('dragleave',e=>{if(!col.contains(e.relatedTarget)){col.classList.remove('drop');col.querySelectorAll('.opl-ins').forEach(x=>x.remove());}});
+    col.addEventListener('drop',e=>{
+      e.preventDefault();e.stopPropagation();col.classList.remove('drop');
+      const t=_oplTask(e.dataTransfer.getData('text/plain')),c=_oplColById(col.dataset.col);
+      if(!t||!c){col.querySelectorAll('.opl-ins').forEach(x=>x.remove());return;}
+      const wasOv=_oplIsOv(t);
+      if(c.kind==='area'&&c.area==='w'){col.querySelectorAll('.opl-ins').forEach(x=>x.remove());showToast('Personal tasks stay in Personal');return;}
+      // position first (it reads the list as it stands), then the move itself
+      const pds=c.kind==='day'?c.ds:(c.ds||(_opl.show==='today'?_oplDay():(wasOv?todayStr():(c.refDs||todayStr()))));
+      const ok=_oplApply(t,c);
+      if(ok)_oplOvFix(t,c,wasOv);
+      if(ok&&!slim&&c.kind!=='prio')_oplDropPrio(t,col,e.clientY,(t.tier||1)===1&&t.date?t.date:pds);
+      col.querySelectorAll('.opl-ins').forEach(x=>x.remove());
+      if(ok)_oplSaved();
+    });
+  });
+}
+// ── notes for the day: yours (saved in Omni) and Work's (read-only) ──
+function _oplNotesAll(){const v=S.day_notes;return v&&typeof v==='object'?v:{};}
+function oplNotes(){
+  if(el('opl-notes')){el('opl-notes').remove();oplRender();return;}
+  const ds=_opl.show==='today'?_oplDay():todayStr();
+  const mine=_oplNotesAll()[ds]||'';
+  const wn=((window._wDayNotes||{})[ds]||[]).filter(n=>(n.t||'').trim());
+  const p=document.createElement('div');p.id='opl-notes';
+  p.innerHTML=`<div class="opl-nh"><b>Notes · ${_oplDayLbl(ds,true)}</b><button class="opl-ic" onclick="oplNotes()" aria-label="Close notes">✕</button></div>
+    <textarea id="opl-nt" placeholder="Your notes for the day…" oninput="_oplNoteSave('${ds}',this.value)">${_wkEsc(mine)}</textarea>
+    ${_opl.src!=='personal'?`<div class="opl-nw"><div class="opl-nwh"><span class="opl-w">W</span> Work notes · view only</div>${wn.length?wn.map(n=>`<div class="opl-nwi">${_wkEsc(n.t)}${n.to?` <span>→ ${_wkEsc(n.to)}</span>`:''}</div>`).join(''):'<div class="opl-nwi none">None for this day</div>'}</div>`:''}`;
+  document.body.appendChild(p);oplRender();setTimeout(()=>el('opl-nt')?.focus(),50);
+}
+function _oplNoteSave(ds,v){
+  const all={..._oplNotesAll()};if(v.trim())all[ds]=v;else delete all[ds];
+  const ks=Object.keys(all).sort();while(ks.length>90)delete all[ks.shift()];
+  S.day_notes=all;clearTimeout(window._oplNT);window._oplNT=setTimeout(()=>saveSetting('day_notes',all),600);
+}
+// keep the planner in step with edits made elsewhere (task sheet, notes, Work updates)
+(function(){
+  const wrap=n=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(){const r=f.apply(this,arguments);
+    const go=()=>{try{if(oplIsOpen())oplRender();}catch(e){}};if(r&&typeof r.then==='function')r.then(go,go);else setTimeout(go,0);return r;};};
+  ['saveTask','deleteTask','closeTaskNotes','loadWorkData','loadOmniTasks'].forEach(wrap);
+})();
+window.addEventListener('resize',()=>{if(oplIsOpen()){clearTimeout(window._oplRz);window._oplRz=setTimeout(oplRender,200);}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&oplIsOpen()&&!document.querySelector('.md-wrap[style*="flex"],#opl-menu'))oplClose();});
+
+</script>
 </body>
 </html>
