@@ -828,6 +828,44 @@ body.opl-on{overflow:hidden}
 #opl-notes .opl-nwh{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:#64748b;margin-bottom:4px}
 #opl-notes .opl-w{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;background:#64748b;color:#fff;font-size:11px;font-weight:800}
 #opl-notes .opl-nwi{font-size:13px;padding:2px 0}#opl-notes .opl-nwi span{color:#868e96}#opl-notes .opl-nwi.none{color:#868e96}
+
+/* v49 header: icon switches (as in Work), Personal / Work chips, Omni mark */
+#opl .opl-brand{flex-shrink:0;font-size:11px;font-weight:800;letter-spacing:.02em;color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 35%,#fff);background:color-mix(in srgb,var(--acc) 9%,#fff);border-radius:6px;padding:2px 7px}
+#opl .opl-r2{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-top:6px}
+#opl .opl-navg{display:flex;align-items:center;gap:6px;min-width:0}
+#opl .opl-title{overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:left}
+#opl .opl-sw{display:flex;align-items:center;gap:10px;justify-self:center;margin:0;flex-wrap:nowrap}
+#opl .opl-vsep{width:1px;height:28px;background:#e9ecef}
+#opl .opl-seg{padding:3px;gap:3px;border-radius:10px}
+#opl .opl-seg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:auto!important;min-width:60px;min-height:40px;padding:3px 8px 2px;border-radius:8px;font-size:11px;font-weight:700;color:#868e96}
+#opl .opl-seg button svg{width:20px;height:20px;fill:none;stroke:#adb5bd;stroke-width:1.5}
+#opl .opl-seg button svg .f,#opl .opl-seg button svg .c1,#opl .opl-seg button svg .p3{fill:#adb5bd;stroke:none}
+#opl .opl-seg button svg .c2,#opl .opl-seg button svg .p2{fill:#ced4da;stroke:none}
+#opl .opl-seg button svg .c3,#opl .opl-seg button svg .p1{fill:#dee2e6;stroke:none}
+#opl .opl-seg button.on{background:#fff;color:#212529;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#opl .opl-seg button.on svg{stroke:var(--acc)}
+#opl .opl-seg button.on svg .f,#opl .opl-seg button.on svg .c1,#opl .opl-seg button.on svg .p3{fill:var(--acc)}
+#opl .opl-seg button.on svg .c2,#opl .opl-seg button.on svg .p2{fill:color-mix(in srgb,var(--acc) 65%,#fff)}
+#opl .opl-seg button.on svg .c3,#opl .opl-seg button.on svg .p1{fill:color-mix(in srgb,var(--acc) 35%,#fff)}
+#opl .opl-show{display:flex;align-items:center;gap:6px;justify-self:end}
+#opl .opl-show-l{font-size:11px;color:#868e96}
+#opl .opl-chip{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 11px;border-radius:16px;border:1px solid #dee2e6;background:#f8f9fa;color:#868e96;font-size:12px;font-weight:700;cursor:pointer}
+#opl .opl-chip .opl-w{margin:0;width:15px;height:15px;opacity:.5}
+#opl .opl-chip.p.on{background:#fff;border-color:var(--acc);color:#212529}
+#opl .opl-chip.w.on{background:#eef1f5;border-color:#94a3b8;color:#334155}
+#opl .opl-chip.on .opl-w{opacity:1}
+#opl .opl-col.today{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+#opl .opl-col.today header b{color:var(--acc)}
+#opl .opl-strip button.on{background:var(--acc);border-color:var(--acc)}
+#opl .opl-now{border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,#fff)}
+@media (max-width:899px){
+  #opl .opl-r2{grid-template-columns:1fr}
+  #opl .opl-navg{justify-content:space-between}
+  #opl .opl-title{text-align:center}
+  #opl .opl-sw{gap:6px}
+  #opl .opl-seg button{min-width:50px;padding:3px 5px 2px}
+  #opl .opl-show{justify-self:center}
+}
 @media (min-width:900px){
   #opl .opl-strip{display:none}
   #opl .opl-top{padding:8px 16px 8px}
@@ -9333,6 +9371,13 @@ function oplSet(k,v){
   if(k==='show'){_opl.dOff=0;_opl.wOff=0;if(v==='today'&&_opl.by==='day')_opl.by='area';}
   _oplSave();oplRender();
 }
+// Personal / Work chips: each on or off; the last one on can't be switched off (the screen would be empty)
+function oplSrc(k){
+  let p=_opl.src!=='work',w=_opl.src!=='personal';
+  if(k==='p'){if(p&&!w){showToast('One of the two stays on');return;}p=!p;}
+  else{if(w&&!p){showToast('One of the two stays on');return;}w=!w;}
+  oplSet('src',p&&w?'both':p?'personal':'work');
+}
 function oplNav(dir){
   if(dir===0){_opl.wOff=0;_opl.dOff=0;}
   else if(_opl.show==='week')_opl.wOff+=dir;else _opl.dOff+=dir;
@@ -9432,7 +9477,7 @@ function _oplColumns(){
   if(_opl.by==='prio'){
     _OPL_P.forEach(p=>cols.push(Object.assign({id:'p'+p.n,title:p.l,kind:'prio',prio:p.n,items:items.filter(x=>_oplPrioCol(x)===p.n)},base)));
   }else{
-    if(_opl.src!=='work')cols.push(Object.assign({id:'aP',title:'Personal',color:'#5c7cfa',kind:'area',area:'p',items:items.filter(x=>x.src==='p')},base));
+    if(_opl.src!=='work')cols.push(Object.assign({id:'aP',title:'Personal',color:'var(--acc)',kind:'area',area:'p',items:items.filter(x=>x.src==='p')},base));
     if(_opl.src!=='personal'){
       const ids=new Set((WCATS||[]).map(c=>c.id));
       (WCATS||[]).forEach(c=>{const its=items.filter(x=>x.src==='w'&&x.t.cat===c.id);if(its.length)cols.push(Object.assign({id:'a'+c.id,title:c.name,color:c.color,kind:'area',area:'w',work:true,items:its},base));});
@@ -9511,20 +9556,33 @@ function oplRender(){
     title=`${a.getDate()} ${MN[a.getMonth()]} – ${b.getDate()} ${MN[b.getMonth()]}`;}
   else{const ds=_oplDay();title=(_opl.dOff===0?'Today · ':'')+_oplDayLbl(ds,true);}
   const atNow=_opl.show==='week'?_opl.wOff===0:_opl.dOff===0;
-  const seg=(k,opts)=>`<div class="opl-seg opl-seg-${k}">${opts.map(([v,l,dis])=>`<button class="${_opl[k]===v?'on':''}${dis?' dis':''}"${dis?' disabled title="Only in Week"':''} onclick="oplSet('${k}','${v}')">${l}</button>`).join('')}</div>`;
+  // same icons as the Work app's Planner, so one picture means the same thing in both
+  const I={
+    today:'<svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14"/><rect x="8" y="10" width="4" height="4" rx="1" class="f"/></svg>',
+    week:'<svg viewBox="0 0 20 20"><rect x="2" y="4" width="16" height="13" rx="2"/><path d="M2 8h16"/><path d="M6 10v5M9 10v5M12 10v5M15 10v5" stroke-width="1.6"/></svg>',
+    day:'<svg viewBox="0 0 20 20"><rect x="2" y="3" width="4" height="14" rx="1.2"/><rect x="8" y="3" width="4" height="14" rx="1.2"/><rect x="14" y="3" width="4" height="14" rx="1.2"/></svg>',
+    area:'<svg viewBox="0 0 20 20"><circle cx="5" cy="10" r="3" class="c1"/><circle cx="10" cy="10" r="3" class="c2"/><circle cx="15" cy="10" r="3" class="c3"/></svg>',
+    prio:'<svg viewBox="0 0 20 20"><rect x="2" y="12" width="4" height="5" rx="1" class="p1"/><rect x="8" y="8" width="4" height="9" rx="1" class="p2"/><rect x="14" y="3" width="4" height="14" rx="1" class="p3"/></svg>'};
+  const seg=(k,opts)=>`<div class="opl-seg opl-seg-${k}">${opts.map(([v,l,dis])=>`<button class="${_opl[k]===v?'on':''}${dis?' dis':''}"${dis?' disabled title="Only in Week"':''} onclick="oplSet('${k}','${v}')" aria-pressed="${_opl[k]===v}">${I[v]}<span>${l}</span></button>`).join('')}</div>`;
+  const pOn=_opl.src!=='work',wOn=_opl.src!=='personal';
+  const chips=`<div class="opl-show"><span class="opl-show-l">Show</span>
+    <button class="opl-chip p${pOn?' on':''}" onclick="oplSrc('p')" aria-pressed="${pOn}">${pOn?'✓ ':''}Personal</button>
+    <button class="opl-chip w${wOn?' on':''}" onclick="oplSrc('w')" aria-pressed="${wOn}">${wOn?'✓ ':''}<span class="opl-w">W</span> Work</button></div>`;
   const live=c=>c.items.filter(x=>!x.done).length;
   o.innerHTML=`<div class="opl-top">
       <div class="opl-r1">
         <button class="opl-ic" onclick="oplClose()" aria-label="Close">✕</button>
+        <span class="opl-brand" title="Omni planner">Omni</span>
         <div class="opl-cd" id="opl-cd"></div>
         <button class="opl-ic${el('opl-notes')?' on':''}" onclick="oplNotes()" title="Notes for the day" aria-label="Notes for the day">📝</button>
       </div>
       <div class="opl-r2">
-        <button class="opl-ic" onclick="oplNav(-1)" aria-label="Back">‹</button>
+        <div class="opl-navg"><button class="opl-ic" onclick="oplNav(-1)" aria-label="Back">‹</button>
         <div class="opl-title">${title}${atNow?'':` <button class="opl-now" onclick="oplNav(0)">${_opl.show==='week'?'This week':'Today'}</button>`}</div>
-        <button class="opl-ic" onclick="oplNav(1)" aria-label="Next">›</button>
+        <button class="opl-ic" onclick="oplNav(1)" aria-label="Next">›</button></div>
+        <div class="opl-sw">${seg('show',[['today','Today'],['week','Week']])}<span class="opl-vsep"></span>${seg('by',[['day','Days',_opl.show!=='week'],['area','Areas'],['prio','Priority']])}</div>
+        ${chips}
       </div>
-      <div class="opl-sw">${seg('show',[['today','Today'],['week','Week']])}${seg('by',[['day','Days',_opl.show!=='week'],['area','Areas'],['prio','Priority']])}${seg('src',[['personal','Personal'],['both','Both'],['work','Work']])}</div>
       <div class="opl-strip">${cols.map(c=>`<button onclick="oplJump('${c.id}')" data-col="${c.id}">${c.kind==='side'?'No day':c.title}<span>${live(c)}</span></button>`).join('')}</div>
     </div>
     <div class="opl-cols">${cols.map(c=>{
