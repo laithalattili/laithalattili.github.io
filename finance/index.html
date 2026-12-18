@@ -3533,6 +3533,7 @@ function ccOpenActual(row,c,isCarry,tyr,tmo){
       var word=c.type==='in'?('received '+Math.abs(diff)+(diff>0?' more':' less')):('paid '+Math.abs(diff)+(diff<0?' more':' less'));
       S.surplusAdjustments.push({id:pref+Date.now(),date:todayStr(),currency:cur,amount:diff,note:nm+': '+word});
     }
+    ccNoteTick(isCarry?['cat-carry']:['sub-'+c.method,'cat-'+(c.type==='in'?'in':'out')]);
     autosave();sbPushNow();renderCommitments();if(currentPage==='dashboard')renderDashboard();
   };
   f.appendChild(inp);f.appendChild(cu);f.appendChild(ok);f.appendChild(cx);f.appendChild(hint);
@@ -3708,7 +3709,16 @@ function renderCommitments(){
       pendingFirst(carryItems,true).forEach(function(c){carryCardBody.appendChild(buildRow(c,true));});
       carryCard.appendChild(carryCardBody);catBody.appendChild(carryCard);
     } else {
-      // Sub-groups
+      // Sub-groups: unfinished first, finished (collapsed) groups sink below,
+      // each set keeping the order chosen in Arrange. A group that was just
+      // finished stays put for its collapse moment, then moves.
+      var _sgDone=function(sg){
+        var its=items.filter(function(c){return c.method===sg.key&&(!sg.type||(sg.type==='in')===(c.type==='in'));});
+        if(!its.length||!its.every(function(c){return itemDone(c,false);}))return 0;
+        var jd=_ccJustDone['sub-'+sg.key];return (jd&&Date.now()-jd<700)?0:1;
+      };
+      catSubGroups=catSubGroups.map(function(sg,i){return {sg:sg,i:i,d:_sgDone(sg)};})
+        .sort(function(a,b){return a.d-b.d||a.i-b.i;}).map(function(x){return x.sg;});
       catSubGroups.forEach(function(sg){
         var sgItems=items.filter(function(c){return c.method===sg.key&&(!sg.type||(sg.type==='in')===(c.type==='in'));});if(!sgItems.length)return;
         var sgDoneAll=sgItems.every(function(c){return itemDone(c,false);});
