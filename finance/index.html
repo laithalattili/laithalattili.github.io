@@ -7265,6 +7265,7 @@ function frFetch(url,opts,timeoutMs){
   // fetch with a hard timeout: a hung connection (VPN, flaky network) fails
   // fast and the op stays pending for retry, instead of freezing "Syncing...".
   opts=opts||{};
+  if(!opts.cache)opts.cache='no-store'; // live data: never from any cache
   var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
   if(ctl)opts.signal=ctl.signal;
   try{if(document.hidden&&!opts.keepalive)opts.keepalive=true;}catch(e){}
