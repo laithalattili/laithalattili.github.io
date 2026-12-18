@@ -1296,6 +1296,10 @@ function isBelowMinimum(targetId){
   return getMinForTarget(targetId).some(function(m){return toJOD(actual.amount,actual.currency)<toJOD(m.amount,m.currency);});
 }
 // Legacy compat — used in projection engine
+// Life Setup stores the method's label ("Transfer", "Arab Bank app"...); older
+// records and Commitments use short keys. Map both to the Commitments group key.
+var CM_KEYS={'transfer':'transfer','transfers':'transfer','arab bank app':'app','app':'app','bank app':'app','automated':'auto','auto':'auto','automatic':'auto','settlement':'settlement','income':'income'};
+function commitMethodKey(m){var k=String(m||'auto').trim().toLowerCase();return CM_KEYS[k]||('custom:'+String(m).trim());}
 function getCommitMethods(){
   if(!Array.isArray(S.commitMethods)||!S.commitMethods.length){
     S.commitMethods=['Transfer','Arab Bank app','Automated','Settlement','Income'];
@@ -3184,7 +3188,7 @@ function getCommitItems(pyr,pmo){
     if(s.type==='expense'&&safeArr(s.linkedBudgetCats).length>0){amt=n2(amt*nonHolidayFraction(yr,mo));}
     var isModified=!!ov&&!s.isSalaryJOD&&!s.isSalaryRMB;
     var ovNote=ov?ov.note||'':'';
-    items.push({id:s.id,name:s.name,amount:amt,currency:s.currency,type:s.type==='income'?'in':'out',method:s.commitMethod||'auto',note:s.note||'',modified:isModified,ovNote:ovNote,defaultAmt:resolveStreamAmount(s)});
+    items.push({id:s.id,name:s.name,amount:amt,currency:s.currency,type:s.type==='income'?'in':'out',method:commitMethodKey(s.commitMethod),note:s.note||'',modified:isModified,ovNote:ovNote,defaultAmt:resolveStreamAmount(s)});
   });
   var parentSt=streams.find(function(s){return s.isParents&&s.isCommitment;});
   if(parentSt&&streamDueInMonth(parentSt,yr,mo)){var pr=getParentForMonth(yr,mo);items.push({id:'parents',name:pr+' this month',amount:getStreamAmount(parentSt,yr,mo),currency:parentSt.currency,type:'out',method:'transfer',note:'Alternating Mother/Father'});}
@@ -3502,6 +3506,13 @@ function renderCommitments(){
     {key:'wishlist', title:'Wishlist purchases',     cat:'out', icon:'🛒'},
     {key:'income',   title:'Income to confirm',      cat:'in',  icon:'💰'},
   ];
+  // Methods added in Life Setup ("custom:Name") get a group of their own
+  var _seenCustom={};
+  items.forEach(function(c){
+    if(String(c.method).indexOf('custom:')!==0)return;
+    var k=c.method+'|'+(c.type==='in'?'in':'out');if(_seenCustom[k])return;_seenCustom[k]=1;
+    subGroups.push({key:c.method,title:c.method.slice(7),cat:c.type==='in'?'in':'out',type:c.type==='in'?'in':'out',icon:'\u2022'});
+  });
 
   // Top-level category definitions
   var cats=[
@@ -3634,7 +3645,7 @@ function renderCommitments(){
     } else {
       // Sub-groups
       catSubGroups.forEach(function(sg){
-        var sgItems=items.filter(function(c){return c.method===sg.key;});if(!sgItems.length)return;
+        var sgItems=items.filter(function(c){return c.method===sg.key&&(!sg.type||(sg.type==='in')===(c.type==='in'));});if(!sgItems.length)return;
         var sgDoneAll=sgItems.every(function(c){return itemDone(c,false);});
         var sgOpen=ccIsOpen('sub-'+sg.key,true,sgDoneAll);
         var sgTotal=sgItems.reduce(function(a,c){return c.type==='in'?a+c.amount:a+toJOD(c.amount,c.currency);},0);
@@ -5868,8 +5879,10 @@ function renderStreams(){
         var cmSel=document.createElement('select');cmSel.id='sf-'+s.id+'-cmethod';
         cmSel.style.cssText='font-size:13px;margin-bottom:5px;width:100%';
         var meths=getCommitMethods();
-        if(s.commitMethod&&meths.indexOf(s.commitMethod)<0)meths=meths.concat([s.commitMethod]);
-        meths.forEach(function(m){var o=document.createElement('option');o.value=m;o.textContent=m;if(s.commitMethod===m)o.selected=true;cmSel.appendChild(o);});
+        var _cmk=commitMethodKey(s.commitMethod);
+        if(s.commitMethod&&!meths.some(function(m){return commitMethodKey(m)===_cmk;}))meths=meths.concat([s.commitMethod]);
+        var _cmDone=false;
+        meths.forEach(function(m){var o=document.createElement('option');o.value=m;o.textContent=m;if(!_cmDone&&commitMethodKey(m)===_cmk){o.selected=true;_cmDone=true;}cmSel.appendChild(o);});
         cmIg.appendChild(cmSel);
         // Add/delete controls
         var cmCtrl=document.createElement('div');cmCtrl.style.cssText='display:flex;gap:4px;margin-top:3px;flex-wrap:wrap';
