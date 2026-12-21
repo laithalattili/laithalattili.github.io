@@ -880,6 +880,122 @@ body.opl-on{overflow:hidden}
   #opl-notes{left:auto;top:0;height:auto;width:330px;border-top:none;border-left:1px solid #dee2e6}
   body.opl-on:has(#opl-notes) #opl{right:330px}
 }
+/* ── Habits strip in the Planner ── */
+#opl .opl-habw{padding:6px 7px 0}
+#opl .opl-habs{display:flex;flex-wrap:wrap;gap:4px;width:100%;min-height:32px;padding:4px;border:1px dashed #dee2e6;border-radius:8px;background:#fbfbfc;cursor:pointer;text-align:left}
+#opl .opl-habs.load{justify-content:center;color:#adb5bd;font-size:12px}
+#opl .opl-habs.all{border-style:solid;border-color:#d3f9d8;background:#f4fdf5}
+#opl .opl-hc{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:10px;background:#fff;border:1px solid #e9ecef;font-size:11px;font-weight:600;color:#495057;white-space:nowrap}
+#opl .opl-hc svg{color:var(--hc,#868e96)}
+#opl .opl-hc.done{background:#ebfbee;border-color:#b2f2bb;color:#2b8a3e}
+#opl .opl-hc.done svg{color:#2b8a3e}
+#opl .opl-hc.miss{border-color:#ffc9c9;color:#c92a2a}
+#opl .opl-hc.opt{opacity:.6}
+#opl .opl-habrow{display:flex;align-items:center;gap:8px;padding:8px 10px 0}
+#opl .opl-habrow>b{font-size:11px;font-weight:700;color:#868e96;text-transform:uppercase;letter-spacing:.06em;flex-shrink:0}
+#opl .opl-habrow .opl-habs{flex:1}
+#opl-habsheet{position:fixed;inset:0;z-index:466;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+#opl-habsheet .opl-hsh{width:min(520px,100%);max-height:80vh;overflow-y:auto;background:var(--bg);color:var(--tx);border-radius:16px 16px 0 0;padding:10px 4px calc(14px + env(safe-area-inset-bottom))}
+#opl-habsheet .opl-hsh-h{display:flex;align-items:center;justify-content:space-between;padding:2px 10px 8px}
+#opl-habsheet .opl-ic{min-width:34px;min-height:32px;border:1px solid var(--bd);border-radius:8px;background:var(--sur);color:var(--tx2)}
+@media (min-width:900px){#opl-habsheet{align-items:center}#opl-habsheet .opl-hsh{border-radius:16px}}
+/* ── Chords page ── */
+body.chd-on{overflow:hidden}
+body.chd-on #toast{z-index:8200}
+#chd{position:fixed;inset:0;z-index:8100;background:var(--bg);color:var(--tx);display:flex;flex-direction:column}
+#chd .chd-top{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 6px;border-bottom:1px solid var(--bd)}
+#chd .chd-ic{min-width:34px;min-height:34px;border:1px solid var(--bd);border-radius:8px;background:var(--sur);color:var(--tx2);font-size:15px;cursor:pointer}
+#chd .chd-ttl{flex:1;font-size:17px;font-weight:800}
+#chd .chd-ttl small{display:block;font-size:11px;font-weight:600;color:var(--tx4)}
+#chd .chd-tmr{min-height:34px;padding:0 12px;border:1px solid var(--bd);border-radius:17px;background:var(--sur);color:var(--tx2);font-size:12px;font-weight:700}
+#chd .chd-met{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;background:var(--sur);border-bottom:1px solid var(--bd)}
+#chd .chd-go{width:44px;height:44px;border-radius:50%;border:none;background:var(--acc);color:#fff;font-size:17px;cursor:pointer}
+#chd .chd-go.on{background:#c92a2a}
+#chd .chd-beat{width:12px;height:12px;border-radius:50%;background:var(--bd2)}
+#chd .chd-beat.on{animation:chdBeat .25s ease-out}
+@keyframes chdBeat{0%{background:var(--acc);transform:scale(1.5)}100%{background:var(--bd2);transform:scale(1)}}
+#chd .chd-bpm{display:flex;flex-direction:column;align-items:center;min-width:44px}
+#chd .chd-bpm b{font-size:20px;font-family:var(--mono);line-height:1}
+#chd .chd-bpm small{font-size:11px;color:var(--tx4)}
+#chd #chd-bpmr{flex:1;min-width:110px;height:32px;accent-color:var(--acc)}
+#chd .chd-tap{min-height:34px;padding:0 14px;border:1px solid var(--acc);border-radius:17px;background:transparent;color:var(--acc);font-size:12px;font-weight:700;cursor:pointer}
+#chd .chd-seg{display:flex;background:var(--bg);border:1px solid var(--bd);border-radius:9px;padding:2px}
+#chd .chd-seg button{min-height:32px;padding:0 9px;border:none;border-radius:7px;background:none;color:var(--tx3);font-size:12px;font-weight:700}
+#chd .chd-seg button.on{background:var(--sur);color:var(--tx);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+#chd .chd-opts{display:flex;align-items:center;gap:6px;padding:6px 12px;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+#chd .chd-tg{min-height:32px;padding:0 11px;border:1px solid var(--bd);border-radius:16px;background:var(--sur);color:var(--tx3);font-size:12px;font-weight:700;cursor:pointer}
+#chd .chd-tg.on{border-color:var(--acc);color:var(--tx)}
+#chd .chd-opts select,#chd .chd-dr-pick select{min-height:32px;border:1px solid var(--bd);border-radius:8px;background:var(--sur);color:var(--tx);font-size:12px;padding:0 6px}
+#chd .chd-body{flex:1;overflow-y:auto;padding:10px 12px calc(30px + env(safe-area-inset-bottom))}
+#chd .chd-h{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--tx3);margin:16px 2px 8px}
+#chd .chd-h small{display:block;text-transform:none;letter-spacing:0;font-weight:500;color:var(--tx4);font-size:11px;margin-top:1px}
+#chd .chd-now{background:var(--sur);border:1px solid var(--acc);border-radius:12px;padding:10px;margin-bottom:6px}
+#chd .chd-now.off{display:none}
+#chd .chd-nowc{display:flex;gap:12px;align-items:center}
+#chd .chd-nowl{font-size:11px;color:var(--tx4);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+#chd .chd-nown{font-size:40px;font-weight:800;line-height:1.1}
+#chd .chd-nxt{font-size:14px;color:var(--tx3);margin-top:2px}
+#chd .chd-nxt b{color:var(--tx)}
+#chd .chd-seq{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+#chd .chd-seq span{font-size:12px;padding:2px 7px;border-radius:6px;background:var(--bg);color:var(--tx3);font-weight:700}
+#chd .chd-seq span.on{background:var(--acc);color:#fff}
+#chd .chd-cnt{font-size:15px;color:var(--tx3);padding:8px 2px}
+#chd .chd-card{background:var(--sur);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;margin-bottom:8px}
+#chd .chd-card.on{border-color:var(--acc)}
+#chd .chd-cr1{display:flex;align-items:center;gap:8px}
+#chd .chd-num{flex-shrink:0;width:24px;font-size:12px;font-weight:800;color:var(--tx4);text-align:center}
+#chd .chd-chips{flex:1;display:flex;align-items:center;flex-wrap:wrap;gap:3px}
+#chd .chd-chips i{font-style:normal;color:var(--tx4);font-size:12px}
+#chd .chd-chip{min-height:32px;min-width:36px;padding:0 8px;border:1px solid var(--bd2);border-radius:8px;background:var(--bg);color:var(--tx);font-size:14px;font-weight:700;cursor:pointer}
+#chd .chd-chip.unk{border-style:dashed;color:var(--tx3)}
+#chd .chd-play{flex-shrink:0;width:40px;height:40px;border-radius:50%;border:none;background:var(--acc);color:#fff;font-size:15px;cursor:pointer}
+#chd .chd-card.on .chd-play{background:#c92a2a}
+#chd .chd-cr2{display:flex;align-items:center;gap:8px;margin:4px 0 0 32px}
+#chd .chd-mood{flex:1;font-size:12px;color:var(--tx3);font-style:italic}
+#chd .chd-st{min-height:32px;padding:0 10px;border-radius:14px;border:1px solid var(--bd);background:var(--bg);color:var(--tx4);font-size:11px;font-weight:700;cursor:pointer}
+#chd .chd-st.st-learn{border-color:#f59f00;color:#f59f00}
+#chd .chd-st.st-ok{border-color:#4dabf7;color:#4dabf7}
+#chd .chd-st.st-solid{border-color:#51cf66;color:#51cf66;background:rgba(81,207,102,.1)}
+#chd .chd-del{min-width:32px;min-height:32px;border:none;background:none;cursor:pointer}
+#chd .chd-sc{font-size:11px;color:var(--tx4);margin:3px 0 0 32px}
+#chd .chd-add{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+#chd .chd-add input{flex:1;min-width:120px;min-height:34px;border:1px dashed var(--bd2);border-radius:8px;background:transparent;color:var(--tx);padding:0 9px;font-size:13px}
+#chd .chd-add button{min-height:34px;padding:0 14px;border:none;border-radius:8px;background:var(--acc);color:#fff;font-weight:700;font-size:13px}
+#chd .chd-drill{background:var(--sur);border:1px solid var(--bd);border-radius:12px;padding:10px}
+#chd .chd-dr-pick,#chd .chd-dr-run{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#chd .chd-dr-pick span{color:var(--tx3)}
+#chd .chd-dr-best{font-size:12px;color:var(--tx3);margin-top:8px}
+#chd .chd-dr-hint{font-size:11px;color:var(--tx4);margin-top:4px}
+#chd .chd-dr-sw{font-size:15px;flex:1}
+#chd .chd-dr-t{font-size:30px;font-family:var(--mono);font-weight:800;color:var(--acc);min-width:52px;text-align:center}
+#chd #chd-dr-n{width:80px;min-height:34px;border:1px solid var(--bd2);border-radius:8px;background:var(--bg);color:var(--tx);font-size:15px;padding:0 8px}
+#chd .chd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px}
+#chd .chd-gi{background:var(--sur);border:1px solid var(--bd);border-radius:10px;padding:4px 0;cursor:pointer;display:flex;justify-content:center}
+#chd .chd-foot{font-size:11px;color:var(--tx4);margin-top:14px;line-height:1.5}
+#chd .chd-svg .chd-dn{font-size:12px;font-weight:800;fill:var(--tx)}
+#chd .chd-svg .chd-mk{font-size:11px;fill:var(--tx3)}
+#chd .chd-svg .chd-fr{font-size:11px;fill:var(--tx3)}
+#chd .chd-svg .chd-ln{stroke:var(--tx4);stroke-width:1}
+#chd .chd-svg .chd-nut{fill:var(--tx)}
+#chd .chd-svg .chd-dot{fill:var(--tx)}
+#chd .chd-svg .chd-fi{font-size:11px;font-weight:800;fill:var(--bg)}
+#chd .chd-nodia{display:flex;flex-direction:column;align-items:center;justify-content:center;width:96px;height:112px;font-weight:800}
+#chd .chd-nodia small{font-size:11px;font-weight:500;color:var(--tx4)}
+#chd-sh{position:fixed;inset:0;z-index:8150;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+#chd-sh .chd-shc{background:var(--sur);color:var(--tx);border:1px solid var(--bd);border-radius:16px;padding:12px 14px;width:min(400px,100%)}
+#chd-sh .chd-shh{display:flex;align-items:center;justify-content:space-between;font-size:22px}
+#chd-sh .chd-ic{min-width:34px;min-height:34px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx2)}
+#chd-sh .chd-shd{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+#chd-sh .chd-shd>div{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:170px;text-align:center}
+#chd-sh .chd-tab{font-family:var(--mono);font-size:12px;color:var(--tx3)}
+#chd-sh .chd-note{font-size:11px;color:var(--tx3)}
+#chd-sh .chd-hear{display:block;width:100%;min-height:40px;border:none;border-radius:10px;background:var(--acc);color:#fff;font-size:14px;font-weight:700;margin-top:6px;cursor:pointer}
+#chd-sh .chd-hear.sm{min-height:32px;font-size:12px;background:transparent;border:1px solid var(--acc);color:var(--acc)}
+#chd-sh .chd-svg .chd-mk,#chd-sh .chd-svg .chd-fr{font-size:11px;fill:var(--tx3)}
+#chd-sh .chd-svg .chd-ln{stroke:var(--tx4);stroke-width:1}
+#chd-sh .chd-svg .chd-nut,#chd-sh .chd-svg .chd-dot{fill:var(--tx)}
+#chd-sh .chd-svg .chd-fi{font-size:11px;font-weight:800;fill:var(--sur)}
+.act-chords{min-height:32px;padding:0 10px;border:1px solid var(--bd);border-radius:14px;background:var(--sur);color:var(--tx2);font-size:11px;font-weight:700}
 </style>
 </head>
 <body>
@@ -6866,8 +6982,8 @@ async function _logHabit(type,dateStr,meta={}){
 }
 
 // ── Render habits ─────────────────────────────────────────────────────────────
-async function renderHabits(dateStr,dayName,noLoad){
-  const el=document.getElementById('day-habits');
+async function renderHabits(dateStr,dayName,noLoad,tgt){
+  const el=tgt||document.getElementById('day-habits');
   if(!el)return;
 
   // Load data (noLoad: redraw from what is already here, e.g. right after a tick)
@@ -7131,6 +7247,7 @@ function _gtrTick(){
     <div style="display:flex;gap:12px;margin-top:8px">
       <button onclick="_gtrFinish(true)" style="padding:10px 24px;background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok);border-radius:8px;font-size:13px;font-weight:700">✓ Done</button>
       <button onclick="_gtrFinish(false)" style="padding:10px 24px;background:var(--bg3);color:var(--tx3);border:1px solid var(--bd);border-radius:8px;font-size:13px">Cancel</button>
+      ${/guitar/i.test(String(_actTimerId))?`<button onclick="openChords()" style="padding:10px 18px;background:var(--bg3);color:var(--tx2);border:1px solid var(--bd);border-radius:8px;font-size:13px">♪ Chords</button>`:''}
     </div>
   `;
   if(rem===0){clearInterval(_gtrTimerInt);beepSetDone&&beepSetDone();}
@@ -9164,6 +9281,7 @@ function _actRowsHTML(ds){
       <span class="habit-icon">${_actIcon(a,18)}</span>
       <div class="habit-body"><div class="habit-name">${_esc(a.name)}</div><div class="habit-sub">${_esc(sub)}</div></div>
       <div style="display:flex;gap:6px;align-items:center">
+        ${/guitar/i.test(a.id+' '+a.name)?`<button class="act-chords" onclick="openChords()" title="Chords: diagrams, sounds, metronome">♪ Chords</button>`:''}
         ${!d&&a.timer&&a.dur?`<button class="act-timer" onclick="openActTimer('${a.id}')">▶ Timer</button>`:''}
         ${a.kind==='weekly'&&!d?`<button onclick="_habPickTime('act:${a.id}','${ds}')" style="font-size:11px;background:none;border:none;padding:0 4px;color:${pins?'var(--acc)':'var(--tx4)'}">${icn('pin',13)}</button>`:''}
         <div class="habit-tick${d?' on':''}" onclick="actTick('${a.id}','${ds}')">${d?'✓':''}</div>
@@ -9542,6 +9660,7 @@ function _oplSecHtml(c,isSec){
   const canAdd=c.kind!=='ov'&&!c.work&&_opl.src!=='work';
   return`<${tag} class="${isSec?'opl-sec':'opl-col'}${c.today?' today':''}${c.past?' past':''} k-${c.kind}" id="oplc-${c.id}" data-col="${c.id}"${c.color?` style="--cc:${c.color}"`:''}>
     <header><b>${c.title}</b>${reclose}<span class="opl-n">${live.length||''}</span>${c.sub?`<div class="opl-sub">${c.sub}</div>`:''}</header>
+    ${c.kind==='day'?`<div class="opl-habw" data-hab="${c.ds}">${_oplHabHTML(c.ds)}</div>`:''}
     <div class="opl-list">${_oplListHtml(live,c)||(c.kind==='ov'?'':'<div class="opl-empty">—</div>')}</div>
     ${dn.length?`<button class="opl-donebtn" onclick="_oplDoneOpen['${c.id}']=${!open};oplRender()">${open?'▾':'▸'} Done · ${dn.length}</button>${open?`<div class="opl-list opl-dlist">${_oplListHtml(dn,c)}</div>`:''}`:''}
     ${canAdd?`<input class="opl-add" placeholder="＋ Add" aria-label="Add a personal task" onkeydown="if(event.key==='Enter'){oplAdd('${c.id}',this.value);this.value='';}">`:''}
@@ -9569,6 +9688,12 @@ function oplRender(){
     <button class="opl-chip p${pOn?' on':''}" onclick="oplSrc('p')" aria-pressed="${pOn}">${pOn?'✓ ':''}Personal</button>
     <button class="opl-chip w${wOn?' on':''}" onclick="oplSrc('w')" aria-pressed="${wOn}">${wOn?'✓ ':''}<span class="opl-w">W</span> Work</button></div>`;
   const live=c=>c.items.filter(x=>!x.done).length;
+  // habits: day columns carry their own strip; other views show one for the day on screen
+  let habDs=null,habDays;
+  if(_opl.show==='week'){const m=_oplMon(_opl.wOff);habDays=[0,1,2,3,4,5,6].map(k=>_addDays(m,k));
+    if(_opl.by!=='day'){const td=todayStr();habDs=habDays.includes(td)?td:null;}}
+  else{habDs=_oplDay();habDays=[habDs];}
+  _oplHabLoad(habDays);
   o.innerHTML=`<div class="opl-top">
       <div class="opl-r1">
         <button class="opl-ic" onclick="oplClose()" aria-label="Close">✕</button>
@@ -9585,6 +9710,7 @@ function oplRender(){
       </div>
       <div class="opl-strip">${cols.map(c=>`<button onclick="oplJump('${c.id}')" data-col="${c.id}">${c.kind==='side'?'No day':c.title}<span>${live(c)}</span></button>`).join('')}</div>
     </div>
+    ${habDs?`<div class="opl-habrow"><b>Habits</b><div style="flex:1" data-hab="${habDs}">${_oplHabHTML(habDs)}</div></div>`:''}
     <div class="opl-cols">${cols.map(c=>{
       if(c.slim){const left=live(c);
         return`<section class="opl-col slim k-day past" id="oplc-${c.id}" data-col="${c.id}" onclick="_oplPastOpen['${c.ds}']=true;oplRender()" title="Open ${c.title}">
@@ -9800,6 +9926,314 @@ function _oplNoteSave(ds,v){
     const go=()=>{try{if(oplIsOpen())oplRender();}catch(e){}};if(r&&typeof r.then==='function')r.then(go,go);else setTimeout(go,0);return r;};};
   ['saveTask','deleteTask','closeTaskNotes','loadWorkData','loadOmniTasks'].forEach(wrap);
 })();
+// ── Habits in the Planner: a strip per day (reading, gym, film, course, guitar, pool…) ──
+// Tapping it opens that day's habits, the same rows as the Day page, so ticks, logging pages
+// and timers work exactly as there.
+let _oplHabDs=null;
+function _oplHabChips(ds){
+  const c=_habCache.get(ds),d=c&&c.data,out=[];
+  const gt=typeof _plannedType==='function'?_plannedType(new Date(ds+'T12:00:00')):null;
+  const gymDone=!!(d&&d.gym);
+  if(gt||gymDone)out.push({ic:'gym',l:gymDone?d.gym.session_type:gt,done:gymDone});
+  (d&&d.books||[]).forEach(b=>{const m=b.meta||{};out.push({ic:'book',l:(_bkIsRev(b)?'Revise ':'')+(m.fromPage?'pp.'+m.fromPage+'–'+m.toPage:'Read'),done:!!b._done,opt:!!b._optional,t:b.title});});
+  if(d&&d.film)out.push({ic:'film',l:'Film',done:!!d.filmDone,t:d.film.title});
+  if(d&&d.course)out.push({ic:'cap',l:'Course',done:!!d.courseDone,t:d.course.title});
+  try{_actsFor(ds).forEach(a=>{const dn=_actDone(a,ds),met=a.kind==='weekly'&&!dn&&_actCount(a,ds)>=(+a.times||1);
+    out.push({ic:a.icon||'spark',col:a.color,l:a.name,done:!!dn,opt:met,t:a.name});});}catch(e){}
+  return{out,loaded:!!d};
+}
+function _oplHabHTML(ds){
+  const{out,loaded}=_oplHabChips(ds),past=ds<todayStr();
+  if(!out.length&&!loaded)return`<button class="opl-habs load" onclick="oplHabOpen('${ds}')" aria-label="Habits">…</button>`;
+  if(!out.length)return'';
+  const left=out.filter(x=>!x.done&&!x.opt).length;
+  return`<button class="opl-habs${left?'':' all'}" onclick="oplHabOpen('${ds}')" aria-label="Habits for ${_oplDayLbl(ds,true)}" title="Habits: tap to tick or log">${out.map(x=>
+    `<span class="opl-hc${x.done?' done':!x.opt&&past?' miss':''}${x.opt&&!x.done?' opt':''}"${x.t?` title="${_wkEsc(x.t)}"`:''}${x.col?` style="--hc:${x.col}"`:''}>${icn(x.ic,12)}${_wkEsc(x.l)}${x.done?' ✓':''}</span>`).join('')}</button>`;
+}
+// fetch the days on screen (cached copies draw at once), then refresh only the strips
+function _oplHabLoad(days){
+  if(typeof _habFetch!=='function')return;
+  const redo=()=>{if(oplIsOpen())_oplHabRefresh();};
+  days.forEach(ds=>{const c=_habCache.get(ds);if(!c||!c.data||c.dirty||Date.now()-c.at>60000)_habFetch(ds).then(redo).catch(()=>{});});
+  if(days.length)_actLoad(days[0]).then(redo).catch(()=>{});
+}
+function _oplHabRefresh(){document.querySelectorAll('#opl [data-hab]').forEach(n=>{const h=_oplHabHTML(n.dataset.hab);if(n.innerHTML!==h)n.innerHTML=h;});}
+function oplHabOpen(ds){
+  el('opl-habsheet')?.remove();_oplHabDs=ds;
+  const d=document.createElement('div');d.id='opl-habsheet';d.onclick=e=>{if(e.target===d)oplHabClose();};
+  d.innerHTML=`<div class="opl-hsh"><div class="opl-hsh-h"><b>Habits · ${_oplDayLbl(ds,true)}</b><button class="opl-ic" onclick="oplHabClose()" aria-label="Close">✕</button></div><div id="opl-hab-body" class="opl-hab-body"><div class="opl-empty">Loading…</div></div></div>`;
+  document.body.appendChild(d);
+  renderHabits(ds,DS[new Date(ds+'T12:00:00').getDay()]);
+}
+function oplHabClose(){el('opl-habsheet')?.remove();_oplHabDs=null;_oplHabRefresh();}
+(function(){
+  // while the habits sheet is open, habit redraws go to it (for its day)
+  const RH=window.renderHabits;
+  if(typeof RH==='function')window.renderHabits=function(ds,dn,noLoad,tgt){
+    if(!tgt&&_oplHabDs&&el('opl-hab-body')){const x=_oplHabDs;
+      return RH(x,DS[new Date(x+'T12:00:00').getDay()],noLoad&&ds===x,el('opl-hab-body')).then(r=>{_oplHabRefresh();return r;});}
+    return RH.apply(this,arguments);
+  };
+  // the Day page underneath is redrawn when the Planner closes, not while it is open
+  const RD=window.renderDay;
+  if(typeof RD==='function')window.renderDay=function(){
+    if(oplIsOpen()){if(_oplHabDs)renderHabits(_oplHabDs);else _oplHabRefresh();return;}
+    return RD.apply(this,arguments);
+  };
+})();
+
+// ═══════════════════════════════════════════════════
+// CHORDS: progressions to learn, chord diagrams, sound, metronome, play-along, change drill
+// Saved in omni_settings 'chords' (synced). Sound is made in the browser (plucked-string synthesis).
+// ═══════════════════════════════════════════════════
+// Frets from the low E string to the high E (-1 = not played), fingers (0 = open, T = thumb)
+const CHD_LIB={
+  'C':{f:[-1,3,2,0,1,0],fi:[0,3,2,0,1,0]},
+  'D':{f:[-1,-1,0,2,3,2],fi:[0,0,0,1,3,2]},
+  'G':{f:[3,2,0,0,0,3],fi:[2,1,0,0,0,3]},
+  'Em':{f:[0,2,2,0,0,0],fi:[0,2,3,0,0,0]},
+  'B7':{f:[-1,2,1,2,0,2],fi:[0,2,1,3,0,4]},
+  'Am':{f:[-1,0,2,2,1,0],fi:[0,0,2,3,1,0]},
+  'A':{f:[-1,0,2,2,2,0],fi:[0,0,1,2,3,0]},
+  'Cadd9':{f:[-1,3,2,0,3,3],fi:[0,2,1,0,3,4]},
+  'Em7':{f:[0,2,2,0,3,3],fi:[0,1,2,0,3,4]},
+  'Dsus4':{f:[-1,-1,0,2,3,3],fi:[0,0,0,1,3,4]},
+  'E':{f:[0,2,2,1,0,0],fi:[0,2,3,1,0,0]},
+  'C#dim':{f:[-1,4,5,6,5,-1],fi:[0,1,2,4,3,0],alt:{f:[-1,-1,2,3,2,3],fi:[0,0,1,3,2,4],n:'Easier: C#dim7 shape (same job in the progression)'}},
+  'Dm':{f:[-1,-1,0,2,3,1],fi:[0,0,0,2,3,1]},
+  'Cmaj7':{f:[-1,3,2,0,0,0],fi:[0,3,2,0,0,0]},
+  'Fmaj7':{f:[-1,-1,3,2,1,0],fi:[0,0,3,2,1,0]},
+  'F':{f:[1,3,3,2,1,1],fi:[1,3,4,2,1,1],barre:1,alt:{f:[-1,-1,3,2,1,1],fi:[0,0,3,2,1,1],n:'Easier: small F, top four strings'}},
+  'Fm':{f:[1,3,3,1,1,1],fi:[1,3,4,1,1,1],barre:1,alt:{f:[-1,-1,3,1,1,1],fi:[0,0,3,1,1,1],n:'Easier: small Fm, top four strings'}},
+  'Am/G':{f:[3,-1,2,2,1,0],fi:[4,0,2,3,1,0]},
+  'D/F#':{f:[2,-1,0,2,3,2],fi:['T',0,0,1,3,2],alt:{f:[-1,-1,4,2,3,2],fi:[0,0,4,1,3,2],n:'Without the thumb: F# on the D string'}},
+  'Ab':{f:[4,6,6,5,4,4],fi:[1,3,4,2,1,1],barre:4,alt:{f:[-1,-1,6,5,4,4],fi:[0,0,3,2,1,1],n:'Easier: top four strings, 4th fret'}},
+  'Bm':{f:[-1,2,4,4,3,2],fi:[0,1,3,4,2,1],barre:2},
+  'Dm7':{f:[-1,-1,0,2,1,1],fi:[0,0,0,2,1,1]},
+  'G7':{f:[3,2,0,0,0,1],fi:[3,2,0,0,0,1]},
+  'E7':{f:[0,2,0,1,0,0],fi:[0,2,0,1,0,0]},
+  'A7':{f:[-1,0,2,0,2,0],fi:[0,0,2,0,3,0]},
+  'D7':{f:[-1,-1,0,2,1,2],fi:[0,0,0,2,1,3]},
+  'Am7':{f:[-1,0,2,0,1,0],fi:[0,0,2,0,1,0]},
+  'Asus4':{f:[-1,0,2,2,3,0],fi:[0,0,1,2,3,0]},
+  'Asus2':{f:[-1,0,2,2,0,0],fi:[0,0,1,2,0,0]},
+  'Dsus2':{f:[-1,-1,0,2,3,0],fi:[0,0,0,1,3,0]},
+};
+const CHD_DEF=[
+  {id:'1',c:['D','C','G','D'],m:'Defiant, driving',sc:'D Mixolydian (D major pentatonic works)'},
+  {id:'2',c:['Em','D','C','B7'],m:'Dark, Spanish',sc:'E Phrygian dominant for the Spanish sound; E minor pentatonic is safe'},
+  {id:'3',c:['Em','C','Am','B7'],m:'Introspective, melancholic',sc:'E minor pentatonic; E harmonic minor over B7'},
+  {id:'4',c:['G','B7','Em','C'],m:'Dramatic, surprising',sc:'G major; lean on D# over B7'},
+  {id:'5',c:['Em','A','Em','A'],m:'Sly, cool groove',sc:'E Dorian (E minor pentatonic + C#)'},
+  {id:'6',c:['G','Cadd9','Em7','Dsus4'],m:'Tender, ringing',sc:'G major pentatonic'},
+  {id:'7',c:['E','C','D','E'],m:'Anthemic, rallying',sc:'E minor pentatonic (bluesy over the E major chord)'},
+  {id:'8',c:['C','C#dim','Dm','G'],m:'Theatrical, playful',sc:'C major; C# is the passing note'},
+  {id:'9',c:['C','D','C','D'],m:'Innocent, floating',sc:'G major (or C Lydian)'},
+  {id:'10',c:['Cmaj7','Fmaj7'],m:'Dreamy, soft',sc:'C major (or C Lydian)'},
+  {id:'11',c:['C','Am','F','Fm'],m:'Bittersweet, nostalgic',sc:'C major; Ab over Fm'},
+  {id:'12',c:['Am','Am/G','D/F#','F'],m:'Falling, cinematic',sc:'A Dorian, then A minor over F'},
+  {id:'13',c:['Em','F','Em','F'],m:'Menacing, tense',sc:'E Phrygian'},
+  {id:'14',c:['C','E','F','Fm'],m:'Hopeful, then sinking',sc:'C major; G# over E, Ab over Fm'},
+  {id:'15',c:['C','Ab','C','Ab'],m:'Epic, ominous',sc:'C minor pentatonic; E over C, Eb over Ab'},
+];
+const CHD_OPEN=[40,45,50,55,59,64];
+const CHD_PAT={bar:{l:'One per bar',ev:[[0,'D']]},beat:{l:'Every beat',ev:[[0,'D'],[1,'D'],[2,'D'],[3,'D']]},
+  pat:{l:'D · D U · U D U',ev:[[0,'D'],[1,'D'],[1.5,'U'],[2.5,'U'],[3,'D'],[3.5,'U']]}};
+const CHD_ST=[['','Not started'],['learn','Learning'],['ok','Okay'],['solid','Solid']];
+function _chS(){const d={st:{},best:{},bpm:70,beats:4,pat:'bar',gtr:true,clk:true,own:[]};const v=S.chords&&typeof S.chords==='object'?S.chords:{};return Object.assign(d,v);}
+function _chSave(patch){const v=Object.assign(_chS(),patch||{});S.chords=v;clearTimeout(window._chSvT);window._chSvT=setTimeout(()=>saveSetting('chords',v),500);}
+function _chProgs(){return CHD_DEF.concat((_chS().own||[]).map(o=>({...o,own:true})));}
+function _chEsc(s){return _wkEsc(String(s==null?'':s));}
+// ── diagrams ──
+function _chDiagram(sh,name,big){
+  if(!sh)return`<div class="chd-nodia">${_chEsc(name)}<small>no diagram yet</small></div>`;
+  const W=big?150:96,H=big?170:112,x0=big?22:14,sx=big?20:13.6,y0=big?40:26,fy=big?28:18,R=big?9:6;
+  const fr=sh.f.filter(x=>x>0),mx=fr.length?Math.max(...fr):0,mn=fr.length?Math.min(...fr):1;
+  const base=mx>4?mn:1;
+  let g=`<svg class="chd-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${_chEsc(name)} chord">`;
+  if(name)g+=`<text x="${x0+sx*2.5}" y="${big?16:11}" text-anchor="middle" class="chd-dn">${_chEsc(name)}</text>`;
+  sh.f.forEach((f,i)=>{const x=x0+i*sx;if(f===-1)g+=`<text x="${x}" y="${y0-6}" text-anchor="middle" class="chd-mk">✕</text>`;else if(f===0)g+=`<text x="${x}" y="${y0-6}" text-anchor="middle" class="chd-mk">○</text>`;});
+  g+=base===1?`<rect x="${x0}" y="${y0}" width="${sx*5}" height="${big?4:3}" class="chd-nut"/>`:`<text x="${x0+sx*5+5}" y="${y0+fy*.65}" class="chd-fr">${base}fr</text>`;
+  for(let i=0;i<6;i++)g+=`<line x1="${x0+i*sx}" y1="${y0}" x2="${x0+i*sx}" y2="${y0+fy*4}" class="chd-ln"/>`;
+  for(let j=1;j<=4;j++)g+=`<line x1="${x0}" y1="${y0+j*fy}" x2="${x0+sx*5}" y2="${y0+j*fy}" class="chd-ln"/>`;
+  if(sh.barre){const b=sh.barre-base+1,idx=sh.f.map((f,i)=>f===sh.barre&&(sh.fi[i]===1)?i:-1).filter(i=>i>=0);
+    if(idx.length>1){const y=y0+(b-.5)*fy;g+=`<rect x="${x0+idx[0]*sx-R}" y="${y-R}" width="${(idx[idx.length-1]-idx[0])*sx+2*R}" height="${2*R}" rx="${R}" class="chd-dot"/>`;}}
+  sh.f.forEach((f,i)=>{if(f>0){const y=y0+(f-base+.5)*fy,x=x0+i*sx;g+=`<circle cx="${x}" cy="${y}" r="${R}" class="chd-dot"/>`;
+    const fi=sh.fi[i];if(fi)g+=`<text x="${x}" y="${y+(big?4:3.5)}" text-anchor="middle" class="chd-fi">${fi}</text>`;}});
+  g+=`</svg>`;return g;
+}
+function _chTab(sh){return sh?sh.f.map(f=>f<0?'x':f).join(' '):'';}
+// ── sound ──
+const _ch={ctx:null,buf:{},play:null,t:null,next:0,step:0,bar:0,taps:[],drill:null};
+function _chCtx(){
+  if(!_ch.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;_ch.ctx=new C();
+    _ch.out=_ch.ctx.createDynamicsCompressor();_ch.out.connect(_ch.ctx.destination);}
+  if(_ch.ctx.state==='suspended')_ch.ctx.resume();return _ch.ctx;
+}
+// Karplus–Strong plucked string: a short burst of noise fed round a tuned, slightly damped loop
+function _chNote(midi){
+  if(_ch.buf[midi])return _ch.buf[midi];
+  const c=_ch.ctx,sr=c.sampleRate,len=Math.floor(sr*2.6),b=c.createBuffer(1,len,sr),d=b.getChannelData(0);
+  const f=440*Math.pow(2,(midi-69)/12),N=Math.max(2,Math.round(sr/f));
+  let prev=0;for(let i=0;i<N;i++){const r=Math.random()*2-1;prev=prev*.45+r*.55;d[i]=prev;}
+  const k=.4985+Math.min(.0012,f/2e6);
+  for(let i=N;i<len;i++)d[i]=k*(d[i-N]+d[i-N-1]);
+  for(let i=0;i<200;i++)d[i]*=i/200;
+  _ch.buf[midi]=b;return b;
+}
+function _chStrum(name,t,dir,vol){
+  const sh=CHD_LIB[name];if(!sh)return;const c=_chCtx();if(!c)return;
+  let str=sh.f.map((f,i)=>f<0?null:{i,m:CHD_OPEN[i]+f}).filter(Boolean);
+  if(dir==='U')str=str.reverse().slice(0,4);
+  str.forEach((s,k)=>{const src=c.createBufferSource();src.buffer=_chNote(s.m);const g=c.createGain();
+    const at=t+k*(dir==='U'?.012:.018);g.gain.setValueAtTime((vol||1)*(dir==='U'?.17:.26),at);g.gain.setTargetAtTime(0,at+2.1,.15);
+    src.connect(g);g.connect(_ch.out);src.start(at);src.stop(at+2.6);});
+}
+function _chClick(t,acc){
+  const c=_chCtx();if(!c)return;const o=c.createOscillator(),g=c.createGain();
+  o.frequency.value=acc?1760:1100;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.5:.3,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);
+  o.connect(g);g.connect(_ch.out);o.start(t);o.stop(t+.06);
+}
+function chHear(name){const c=_chCtx();if(c)_chStrum(name,c.currentTime+.03,'D',1.1);}
+// ── metronome + play-along (one clock for both) ──
+// play = {prog (or null for click only), bar index (-1 = count-in)}
+function chPlay(id){
+  if(_ch.play&&_ch.play.id===id){chStop();return;}
+  chStop();const c=_chCtx();if(!c){showToast('Sound is not available in this browser');return;}
+  const p=id?_chProgs().find(x=>x.id===id):null;
+  _ch.play={id,p,bar:p?-1:0};_ch.next=c.currentTime+.08;_ch.step=0;
+  _ch.t=setInterval(_chSched,25);_chSched();chRender();
+}
+function chStop(){clearInterval(_ch.t);_ch.t=null;_ch.play=null;if(el('chd'))chRender();}
+function _chSched(){
+  const c=_ch.ctx,P=_ch.play;if(!c||!P)return;const s=_chS(),beats=+s.beats||4,spb=60/(+s.bpm||70);
+  while(_ch.next<c.currentTime+.12){
+    const e=_ch.step,beat=e/2;
+    if(e===0){const bar=P.bar,t=_ch.next;setTimeout(()=>_chShowBar(bar),Math.max(0,(t-c.currentTime)*1000));}
+    if(e%2===0&&(s.clk||P.bar<0||!P.p))_chClick(_ch.next,e===0);
+    if(P.p&&P.bar>=0&&s.gtr){const ch=P.p.c[P.bar%P.p.c.length];(CHD_PAT[s.pat]||CHD_PAT.bar).ev.forEach(([b,d])=>{if(b===beat&&b<beats)_chStrum(ch,_ch.next,d);});}
+    _ch.next+=spb/2;_ch.step++;
+    if(_ch.step>=beats*2){_ch.step=0;P.bar++;}
+  }
+}
+function _chShowBar(bar){
+  const P=_ch.play;if(!P||!el('chd'))return;
+  if(!P.p){const b=el('chd-beat');if(b){b.classList.remove('on');void b.offsetWidth;b.classList.add('on');}return;}
+  const n=P.p.c.length,box=el('chd-now');if(!box)return;
+  if(bar<0){box.innerHTML=`<div class="chd-cnt">Get ready… <b>${_chEsc(P.p.c[0])}</b> first</div>`;return;}
+  const cur=P.p.c[bar%n],nx=P.p.c[(bar+1)%n];
+  box.innerHTML=`<div class="chd-nowc"><div class="chd-nowd">${_chDiagram(CHD_LIB[cur],'',true)}</div>
+    <div class="chd-nowt"><div class="chd-nowl">Now · bar ${bar%n+1} of ${n}</div><div class="chd-nown">${_chEsc(cur)}</div><div class="chd-nxt">Next: <b>${_chEsc(nx)}</b></div>
+    <div class="chd-seq">${P.p.c.map((x,i)=>`<span class="${i===bar%n?'on':''}">${_chEsc(x)}</span>`).join('')}</div></div></div>`;
+}
+function chBpm(v){v=Math.max(30,Math.min(220,Math.round(+v)||70));_chSave({bpm:v});const a=el('chd-bpmv'),b=el('chd-bpmr');if(a)a.textContent=v;if(b&&+b.value!==v)b.value=v;}
+function chTap(){const n=performance.now();_ch.taps=_ch.taps.filter(t=>n-t<2500);_ch.taps.push(n);
+  if(_ch.taps.length>=3){const d=[];for(let i=1;i<_ch.taps.length;i++)d.push(_ch.taps[i]-_ch.taps[i-1]);chBpm(60000/(d.reduce((a,b)=>a+b,0)/d.length));}
+  else showToast('Keep tapping…',700);}
+function chOpt(k,v){const p={};p[k]=v;_chSave(p);chRender();}
+// ── page ──
+function openChords(){let o=el('chd');if(!o){o=document.createElement('div');o.id='chd';document.body.appendChild(o);}document.body.classList.add('chd-on');chRender();}
+function closeChords(){chStop();clearInterval(_ch.drill&&_ch.drill.t);_ch.drill=null;el('chd')?.remove();el('chd-sh')?.remove();document.body.classList.remove('chd-on');}
+function chStatus(id){const s=_chS(),st={...s.st};const i=CHD_ST.findIndex(x=>x[0]===(st[id]||''));st[id]=CHD_ST[(i+1)%CHD_ST.length][0];if(!st[id])delete st[id];_chSave({st});chRender();}
+function chRender(){
+  const o=el('chd');if(!o)return;const s=_chS(),y=o.querySelector('.chd-body')?.scrollTop||0;
+  const P=_ch.play,playing=id=>P&&P.id===id;
+  const allCh=[...new Set(_chProgs().flatMap(p=>p.c))];
+  const solid=_chProgs().filter(p=>s.st[p.id]==='solid').length;
+  const hasGtr=typeof _actById==='function'&&_actById('guitar');
+  o.innerHTML=`<div class="chd-top">
+      <button class="chd-ic" onclick="closeChords()" aria-label="Close">✕</button>
+      <div class="chd-ttl">Chords<small>${solid} of ${_chProgs().length} solid</small></div>
+      ${hasGtr?`<button class="chd-tmr" onclick="closeChords();openActTimer('guitar')">⏱ Practice timer</button>`:'<span></span>'}
+    </div>
+    <div class="chd-met">
+      <button class="chd-go${P&&!P.p?' on':''}" onclick="chPlay(null)" aria-label="Metronome">${P&&!P.p?'■':'▶'}</button>
+      <span id="chd-beat" class="chd-beat"></span>
+      <button class="chd-ic" onclick="chBpm(${s.bpm}-5)" aria-label="Slower">−</button>
+      <div class="chd-bpm"><b id="chd-bpmv">${s.bpm}</b><small>BPM</small></div>
+      <button class="chd-ic" onclick="chBpm(${s.bpm}+5)" aria-label="Faster">+</button>
+      <input id="chd-bpmr" type="range" min="30" max="220" value="${s.bpm}" oninput="chBpm(this.value)" aria-label="Speed">
+      <button class="chd-tap" onclick="chTap()">Tap</button>
+      <div class="chd-seg"><button class="${+s.beats===4?'on':''}" onclick="chOpt('beats',4)">4/4</button><button class="${+s.beats===3?'on':''}" onclick="chOpt('beats',3)">3/4</button></div>
+    </div>
+    <div class="chd-opts">
+      <button class="chd-tg${s.gtr?' on':''}" onclick="chOpt('gtr',${!s.gtr})">${s.gtr?'✓':''} Guitar</button>
+      <button class="chd-tg${s.clk?' on':''}" onclick="chOpt('clk',${!s.clk})">${s.clk?'✓':''} Click</button>
+      <select onchange="chOpt('pat',this.value)" aria-label="Strumming">${Object.entries(CHD_PAT).map(([k,v])=>`<option value="${k}"${s.pat===k?' selected':''}>${v.l}</option>`).join('')}</select>
+    </div>
+    <div class="chd-body">
+      <div id="chd-now" class="chd-now${P&&P.p?'':' off'}"></div>
+      <div class="chd-h">Progressions <small>one bar (${s.beats} beats) per chord, looped</small></div>
+      ${_chProgs().map(p=>{const st=s.st[p.id]||'';return`<div class="chd-card${playing(p.id)?' on':''}">
+        <div class="chd-cr1"><span class="chd-num">${p.own?'★':p.id}</span>
+          <div class="chd-chips">${p.c.map(x=>`<button class="chd-chip${CHD_LIB[x]?'':' unk'}" onclick="chChord('${_chEsc(x)}')">${_chEsc(x)}</button>`).join('<i>–</i>')}</div>
+          <button class="chd-play" onclick="chPlay('${p.id}')" aria-label="${playing(p.id)?'Stop':'Play'}">${playing(p.id)?'■':'▶'}</button></div>
+        <div class="chd-cr2"><span class="chd-mood">${_chEsc(p.m||'')}</span>
+          <button class="chd-st st-${st||'none'}" onclick="chStatus('${p.id}')">${CHD_ST.find(x=>x[0]===st)[1]}</button>
+          ${p.own?`<button class="chd-del" onclick="chDelOwn('${p.id}')" aria-label="Delete">🗑</button>`:''}</div>
+        ${p.sc?`<div class="chd-sc">Freestyle over it: ${_chEsc(p.sc)}</div>`:''}
+      </div>`;}).join('')}
+      <div class="chd-add"><input id="chd-new" placeholder="Your own: Am – F – C – G" aria-label="New progression"><input id="chd-newm" placeholder="Feel (optional)" aria-label="Feel"><button onclick="chAddOwn()">Add</button></div>
+      <div class="chd-h">Change drill <small>one minute, one switch: count the clean changes</small></div>
+      <div class="chd-drill" id="chd-drill">${_chDrillHTML(allCh)}</div>
+      <div class="chd-h">All chords <small>tap one to see it bigger and hear it</small></div>
+      <div class="chd-grid">${allCh.map(x=>`<button class="chd-gi" onclick="chChord('${_chEsc(x)}')">${_chDiagram(CHD_LIB[x],x,false)}</button>`).join('')}</div>
+      <div class="chd-foot">Diagrams: strings from low E (left) to high E (right); numbers are fingers (1 index … 4 little, T thumb); ○ open, ✕ not played. On an iPhone, the silent switch mutes the sound.</div>
+    </div>`;
+  const b=o.querySelector('.chd-body');if(b)b.scrollTop=y;
+  if(P&&P.p)_chShowBar(Math.max(-1,P.bar));
+}
+function chChord(name){
+  el('chd-sh')?.remove();const sh=CHD_LIB[name];
+  const d=document.createElement('div');d.id='chd-sh';d.onclick=e=>{if(e.target===d)d.remove();};
+  d.innerHTML=`<div class="chd-shc"><div class="chd-shh"><b>${_chEsc(name)}</b><button class="chd-ic" onclick="el('chd-sh').remove()" aria-label="Close">✕</button></div>
+    <div class="chd-shd">${sh?`<div>${_chDiagram(sh,'',true)}<div class="chd-tab">${_chTab(sh)}</div>${sh.barre?'<div class="chd-note">Barre: index finger flat across the strings</div>':''}</div>`:'<div class="chd-note">No diagram for this chord yet.</div>'}
+      ${sh&&sh.alt?`<div>${_chDiagram(sh.alt,'',true)}<div class="chd-tab">${_chTab(sh.alt)}</div><div class="chd-note">${_chEsc(sh.alt.n)}</div><button class="chd-hear sm" onclick="_chStrumShape(${JSON.stringify(sh.alt.f)})">▶ Hear</button></div>`:''}</div>
+    ${sh?`<button class="chd-hear" onclick="chHear('${_chEsc(name)}')">▶ Hear it</button>`:''}</div>`;
+  el('chd').appendChild(d);
+  if(sh)chHear(name);
+}
+function _chStrumShape(f){CHD_LIB.__tmp={f,fi:[]};chHear('__tmp');}
+function chAddOwn(){
+  const v=(el('chd-new')?.value||'').trim();if(!v)return;
+  const c=v.split(/[\s,–—-]+|\s*\|\s*/).map(x=>x.trim()).filter(Boolean).map(x=>x.replace(/^([a-g])/,m=>m.toUpperCase()));
+  if(c.length<2){showToast('Two chords or more, e.g. Am – F – C – G');return;}
+  const own=(_chS().own||[]).slice();own.push({id:'o'+Date.now().toString(36),c,m:(el('chd-newm')?.value||'').trim()});
+  _chSave({own});chRender();
+  const unk=c.filter(x=>!CHD_LIB[x]);if(unk.length)showToast('No diagram or sound yet for '+unk.join(', '),2600);
+}
+function chDelOwn(id){if(!confirm('Delete this progression?'))return;_chSave({own:(_chS().own||[]).filter(o=>o.id!==id)});chRender();}
+// ── change drill ──
+function _chDrillHTML(allCh){
+  const s=_chS(),D=_ch.drill;
+  const a=D?D.a:(window._chDA||'C'),b=D?D.b:(window._chDB||'C#dim'),key=a+'|'+b;
+  const opt=v=>allCh.concat(Object.keys(CHD_LIB).filter(k=>k!=='__tmp'&&!allCh.includes(k))).map(x=>`<option${x===v?' selected':''}>${_chEsc(x)}</option>`).join('');
+  if(D&&D.left>0)return`<div class="chd-dr-run"><div class="chd-dr-sw"><b>${_chEsc(a)}</b> ⇄ <b>${_chEsc(b)}</b></div><div class="chd-dr-t" id="chd-dr-t">${D.left}</div><button class="chd-tg" onclick="chDrillStop()">Stop</button></div>`;
+  if(D&&D.left<=0)return`<div class="chd-dr-run"><div class="chd-dr-sw">Time! How many clean changes?</div>
+    <input id="chd-dr-n" type="number" inputmode="numeric" min="0" max="200" aria-label="Changes"><button class="chd-tap" onclick="chDrillSave()">Save</button><button class="chd-tg" onclick="_ch.drill=null;chRender()">Skip</button></div>`;
+  const best=s.best[key];
+  return`<div class="chd-dr-pick"><select onchange="window._chDA=this.value;chRender()" aria-label="First chord">${opt(a)}</select><span>⇄</span>
+    <select onchange="window._chDB=this.value;chRender()" aria-label="Second chord">${opt(b)}</select>
+    <button class="chd-tap" onclick="chDrill()">▶ 1 minute</button></div>
+    <div class="chd-dr-best">${best?`Best: <b>${best.n}</b> changes (${_chEsc(best.d)})`:'No score yet for this pair'}</div>
+    <div class="chd-dr-hint">Start with the hard ones: C → C#dim, Am/G → D/F#, F → Fm, C → Ab.</div>`;
+}
+function chDrill(){
+  const a=window._chDA||'C',b=window._chDB||'C#dim';
+  _ch.drill={a,b,left:60,t:setInterval(()=>{_ch.drill.left--;const t=el('chd-dr-t');if(t)t.textContent=_ch.drill.left;
+    if(_ch.drill.left<=0){clearInterval(_ch.drill.t);const c=_chCtx();if(c){_chClick(c.currentTime+.01,true);_chClick(c.currentTime+.2,true);}chRender();}},1000)};
+  const c=_chCtx();if(c)_chClick(c.currentTime+.01,true);chRender();
+}
+function chDrillStop(){clearInterval(_ch.drill&&_ch.drill.t);_ch.drill=null;chRender();}
+function chDrillSave(){
+  const D=_ch.drill;if(!D)return;const n=parseInt(el('chd-dr-n')?.value);if(!(n>=0)){showToast('Type how many');return;}
+  const s=_chS(),best={...s.best},k=D.a+'|'+D.b;
+  const isNew=!best[k]||n>best[k].n;
+  if(isNew){best[k]={n,d:_oplDayLbl(todayStr(),true)};showToast(n?'New best ✓':'Saved');}else showToast('Saved · best is '+best[k].n);
+  _chSave({best});_ch.drill=null;chRender();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&el('chd')){if(el('chd-sh'))el('chd-sh').remove();else closeChords();}});
+
 window.addEventListener('resize',()=>{if(oplIsOpen()){clearTimeout(window._oplRz);window._oplRz=setTimeout(oplRender,200);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&oplIsOpen()&&!document.querySelector('.md-wrap[style*="flex"],#opl-menu'))oplClose();});
 
