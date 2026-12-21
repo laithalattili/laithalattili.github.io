@@ -972,7 +972,16 @@ function isWithinBoardingWindow(){
   return nowMins>=startMins&&nowMins<=endMins;
 }
 
+// Saturday / Sunday register times set in the Work app (blank = weekday time)
+function _bsFor(bs,d){
+  bs=bs||BS||{};d=d||new Date();
+  const dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
+  const o=((bs.dayTimes||{})[dn])||{},r=Object.assign({},bs);
+  Object.keys(o).forEach(k=>{if(o[k])r[k]=o[k];});
+  return r;
+}
 function getNextRegistrationPoint(){
+  const BS=_bsFor();
   const now=new Date();
   const nowMins=now.getHours()*60+now.getMinutes();
   const toMins=t=>parseInt(t.split(':')[0])*60+parseInt(t.split(':')[1]);
@@ -1159,6 +1168,7 @@ async function saveBoardingEditLeave(){
 let _bSess=null; // session picked on screen; null = follow the clock
 function _bSessNow(){return _bSess||getBoardingCurrentSession();}
 function getBoardingCurrentSession(){
+  const BS=_bsFor();
   const now=new Date();
   const mins=now.getHours()*60+now.getMinutes();
   const toM=t=>{if(!t)return 0;const[h,m]=(t||'00:00').split(':');return parseInt(h)*60+parseInt(m);};
@@ -1623,7 +1633,9 @@ function updateInfoTab(){
   };
   Object.entries(fields).forEach(([id,key])=>{
     const el=document.getElementById(id);
-    if(el&&BS[key])el.textContent=BS[key];
+    if(!el||!BS[key])return;
+    const dt=BS.dayTimes||{},ex=['Sat','Sun'].filter(d=>(dt[d]||{})[key]&&(dt[d]||{})[key]!==BS[key]).map(d=>d+' '+dt[d][key]);
+    el.textContent=BS[key]+(ex.length?'  ·  '+ex.join(' · '):'');
   });
 
   // Duty schedule this week
@@ -2433,7 +2445,7 @@ async function renderDailySummary(containerId, students, boarderStatus, boarding
   const el = document.getElementById(containerId);
   if (!el) return;
 
-  const bs = boardingSettings || {};
+  const bs = _bsFor(boardingSettings || {}, (()=>{const d=new Date();d.setDate(d.getDate()+(_dsDayOffset||0));return d;})());
   const toM = t => { if (!t) return 0; const [h, m] = (t||'00:00').split(':'); return parseInt(h)*60+parseInt(m); };
   const morningM = toM(bs.morningTime||'07:15');
   const prepM    = toM(bs.prepTime||'19:00');

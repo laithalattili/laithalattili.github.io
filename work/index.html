@@ -59,6 +59,10 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .sh-date-big{font-size:13px;color:#666;margin-top:3px;letter-spacing:.02em}
 .sh-colon{animation:sh-blink 1s step-start infinite}
 @keyframes sh-blink{0%,100%{opacity:1}50%{opacity:.15}}
+.bs-daytimes input::-webkit-calendar-picker-indicator{display:none}
+.sh-live-grp{display:flex;align-items:center;gap:6px}
+.sh-pl-btn{height:31px;min-width:31px;padding:0 7px;border-radius:8px;border:1px solid #3a3a3a;background:#1c1c1c;color:#f1f3f5;font-size:15px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center}
+.sh-pl-btn:active{background:#2b2b2b}
 .sh-meta{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:4px .75rem 5px;border-top:1px solid #161616}
 .sh-title{font-size:10px;font-weight:600;color:#444;text-transform:uppercase;letter-spacing:.06em}
 .sh-actions{display:flex;gap:6px;align-items:center;justify-content:flex-end}
@@ -1434,7 +1438,7 @@ setTimeout(function(){var s=document.getElementById('boot-splash');if(!s)return;
   </div>
   <div class="sh-meta">
     <div class="sh-title">LA Work</div>
-    <button class="am-live-btn idle" id="am-live-btn" onclick="amOpen()"><span class="am-live-dot"></span>LIVE</button>
+    <div class="sh-live-grp"><button class="am-live-btn idle" id="am-live-btn" onclick="amOpen()"><span class="am-live-dot"></span>LIVE</button><button class="sh-pl-btn" onclick="plOpen()" title="Planner (tasks full screen)" aria-label="Open the planner">⛶</button></div>
     <div class="sh-actions">
       <button id="global-default-btn" onclick="saveGlobalDefault()" title="Save as default view" style="background:none;border:none;cursor:pointer;font-size:17px;padding:4px 6px;color:#444;line-height:1;border-radius:6px;-webkit-tap-highlight-color:transparent">★</button>
       <button id="global-wake-btn" onclick="amToggleWakeLock()" title="Keep screen on" style="background:none;border:none;cursor:pointer;font-size:17px;padding:4px 6px;color:#444;line-height:1;border-radius:6px;-webkit-tap-highlight-color:transparent">🔆</button>
@@ -2370,23 +2374,13 @@ setTimeout(function(){var s=document.getElementById('boot-splash');if(!s)return;
 
         <!-- REGISTRATION TIMES -->
         <div style="padding:.6rem 1rem .3rem;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;background:var(--bg2);border-bottom:1px solid var(--border3);margin-top:.5rem">Registration Points</div>
-        <div style="padding:.75rem 1rem;display:flex;flex-direction:column;gap:.5rem">
-          <div style="display:flex;align-items:center;gap:8px">
-            <span style="font-size:12px;color:var(--text2);width:140px;flex-shrink:0">Evening prep</span>
-            <input type="time" id="bs-prep-time" value="19:00" style="font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;width:100px">
-          </div>
-          <div style="display:flex;align-items:center;gap:8px">
-            <span style="font-size:12px;color:var(--text2);width:140px;flex-shrink:0">Heads on beds</span>
-            <input type="time" id="bs-hoob-time" value="21:30" style="font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;width:100px">
-          </div>
-          <div style="display:flex;align-items:center;gap:8px">
-            <span style="font-size:12px;color:var(--text2);width:140px;flex-shrink:0">Morning clearance</span>
-            <input type="time" id="bs-morning-time" value="07:15" style="font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;width:100px">
-          </div>
-          <div style="display:flex;align-items:center;gap:8px">
-            <span style="font-size:12px;color:var(--text2);width:140px;flex-shrink:0">Leave floor by</span>
-            <input type="time" id="bs-floor-time" value="07:30" style="font-size:12px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;width:100px">
-          </div>
+        <div style="padding:.75rem 1rem;display:grid;grid-template-columns:76px repeat(3,minmax(0,110px));gap:6px 5px;align-items:center" class="bs-daytimes">
+          <span></span><span style="font-size:10.5px;font-weight:700;color:var(--text3);text-align:center">Mon–Fri</span><span style="font-size:10.5px;font-weight:700;color:var(--text3);text-align:center">Sat</span><span style="font-size:10.5px;font-weight:700;color:var(--text3);text-align:center">Sun</span>
+          <span style="font-size:12px;color:var(--text2)">Evening prep</span><input type="time" id="bs-prep-time" value="19:00" style="font-size:11.5px;padding:4px 2px;border:1px solid var(--border);border-radius:6px;width:100%;box-sizing:border-box;text-align:center"><input type="time" id="bs-sat-prep" value="" style="font-size:11.5px;padding:4px 2px;border:1px solid var(--border);border-radius:6px;width:100%;box-sizing:border-box;text-align:center"><input type="time" id="bs-sun-prep" value="" style="font-size:11.5px;padding:4px 2px;border:1px solid var(--border);border-radius:6px;width:100%;box-sizing:border-box;text-align:center">
+          <span style="font-size:12px;color:var(--text2)">Heads on beds</span><input type="time" id="bs-hoob-time" value="21:30" style="font-size:11.5px;padding:4px 2px;border:1px solid var(--border);border-radius:6px;width:100%;box-sizing:border-box;text-align:center"><input type="time" id="bs-sat-hoob" value="" style="font-size:11.5px;padding:4px 2px;border:1px solid var(--border);border-radius:6px;width:100%;box-sizing:border-box;text-align:center"><input type="time" id="bs-sun-hoob" value="" style="font-size:11.5px;padding:4px 2px;border:1px solid var(--border);border-radius:6px;width:100%;box-sizing:border-box;text-align:center">
+          <span style="font-size:12px;color:var(--text2)">Morning clearance</span><input type="time" id="bs-morning-time" value="07:15" style="font-size:11.5px;padding:4px 2px;border:1px solid var(--border);border-radius:6px;width:100%;box-sizing:border-box;text-align:center"><input type="time" id="bs-sat-morning" value="" style="font-size:11.5px;padding:4px 2px;border:1px solid var(--border);border-radius:6px;width:100%;box-sizing:border-box;text-align:center"><input type="time" id="bs-sun-morning" value="" style="font-size:11.5px;padding:4px 2px;border:1px solid var(--border);border-radius:6px;width:100%;box-sizing:border-box;text-align:center">
+          <span style="font-size:12px;color:var(--text2)">Leave floor by</span><input type="time" id="bs-floor-time" value="07:30" style="font-size:11.5px;padding:4px 2px;border:1px solid var(--border);border-radius:6px;width:100%;box-sizing:border-box;text-align:center"><input type="time" id="bs-sat-floor" value="" style="font-size:11.5px;padding:4px 2px;border:1px solid var(--border);border-radius:6px;width:100%;box-sizing:border-box;text-align:center"><input type="time" id="bs-sun-floor" value="" style="font-size:11.5px;padding:4px 2px;border:1px solid var(--border);border-radius:6px;width:100%;box-sizing:border-box;text-align:center">
+          <div style="grid-column:1/-1;font-size:10.5px;color:var(--text3);line-height:1.35">Leave Sat or Sun empty to use the weekday time. These decide which register a tick goes to, in this app and the Boarding app.</div>
         </div>
 
         <!-- LIGHTS OUT -->
@@ -36740,7 +36734,26 @@ async function loadBoardingSettings(){
   _populatePinSettings();
 }
 
+// Saturday / Sunday can have their own register times (blank = same as weekdays)
+const _BS_DAYKEYS={prep:'prepTime',hoob:'hoobTime',morning:'morningTime',floor:'floorTime'};
+function _bsFor(bs,d){
+  bs=bs||_boardingSettings||{};d=d||new Date();
+  const dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
+  const o=((bs.dayTimes||{})[dn])||{},r=Object.assign({},bs);
+  Object.keys(o).forEach(k=>{if(o[k])r[k]=o[k];});
+  return r;
+}
+function _populateBSDayTimes(){
+  const dt=_boardingSettings.dayTimes||{};
+  ['Sat','Sun'].forEach(dn=>Object.entries(_BS_DAYKEYS).forEach(([k,key])=>{const el=document.getElementById('bs-'+dn.toLowerCase()+'-'+k);if(el)el.value=(dt[dn]||{})[key]||'';}));
+}
+function _readBSDayTimes(){
+  const dt={};
+  ['Sat','Sun'].forEach(dn=>{dt[dn]={};Object.entries(_BS_DAYKEYS).forEach(([k,key])=>{const el=document.getElementById('bs-'+dn.toLowerCase()+'-'+k);if(el&&el.value)dt[dn][key]=el.value;});});
+  _boardingSettings.dayTimes=dt;
+}
 function _populateBSTimes(){
+  _populateBSDayTimes();
   const fields={
     'bs-prep-time':'prepTime','bs-hoob-time':'hoobTime',
     'bs-morning-time':'morningTime','bs-floor-time':'floorTime',
@@ -37027,6 +37040,7 @@ async function saveBoardingSettings(){
     const el=document.getElementById(id);
     if(el)_boardingSettings[key]=el.value;
   });
+  _readBSDayTimes();
 
   // Save all keys to Supabase boarding_settings
   const entries=Object.entries(_boardingSettings).map(([key,value])=>({
@@ -37044,7 +37058,7 @@ async function saveBoardingSettings(){
 // ── BOARDING SESSION LOGIC ───────────────────────────────────
 function getCurrentSession(slotStartTime){
   const toM=t=>{if(!t)return 0;const[h,m]=t.split(':');return parseInt(h)*60+parseInt(m);};
-  const bs=_boardingSettings||{};
+  const bs=_bsFor();
   const morning=toM(bs.morningTime||'07:15');
   const prep=toM(bs.prepTime||'19:00');
   const hoob=toM(bs.hoobTime||'21:30');
@@ -37893,7 +37907,7 @@ async function renderDailySummary(containerId, students, boarderStatus, boarding
   const el = document.getElementById(containerId);
   if (!el) return;
 
-  const bs = boardingSettings || {};
+  const bs = _bsFor(boardingSettings || {}, (()=>{const d=new Date();d.setDate(d.getDate()+(_dsDayOffset||0));return d;})());
   const toM = t => { if (!t) return 0; const [h, m] = (t||'00:00').split(':'); return parseInt(h)*60+parseInt(m); };
   const morningM = toM(bs.morningTime||'07:15');
   const prepM    = toM(bs.prepTime||'19:00');
@@ -38456,7 +38470,7 @@ function _amBoardingRegisterHtml(type,excusedMap){
   let _sessLabel=getSessionLabel(_sess);
   try{
     if(_sess==='morning'){
-      const _bs=_boardingSettings||{};
+      const _bs=_bsFor();
       const _toM=t=>{const[h,m]=String(t).split(':');return parseInt(h)*60+parseInt(m);};
       const _mStart=_toM(_bs.morningTime||'07:15');
       const _mEnd=_mStart+(parseInt(_bs.morningWindowMins||150,10)); // default 2.5h
@@ -41825,7 +41839,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v301';
+const APP_BUILD='v302';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
