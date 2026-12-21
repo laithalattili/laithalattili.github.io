@@ -39114,10 +39114,11 @@ const _ML_CSS=`*{box-sizing:border-box}html,body{margin:0;height:100%}body{font:
 .t span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t em{font-style:normal;color:#ffa94d;font-size:10px;letter-spacing:-1px}
 .more{font-size:11px;color:#74c0fc;padding:4px 8px;cursor:pointer}
 .tk h4{cursor:pointer}.tk h4 .eye{font-size:11px;letter-spacing:0;text-transform:none;color:#74c0fc}
+.ovd{font-weight:600;font-size:10px;color:#ffa94d;text-transform:uppercase;letter-spacing:.04em;margin-right:2px}
 .hid{margin:2px 4px;padding:6px 8px;border-radius:8px;background:#1c1c1c;color:#868e96;font-size:11.5px;cursor:pointer}
 .tools{position:fixed;top:4px;right:4px;display:flex;gap:3px;opacity:0;transition:opacity .15s;z-index:5}
 body:hover .tools{opacity:1}
-.tools button{width:24px;height:22px;border-radius:6px;border:1px solid #343a40;background:#212529;color:#ced4da;font-size:12px;line-height:1;cursor:pointer;padding:0}
+.tools button{display:flex;align-items:center;justify-content:center;width:24px;height:22px;border-radius:6px;border:1px solid #343a40;background:#212529;color:#ced4da;font-size:12px;line-height:1;cursor:pointer;padding:0}
 .tools button.on{background:#1971c2;border-color:#1971c2;color:#fff}
 .side{display:contents}
 /* WIDE STRIP: everything in one row */
@@ -39157,12 +39158,12 @@ function _mlTodayTasks(){
 function _mlHidden(){try{return localStorage.getItem('ml_tasks_hidden')==='1';}catch(e){return false;}}
 function _mlTaskRows(){
   const {list,total}=_mlTodayTasks(),max=window._mlAll?99:3;
-  if(_mlHidden())return `<div class="hid" data-act="eye">🙈 Tasks hidden · ${total||0} today — click to show</div>`;
+  if(_mlHidden())return `<div class="hid" data-act="eye">Tasks hidden · ${total||0} today · click to show</div>`;
   const rows=list.slice(0,max).map(x=>{
     const d=!x.ov&&_plDone(x.t,x.wn),p=planPrio(x.t);
-    return `<div class="t${d?' d':''}" data-tick="${x.t.id}" data-wn="${x.wn==null?'':x.wn}"><i></i><span>${x.ov?'⚠ ':''}${_mlEsc(x.t.text||'')}</span>${p?`<em>${'●'.repeat(p)}</em>`:''}</div>`;
+    return `<div class="t${d?' d':''}" data-tick="${x.t.id}" data-wn="${x.wn==null?'':x.wn}"><i></i><span>${x.ov?'<b class="ovd">Overdue</b> ':''}${_mlEsc(x.t.text||'')}</span>${p?`<em>${'●'.repeat(p)}</em>`:''}</div>`;
   }).join('');
-  return `<h4 data-act="eye" title="Hide tasks (privacy)"><span>Tasks today ${total?'· '+total:''}</span><span class="eye">🙈 Hide</span></h4>${rows||'<div class="free" style="margin:0 2px">All done ✓</div>'}${list.length>3?`<div class="more" data-act="all">${window._mlAll?'Show top 3':'Show all '+list.length}</div>`:''}`;
+  return `<h4 data-act="eye" title="Hide tasks (privacy)"><span>Tasks today ${total?'· '+total:''}</span><span class="eye">Hide</span></h4>${rows||'<div class="free" style="margin:0 2px">All done ✓</div>'}${list.length>3?`<div class="more" data-act="all">${window._mlAll?'Show top 3':'Show all '+list.length}</div>`:''}`;
 }
 function _mlRender(){
   if(!_mlWin||_mlWin.closed){mlStop();return;}
@@ -39183,13 +39184,13 @@ function _mlRender(){
       if(c&&(c.boarding_register||c.house_register)){const sess=getCurrentSession();reg={sess,type:c.boarding_register?'boarding':'house',n:_brToGo(sess)};}}
     if(!reg){const pd=_brPending();if(pd)reg={sess:pd.sess,type:pd.type,n:pd.n,late:true};}
     if(reg){const nm={morning:'Morning',prep:'Prep',hoob:'Bedtime'}[reg.sess]||'';
-      h+=`<div class="reg" data-act="reg" data-sess="${reg.sess}" data-type="${reg.type}"><span>📋 ${nm} register · ${reg.n?reg.n+' to go':'done ✓'}</span>Open ›</div>`;}
+      h+=`<div class="reg" data-act="reg" data-sess="${reg.sess}" data-type="${reg.type}"><span>${nm} register · ${reg.n?reg.n+' to go':'done ✓'}</span>Open ›</div>`;}
   }catch(e){}
   h+='</div>';
   if(Date.now()-_mlTasksAt>4000||!_mlTasksHtml){try{_mlTasksHtml=_mlTaskRows();}catch(e){_mlTasksHtml='';}_mlTasksAt=Date.now();}
   h+=`<div class="tk">${_mlTasksHtml}</div>`;
   const sh=_mlShape();
-  h+=`<div class="tools"><button data-shape="tall" class="${sh==='tall'?'on':''}" title="Tall">▯</button><button data-shape="strip" class="${sh==='strip'?'on':''}" title="Wide strip">▭</button><button data-shape="small" class="${sh==='small'?'on':''}" title="Small: clock + countdown">▪</button><button data-act="eye" title="${_mlHidden()?'Show':'Hide'} tasks">${_mlHidden()?'👁':'🙈'}</button></div>`;
+  h+=`<div class="tools"><button data-shape="tall" class="${sh==='tall'?'on':''}" title="Tall"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/></svg></button><button data-shape="strip" class="${sh==='strip'?'on':''}" title="Wide strip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="20" height="8" rx="2"/></svg></button><button data-shape="small" class="${sh==='small'?'on':''}" title="Small: clock + countdown"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="8" width="12" height="8" rx="2"/></svg></button><button data-act="eye" title="${_mlHidden()?'Show':'Hide'} tasks">${_mlHidden()?'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'}</button></div>`;
   const sc=b.querySelector('.tk')?.scrollTop||0;
   b.innerHTML=h;
   const tk=b.querySelector('.tk');if(tk)tk.scrollTop=sc;
@@ -41994,7 +41995,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v304';
+const APP_BUILD='v305';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
