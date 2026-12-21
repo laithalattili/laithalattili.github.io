@@ -1,0 +1,4 @@
+Acoustic guitar (steel) notes E2–Bb4, taken from midi-js-soundfonts
+(https://github.com/gleitz/midi-js-soundfonts), rendered from the Fluid R3 GM soundfont
+by Frank Wen. Released under the Creative Commons Attribution 3.0 licence
+(https://creativecommons.org/licenses/by/3.0/). Files renamed by MIDI note number.
