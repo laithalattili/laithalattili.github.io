@@ -39136,7 +39136,7 @@ body:hover .tools{opacity:1}
 .cal td.we{color:#868e96;background:#161616}.cal td.ot{opacity:.25}.cal td.hol{background:#5c3c00;color:#ffd8a8}.cal td.spd{box-shadow:inset 0 -2px 0 var(--sc)}
 .cal td.td{background:#e9ecef;color:#111;font-weight:700}
 .calkey{margin-top:8px;font-size:11px;color:#868e96;line-height:1.5}.calkey b{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px -1px 0}
-#mlcal{position:fixed;left:0;top:0;bottom:0;width:0;overflow:hidden;background:#161616;border-right:1px solid #2b2b2b;transition:width .28s ease;display:none}
+#mlcal{position:fixed;right:0;top:0;bottom:0;width:0;overflow:hidden;background:#161616;border-left:1px solid #2b2b2b;transition:width .28s ease;display:none}
 html.sh-small #mlcal{display:block}
 html.sh-small.calon #mlcal{width:var(--cw)}
 #mlcal .in{width:var(--cw);padding:4px 6px 4px 7px;box-sizing:border-box}
@@ -39147,10 +39147,10 @@ html.sh-small.calon #mlcal{width:var(--cw)}
 #mlcal td{text-align:center;font:10px/15px system-ui,sans-serif;color:#ced4da;border-radius:4px;font-variant-numeric:tabular-nums;padding:0}
 #mlcal td.we{color:#868e96;background:#1c1c1c}#mlcal td.ot{opacity:.25}#mlcal td.hol{background:#5c3c00;color:#ffd8a8}
 #mlcal td.spd{box-shadow:inset 0 -2px 0 var(--sc)}#mlcal td.td{background:#e9ecef;color:#111;font-weight:700}
-html.sh-small body{transition:padding-left .28s ease}html.sh-small .wk{transition:left .28s ease}
-html.sh-small.calon body{padding-left:calc(var(--cw) + 16px)}html.sh-small.calon .wk{left:calc(var(--cw) + 3px)}
+html.sh-small body{transition:padding-right .28s ease}html.sh-small .wk{transition:right .28s ease}html.sh-small .tools{transition:right .28s ease}
+html.sh-small.calon body{padding-right:calc(var(--cw) + 16px)}html.sh-small.calon .wk{right:calc(var(--cw) + 3px)}html.sh-small.calon .tools{right:calc(var(--cw) + 16px)}
 @keyframes mlpulse{0%,100%{opacity:1}50%{opacity:.25}}
-.tb.p1 i{animation:mlpulse 1s ease-in-out 1}.tb.p3 i{animation:mlpulse .8s ease-in-out 4}
+.tb.p1 .sg{animation:mlpulse 1s ease-in-out 1}.tb.p3 .sg{animation:mlpulse .8s ease-in-out 4}
 .side{display:contents}
 /* WIDE STRIP: everything in one row; clock a small label first, countdown biggest */
 html.sh-strip{
@@ -39165,15 +39165,19 @@ html.sh-strip{
 }
 /* SMALL: tiny clock, what it's counting to, the countdown, and what comes after */
 html.sh-small{
-  & body{padding:0 12px 0 16px}
-  .wk{display:flex;flex-direction:column;position:fixed;left:3px;top:4px;bottom:4px;width:10px;gap:2px;align-items:stretch;cursor:pointer}
+  & body{padding:0 17px 0 18px}
+  .wk{display:flex;flex-direction:column;position:fixed;right:3px;top:4px;bottom:4px;width:10px;gap:2px;align-items:stretch;cursor:pointer}
   .wk .ab{font:700 8.5px/1 system-ui,sans-serif;color:#adb5bd;text-align:center;margin-bottom:1px}
   .wk .d{flex:1;border-radius:2px;background:#343a40}.wk .d.we{background:#25262b}.wk .d.ps{opacity:.45}
-  .wk .d.hol{background:#f08c00}.wk .d.td{background:#e9ecef;box-shadow:0 0 0 1px #e9ecef}
+  .wk .d.hol{background:#8a5a12}.wk .d.td{background:#e9ecef;box-shadow:0 0 0 1px #e9ecef}
   .wk .ar{font:700 10px/1 system-ui,sans-serif;color:#74c0fc;text-align:center;margin-top:1px}
-  .tb{display:block;position:fixed;right:3px;top:6px;bottom:6px;width:6px;border-radius:3px;background:#2b2b2b;overflow:hidden}
-  .tb i{position:absolute;left:0;right:0;bottom:0;border-radius:3px;background:var(--bc,#868e96);transition:height .8s linear,background .3s}
-  .tools{right:14px;top:3px}.tools button{width:20px;height:18px}
+  /* time gauge: a stack of blocks (battery-like), each block = the unit shown underneath */
+  .tb{display:flex;flex-direction:column;position:fixed;left:3px;top:5px;bottom:4px;width:10px;gap:0}
+  .tb .sgs{flex:1;display:flex;flex-direction:column-reverse;gap:1.5px;min-height:0}
+  .tb .sg{flex:1;border-radius:1.5px;background:#1f2023;position:relative;overflow:hidden}
+  .tb .sg i{position:absolute;left:0;right:0;bottom:0;background:var(--bc,#868e96);transition:height .8s linear}
+  .tb .u{font:700 7.5px/1 system-ui,sans-serif;color:#868e96;text-align:center;margin-top:2px;letter-spacing:-.02em}
+  .tools{right:16px;top:3px}.tools button{width:20px;height:18px}
 }
 html.sh-small{
   .top{padding:5px 10px 0;font-size:11px}
@@ -39276,6 +39280,25 @@ function _mlPanelHtml(){
   doc.body.appendChild(el);
 }
 
+
+// Zooming gauge: never more than 12 blocks; each block is the smallest of 1/5/15/30/60/120 min
+// that fits, so a 4-hour wait shows 8×30m, a lesson 8×5m, the last stretch 1-minute blocks
+function _mlLift(c){ // dark category colours (greys) would vanish on the dark gauge
+  const m=/^#?([0-9a-f]{6})$/i.exec(c||'');if(!m)return c;const n=parseInt(m[1],16),r=n>>16,g=n>>8&255,b=n&255;
+  return (0.299*r+0.587*g+0.114*b)<110?'#adb5bd':c;
+}
+function _mlGauge(tb,rem){
+  rem=Math.max(0,rem);
+  const unit=[1,5,15,30,60,120].find(u=>Math.ceil(rem/u)<=12)||240;
+  const n=Math.max(1,Math.ceil(rem/unit)),part=rem<=0?0:(rem-(n-1)*unit)/unit;
+  let h='';
+  for(let k=0;k<12;k++){const f=k<n-1?100:k===n-1?Math.max(0,Math.min(1,part))*100:0;h+=`<div class="sg"><i style="height:${f.toFixed(1)}%"></i></div>`;}
+  const sgs=tb.querySelector('.sgs');
+  // rebuild only when the block count or scale changes, otherwise just move the top block
+  const key=unit+'|'+n;
+  if(tb.dataset.k!==key){sgs.innerHTML=h;tb.dataset.k=key;tb.querySelector('.u').textContent=unit>=60?(unit/60)+'h':unit+'m';}
+  else{const top=sgs.children[n-1];if(top)top.firstChild.style.height=(Math.max(0,Math.min(1,part))*100).toFixed(1)+'%';}
+}
 const _ML_CW=172;
 function _mlCalOn(){try{return localStorage.getItem('ml_cal')==='1';}catch(e){return false;}}
 let _mlCalKey='';
@@ -39297,14 +39320,14 @@ function _mlCalPaint(force){
   const key=_todayStr()+'|'+_mlCalOff;
   if(force||key!==_mlCalKey){el.innerHTML=_mlCalHtml();_mlCalKey=key;}
 }
-// click the day strip: the month slides out to the LEFT, same height, nothing covered
+// click the day strip (right edge): the month slides out to the RIGHT, same height. Chrome always
+// grows a floating window to the right, so the countdown never moves
 function _mlCalToggle(){
   const on=!_mlCalOn(),w=_mlWin;
   try{localStorage.setItem('ml_cal',on?'1':'0');}catch(e){}
   _mlCalOff=0;_mlCalPaint(true);
   try{
-    if(on){w.resizeBy(_ML_CW,0);try{w.moveBy(-_ML_CW,0);}catch(e){}}
-    else{w.resizeBy(-_ML_CW,0);try{w.moveBy(_ML_CW,0);}catch(e){}}
+    w.resizeBy(on?_ML_CW:-_ML_CW,0);
   }catch(e){}
   requestAnimationFrame(()=>{w.document.documentElement.classList.toggle('calon',on);});
   setTimeout(_mlRender,60);
@@ -39333,13 +39356,13 @@ function _mlRender(){
     // the countdown is the one big number; the clock above is just a reference
     const c=ctx.cat&&ctx.cat.color||'#868e96',cf=_mlCfg(),cls=ctx.rem<=cf.urg?'hot':ctx.rem<=cf.warn?'warn':'';
     _mlAlerts('now|'+ctx.label+'|'+ctx.et,ctx.rem);
-    _mlBar={pct:Math.max(0,Math.min(100,100-ctx.pct)),col:cls==='hot'?'#fa5252':cls==='warn'?'#fd7e14':c};
+    _mlBar={rem:ctx.rem,col:cls==='hot'?'#fa5252':cls==='warn'?'#fd7e14':c};
     h+=`<div class="now" style="--c:${c}"><div class="lb">${_mlEsc(ctx.label||'')}</div><div class="cdr"><div class="cd ${cls}">${_mlFmt(ctx.rem)}</div><div class="cdm">left · ends ${ctx.et}</div></div><div class="bar"><i style="width:${ctx.pct.toFixed(1)}%"></i></div></div>`;
   }else if(next&&next.minUntil!=null){
     // nothing on: count down to what's next
-    const c=next.cat&&next.cat.color||'#495057',cf=_mlCfg(),cls=next.minUntil<=cf.urg?'hot':next.minUntil<=cf.warn?'warn':'';
+    const c=next.cat&&next.cat.color||'#adb5bd',cf=_mlCfg(),cls=next.minUntil<=cf.urg?'hot':next.minUntil<=cf.warn?'warn':'';
     _mlAlerts('next|'+next.label+'|'+next.st,next.minUntil);
-    _mlBar={pct:Math.max(0,Math.min(100,next.minUntil/60*100)),col:cls==='hot'?'#fa5252':cls==='warn'?'#fd7e14':c};
+    _mlBar={rem:next.minUntil,col:cls==='hot'?'#fa5252':cls==='warn'?'#fd7e14':c};
     h+=`<div class="now" style="--c:${c}"><div class="lb">Next: ${_mlEsc(next.label||'')}</div><div class="cdr"><div class="cd ${cls}">${_mlFmt(next.minUntil)}</div><div class="cdm">until ${next.st}</div></div></div>`;
     next=null;
   }else{
@@ -39368,9 +39391,9 @@ function _mlRender(){
   const tk=b.querySelector('.tk');if(tk)tk.scrollTop=sc;
   // the time bar lives outside the re-drawn part, so it animates smoothly and a pulse can finish
   let tb=doc.getElementById('mltb');
-  if(!tb){tb=doc.createElement('div');tb.id='mltb';tb.className='tb';tb.innerHTML='<i></i>';doc.body.appendChild(tb);}
+  if(!tb){tb=doc.createElement('div');tb.id='mltb';tb.className='tb';tb.innerHTML='<div class="sgs"></div><div class="u"></div>';doc.body.appendChild(tb);}
   tb.style.visibility=_mlBar?'':'hidden';
-  if(_mlBar){tb.style.setProperty('--bc',_mlBar.col);tb.firstChild.style.height=_mlBar.pct.toFixed(1)+'%';}
+  if(_mlBar){tb.style.setProperty('--bc',_mlLift(_mlBar.col));_mlGauge(tb,_mlBar.rem);}
   if(_mlPulse){tb.classList.remove('p1','p3');void tb.offsetWidth;tb.classList.add(_mlPulse);const k=_mlPulse;setTimeout(()=>tb.classList.remove(k),4000);}
 }
 function _mlTick(id,wn){
@@ -42182,7 +42205,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v308';
+const APP_BUILD='v309';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
