@@ -39099,12 +39099,14 @@ function plTick(id,wn){
 // Document Picture-in-Picture). Clock, countdown, now → next, register progress, top tasks.
 let _mlWin=null,_mlTimer=null,_mlTasksAt=0,_mlTasksHtml='';
 const _ML_CSS=`*{box-sizing:border-box}html,body{margin:0;height:100%}body{font:13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;background:#111;color:#f1f3f5;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;overflow:hidden}
-.top{display:flex;align-items:baseline;gap:8px;padding:8px 10px 4px}.clk{font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em}.clk small{font-size:14px;color:#868e96}
-.dt{font-size:11px;color:#868e96;margin-left:auto}
-.now{margin:4px 8px;padding:8px 10px;border-radius:10px;background:#1c1c1c;border-left:4px solid var(--c,#495057)}
-.now .lb{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.now .tm{font-size:11px;color:#adb5bd;margin-top:2px}
-.cd{font:700 22px/1 ui-monospace,Menlo,Consolas,monospace;margin-top:6px}.cd.warn{color:#ffa94d}.cd.hot{color:#ff6b6b}
-.bar{height:4px;border-radius:2px;background:#2b2b2b;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--c,#868e96)}
+.top{display:flex;align-items:center;gap:6px;padding:8px 12px 2px;font-size:12.5px;color:#868e96}.clk{font-variant-numeric:tabular-nums;color:#adb5bd}.dt{color:#868e96}
+.now{margin:6px 8px 4px;padding:9px 12px 10px;border-radius:10px;background:#1c1c1c;border-left:4px solid var(--c,#495057)}
+.now .lb{font-weight:600;font-size:13.5px;color:#e9ecef;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cdr{display:flex;align-items:baseline;gap:8px;margin-top:4px}
+.cd{font:700 34px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:-.01em;color:#fff}.cd.warn{color:#ffa94d}.cd.hot{color:#ff6b6b}
+.cdm{font-size:11.5px;color:#868e96;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:2px;border-radius:1px;background:#2b2b2b;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--c,#868e96)}
+.now.big .cd{font-size:40px}
 .nx{margin:2px 8px 4px;padding:6px 10px;font-size:12px;color:#ced4da;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nx b{color:#fff}
 .reg{margin:2px 8px 4px;padding:7px 10px;border-radius:10px;background:#3b2a07;color:#ffd8a8;display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.reg span{flex:1}
 .free{margin:4px 8px;padding:10px;border-radius:10px;background:#1c1c1c;color:#adb5bd;font-weight:600}
@@ -39121,20 +39123,24 @@ body:hover .tools{opacity:1}
 .tools button{display:flex;align-items:center;justify-content:center;width:24px;height:22px;border-radius:6px;border:1px solid #343a40;background:#212529;color:#ced4da;font-size:12px;line-height:1;cursor:pointer;padding:0}
 .tools button.on{background:#1971c2;border-color:#1971c2;color:#fff}
 .side{display:contents}
-/* WIDE STRIP: everything in one row */
+/* WIDE STRIP: everything in one row; clock a small label first, countdown biggest */
 @media (min-aspect-ratio:3/1){
   #ml{flex-direction:row!important;align-items:stretch;gap:6px;padding:6px}
-  .top{flex-direction:column;align-items:flex-start;justify-content:center;padding:0 6px;gap:2px}.dt{margin-left:0}
-  .now,.free{margin:0;min-width:170px;max-width:230px;display:flex;flex-direction:column;justify-content:center;padding:6px 10px}
-  .now .tm,.bar{display:none}.cd{margin-top:3px}
+  .top{flex-direction:column;align-items:flex-start;justify-content:center;padding:0 6px;gap:1px;font-size:11.5px}.top .sep{display:none}
+  .now{margin:0;min-width:200px;max-width:260px;display:flex;flex-direction:column;justify-content:center;padding:5px 12px}
+  .bar{display:none}.cdr{margin-top:2px}.cd{font-size:30px}
   .side{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;max-width:230px}
   .nx,.reg{margin:0}.nx{padding:0 4px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .tk{padding:0 2px;border-left:1px solid #2b2b2b;padding-left:8px}.tk h4{margin:0 2px 2px}.t{padding:3px 4px}.more{display:none}
   .tools{top:3px}
 }
-/* SMALL: clock + countdown only */
+/* SMALL: tiny clock, what it's counting to, the countdown, and what comes after */
 @media (max-height:170px) and (max-aspect-ratio:3/1){
-  .tk,.side,.nx,.reg{display:none!important}.now{flex:1}.cd{font-size:28px}
+  .top{padding:5px 10px 0;font-size:11px}
+  .tk,.reg,.bar,.tools{display:none!important}
+  .now{margin:3px 6px 0;padding:5px 10px 6px}.cdr{margin-top:1px}.cd{font-size:30px}
+  .side{display:block}.nx{margin:2px 8px 0;padding:0 4px;font-size:11px}
+}
 }`;
 function _mlEsc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function mlSupported(){return 'documentPictureInPicture' in window;}
@@ -39169,14 +39175,23 @@ function _mlRender(){
   if(!_mlWin||_mlWin.closed){mlStop();return;}
   const doc=_mlWin.document,now=new Date(),b=doc.getElementById('ml');if(!b)return;
   const p=n=>String(n).padStart(2,'0');
-  let h=`<div class="top"><div class="clk">${p(now.getHours())}:${p(now.getMinutes())}<small>:${p(now.getSeconds())}</small></div><div class="dt">${now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div></div>`;
+  let h=`<div class="top"><span class="clk">${p(now.getHours())}:${p(now.getMinutes())}</span><span class="sep">·</span><span class="dt">${now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</span></div>`;
   let ctx=null,next=null;try{ctx=amGetCtx();}catch(e){}try{next=amGetNext();}catch(e){}
   if(ctx){
+    // the countdown is the one big number; the clock above is just a reference
     const c=ctx.cat&&ctx.cat.color||'#868e96',cls=ctx.rem<=2?'hot':ctx.rem<=5?'warn':'';
-    h+=`<div class="now" style="--c:${c}"><div class="lb">${_mlEsc(ctx.label||'')}</div><div class="tm">${ctx.st}–${ctx.et}</div><div class="cd ${cls}">${_mlFmt(ctx.rem)}</div><div class="bar"><i style="width:${ctx.pct.toFixed(1)}%"></i></div></div>`;
-  }else h+=`<div class="free">Free now</div>`;
+    h+=`<div class="now" style="--c:${c}"><div class="lb">${_mlEsc(ctx.label||'')}</div><div class="cdr"><div class="cd ${cls}">${_mlFmt(ctx.rem)}</div><div class="cdm">left · ends ${ctx.et}</div></div><div class="bar"><i style="width:${ctx.pct.toFixed(1)}%"></i></div></div>`;
+  }else if(next&&next.minUntil!=null){
+    // nothing on: count down to what's next
+    const c=next.cat&&next.cat.color||'#495057';
+    h+=`<div class="now" style="--c:${c}"><div class="lb">Next: ${_mlEsc(next.label||'')}</div><div class="cdr"><div class="cd">${_mlFmt(next.minUntil)}</div><div class="cdm">until ${next.st}</div></div></div>`;
+    next=null;
+  }else{
+    // nothing else today: the time itself becomes the main thing
+    h+=`<div class="now big"><div class="lb">Nothing else today</div><div class="cdr"><div class="cd">${p(now.getHours())}:${p(now.getMinutes())}</div></div></div>`;
+  }
   h+='<div class="side">';
-  if(next)h+=`<div class="nx">Next: <b>${_mlEsc(next.label||'')}</b> · ${next.st}${next.minUntil!=null?' · in '+(next.minUntil>=60?Math.floor(next.minUntil/60)+'h '+Math.round(next.minUntil%60)+'m':Math.round(next.minUntil)+' min'):''}</div>`;
+  if(next)h+=`<div class="nx">Then: <b>${_mlEsc(next.label||'')}</b> · ${next.st}${next.minUntil!=null?' · in '+(next.minUntil>=60?Math.floor(next.minUntil/60)+'h '+Math.round(next.minUntil%60)+'m':Math.round(next.minUntil)+' min'):''}</div>`;
   // register: the one running now, or one that just ended unfinished
   try{
     let reg=null;
@@ -41995,7 +42010,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v305';
+const APP_BUILD='v306';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
