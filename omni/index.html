@@ -946,6 +946,15 @@ body.chd-on #toast{z-index:8200}
 #chd .chd-mini.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--bg))}
 #chd .chd-nowt{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 #chd .chd-nowt .chd-nown{font-size:34px}
+#chd .chd-wk.on{background:#fff3bf;border-color:#f59f00;color:#7a5200}
+#chd .chd-pz{flex-shrink:0;min-height:32px;padding:0 12px;border:1px solid var(--acc);border-radius:16px;background:var(--bg);color:var(--acc);font-size:12px;font-weight:700;cursor:pointer;margin-left:auto}
+#chd .chd-pz.res{background:var(--acc);color:#fff}
+#chd .chd-nowh .chd-stop{min-width:36px;padding:0 10px}
+#chd .chd-fav{flex-shrink:0;min-width:32px;min-height:32px;border:none;background:none;color:var(--tx4);font-size:18px;line-height:1;cursor:pointer;padding:0}
+#chd .chd-fav.on{color:#f59f00}
+#chd .chd-cr3{display:flex;align-items:center;gap:6px;margin-top:6px}
+#chd .chd-rw{display:flex;align-items:center;gap:2px;margin-bottom:5px}
+#chd .chd-rw .chd-row{margin-bottom:0}
 #chd .chd-pads{display:flex;gap:5px;margin-top:8px}
 #chd .chd-pad{position:relative;flex:1 1 0;min-width:0;display:flex;justify-content:center;align-items:center;padding:3px 0;border:1px solid var(--bd2);border-radius:10px;background:var(--bg);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #chd .chd-pad svg{max-width:100%;height:auto;pointer-events:none}
@@ -10222,7 +10231,7 @@ async function _chGo(P){
 }
 function chPlay(id){
   const key=id||'met';
-  if(_ch.play&&_ch.play.id===key){chStop();return;}
+  if(_ch.play&&_ch.play.id===key){if(!id)chStop();else chPause();return;}
   chStop();
   if(!id){_chGo({id:'met',kind:'met',seq:null,loop:true,bar:0});return;}
   const p=_chProgs().find(x=>x.id===id);if(!p)return;
@@ -10235,27 +10244,39 @@ function chJoin(a,b){
   const A=_chProgs().find(x=>x.id===a),B=_chProgs().find(x=>x.id===b);if(!A||!B)return;
   _chGo({id:key,kind:'join',seq:_chSeq(A).slice(-2).concat(_chSeq(B).slice(0,2)),loop:false,bar:-1,a,b});
 }
+// Pause keeps the player (and where you were); resume gives one bar of count-in, then carries on from that chord
+function chPause(){
+  const P=_ch.play;if(!P||!P.seq)return;
+  if(P.paused){
+    const c=_chCtx();if(!c)return;P.paused=false;P.done=false;P.bar=Math.max(0,P.shown||0);P.ci=true;
+    _ch.next=c.currentTime+.08;_ch.step=0;clearInterval(_ch.t);_ch.t=setInterval(_chSched,25);_chSched();chRender();return;}
+  P.paused=true;clearInterval(_ch.t);_ch.t=null;clearTimeout(_ch.endT);
+  const c=_ch.ctx;if(c)_ch.ring.forEach((r,i)=>{if(r){try{r.g.gain.setTargetAtTime(0,c.currentTime,.05);}catch(e){}_ch.ring[i]=null;}});
+  chRender();
+}
 function chStop(){_ch.tok=(_ch.tok||0)+1;clearInterval(_ch.t);clearTimeout(_ch.endT);_ch.t=null;_ch.play=null;_chMarkPads(null);if(el('chd'))chRender();}
 function _chSched(){
   const c=_ch.ctx,P=_ch.play;if(!c||!P||P.done)return;const s=_chS(),beats=+s.beats||4,spb=60/(+s.bpm||70);
   if(_ch.next<c.currentTime-.03)_ch.next=c.currentTime+.05;   // came back after a pause: carry on from now, don't rush to catch up
   while(_ch.next<c.currentTime+.15){
-    if(P.seq&&!P.loop&&P.bar>=P.seq.length){
+    if(P.seq&&!P.loop&&!P.ci&&P.bar>=P.seq.length){
       P.done=true;const t=_ch.next;_ch.endT=setTimeout(()=>{if(_ch.play===P)chStop();},Math.max(0,(t-c.currentTime)*1000)+1400);return;}
     const e=_ch.step,beat=e/2;
-    if(e===0){const bar=P.bar,t=_ch.next;setTimeout(()=>{if(_ch.play===P)_chShowBar(bar);},Math.max(0,(t-c.currentTime)*1000));}
-    if(e%2===0&&(s.clk||P.bar<0||!P.seq))_chClick(_ch.next,e===0);
-    if(P.seq&&P.bar>=0&&s.gtr){const en=P.seq[P.bar%P.seq.length];(CHD_PAT[s.pat]||CHD_PAT.bar).ev.forEach(([b,d])=>{if(b===beat&&b<beats)_chStrum(en.ch,_ch.next,d);});}
+    const ci=P.bar<0||!!P.ci;
+    if(e===0){const bar=P.bar,t=_ch.next;setTimeout(()=>{if(_ch.play===P&&!P.paused)_chShowBar(bar,ci);},Math.max(0,(t-c.currentTime)*1000));}
+    if(e%2===0&&(s.clk||ci||!P.seq))_chClick(_ch.next,e===0);
+    if(P.seq&&!ci&&s.gtr){const en=P.seq[P.bar%P.seq.length];(CHD_PAT[s.pat]||CHD_PAT.bar).ev.forEach(([b,d])=>{if(b===beat&&b<beats)_chStrum(en.ch,_ch.next,d);});}
     _ch.next+=spb/2;_ch.step++;
-    if(_ch.step>=beats*2){_ch.step=0;P.bar++;}
+    if(_ch.step>=beats*2){_ch.step=0;if(P.ci)P.ci=false;else P.bar++;}
   }
 }
 function _chMarkPads(en){
   document.querySelectorAll('#chd .chd-pad.on').forEach(x=>x.classList.remove('on'));
   if(en){const q=document.querySelector(`#chc-${CSS.escape(en.pid)} .chd-pad[data-i="${en.i}"]`);if(q)q.classList.add('on');}
 }
-function _chShowBar(bar){
+function _chShowBar(bar,ci){
   const P=_ch.play;if(!P||!el('chd'))return;
+  if(P.seq){P.shown=bar;P.showCi=!!ci;}
   if(!P.seq){const b=el('chd-beat');if(b){b.classList.remove('on');void b.offsetWidth;b.classList.add('on');}return;}
   const box=el('chd-now');if(!box)return;
   const n=P.seq.length,k=bar<0?0:bar%n,en=P.seq[k];
@@ -10268,10 +10289,10 @@ function _chShowBar(bar){
   let next=nx?`Next: <b>${_chEsc(nx.ch)}</b>`:'Last bar';
   if(P.kind==='song'&&nx&&nx.sec!==en.sec)next=`<span class="chd-secn">${_chEsc(P.song.secs[nx.sec].l)} next ▸ <b>${_chEsc(nx.ch)}</b></span>`;
   if(P.kind==='join'&&nx&&nx.pid!==en.pid)next=`<span class="chd-secn">Into ${_chEsc(nx.pid)} ▸ <b>${_chEsc(nx.ch)}</b></span>`;
-  box.innerHTML=`<div class="chd-nowh"><span>${head}</span><button class="chd-stop" onclick="chStop()">■ Stop</button></div>`+
-    (bar<0?`<div class="chd-cnt">Count-in… <b>${_chEsc(P.seq[0].ch)}</b> first</div>`:`<div class="chd-nowt"><span class="chd-nown">${_chEsc(en.ch)}</span><span class="chd-nxt">${next}</span></div>`)+
+  box.innerHTML=`<div class="chd-nowh"><span>${head}${P.paused?' · paused':''}</span><button class="chd-pz${P.paused?' res':''}" onclick="chPause()" aria-label="${P.paused?'Resume':'Pause'}">${P.paused?'▶ Resume':'❚❚ Pause'}</button><button class="chd-stop" onclick="chStop()" aria-label="Stop">■</button></div>`+
+    (ci||bar<0?`<div class="chd-cnt">${bar<0?'Count-in':'Back in'}… <b>${_chEsc(en.ch)}</b> ${bar<0?'first':'next'}</div>`:`<div class="chd-nowt"><span class="chd-nown">${_chEsc(en.ch)}</span><span class="chd-nxt">${next}</span></div>`)+
     `<div class="chd-shapes">${row.map((x,i)=>`<div class="chd-mini${i===idx?' on':''}">${_chDiagram(CHD_LIB[x],x,'mini')}</div>`).join('')}</div>`;
-  _chMarkPads(bar<0?null:en);
+  _chMarkPads(bar<0||ci?null:en);
 }
 // The speed belongs to the progression you're playing (or last played by hand)
 function chBpm(v){
@@ -10288,6 +10309,15 @@ function chOpt(k,v){const p={};p[k]=v;_chSave(p);chRender();}
 // ── page ──
 let _chOpen=null,_chLast=null,_chVibe='';const _chFold={};
 function openChords(){_chLoad();let o=el('chd');if(!o){o=document.createElement('div');o.id='chd';document.body.appendChild(o);_chPadEvents(o);}document.body.classList.add('chd-on');chRender();}
+// Keep the screen on (same switch as the header's 🔆). The phone drops it when the app goes to the
+// background, so it's asked for again on return while this page is open.
+let _chWantWake=false;
+async function chWake(){if(!navigator.wakeLock){showToast('This browser can’t keep the screen on');return;}await toggleWake();_chWantWake=!!_wake;chRender();}
+document.addEventListener('visibilitychange',async()=>{
+  if(document.visibilityState==='visible'&&_chWantWake&&!_wake&&el('chd')&&navigator.wakeLock){
+    try{_wake=await navigator.wakeLock.request('screen');el('btn-wake')?.classList.add('lit');_wake.addEventListener('release',()=>{_wake=null;el('btn-wake')?.classList.remove('lit');});}catch(e){}
+    chRender();}
+});
 function closeChords(){chStop();clearInterval(_ch.drill&&_ch.drill.t);_ch.drill=null;el('chd')?.remove();el('chd-sh')?.remove();document.body.classList.remove('chd-on');}
 // Pads: sound on touch-down (no waiting for the finger to lift); hold, or the corner, opens the shape big
 function _chPadHit(pad){
@@ -10332,10 +10362,12 @@ function chOpenCard(id){
   chRender();
   if(id)setTimeout(()=>{const c=el('chc-'+id);if(c)c.scrollIntoView({block:'nearest',behavior:'smooth'});},30);
 }
+function chFav(id){const f={...(_chS().fav||{})};if(f[id])delete f[id];else f[id]=1;_chSave({fav:f});chRender();}
+function _chFavBtn(id){const on=!!(_chS().fav||{})[id];return`<button class="chd-fav${on?' on':''}" onclick="event.stopPropagation();chFav('${id}')" aria-label="${on?'Remove from favourites':'Add to favourites'}" aria-pressed="${on}">${on?'★':'☆'}</button>`;}
 function chVibe(k){_chVibe=_chVibe===k?'':k;chRender();}
 function _chHard(x){const l=CHD_LIB[x];return!l||!!(l.barre||l.alt);}
 function _chEasy(p){return p.c.every(x=>!_chHard(x));}
-function _chVibeOk(p){return!_chVibe||(_chVibe==='easy'?_chEasy(p):(p.v||[]).includes(_chVibe));}
+function _chVibeOk(p){return!_chVibe||(_chVibe==='easy'?_chEasy(p):_chVibe==='fav'?!!(_chS().fav||{})[p.id]:(p.v||[]).includes(_chVibe));}
 function _chStLbl(st){return(CHD_ST.find(x=>x[0]===(st||''))||CHD_ST[0])[1];}
 function _chVibeTxt(p){return(p.v||[]).map(v=>(CHD_VIBES.find(x=>x[0]===v)||['',''])[1]).filter(Boolean).join(' · ')||p.m||'';}
 // ── what goes well next ──
@@ -10369,21 +10401,21 @@ function _chPadsHTML(p,shapes){
 function _chCardHTML(p,s,learn){
   const st=s.st[p.id]||'',P=_ch.play,playing=P&&P.id===p.id,sp=(s.speed||{})[p.id],nx=_chNext(p.id),all=_chProgs();
   return`<div class="chd-card open${learn?' learn':''}${playing?' on':''}" id="chc-${p.id}">
-    <div class="chd-cr1"><span class="chd-num">${p.own?'★':p.id}</span>
+    <div class="chd-cr1"><span class="chd-num">${p.own?'✎':p.id}</span>
       <div class="chd-cm"><div class="chd-names">${p.c.map(_chEsc).join(' – ')}</div><div class="chd-mood">${_chEsc(p.m||'')}</div></div>
-      <button class="chd-st st-${st||'none'}" onclick="chStatus('${p.id}')" title="Not started → Learning → Okay → Solid">${_chStLbl(st)}</button>
-      <button class="chd-play" onclick="chPlay('${p.id}')" aria-label="${playing?'Stop':'Play on a loop'}">${playing?'■':'▶'}</button>
+      <button class="chd-play" onclick="chPlay('${p.id}')" aria-label="${playing&&!P.paused?'Pause':'Play on a loop'}">${playing&&!P.paused?'❚❚':'▶'}</button>
       ${learn?'':`<button class="chd-x" onclick="chOpenCard(null)" aria-label="Fold">⌃</button>`}
     </div>
     ${_chPadsHTML(p,s.shapes!==false)}
+    <div class="chd-cr3">${_chFavBtn(p.id)}<button class="chd-st st-${st||'none'}" onclick="chStatus('${p.id}')" title="Not started → Learning → Okay → Solid">${_chStLbl(st)}</button></div>
     <div class="chd-meta"><span class="chd-spd" data-p="${p.id}">${sp?`Your speed: <b>${sp}</b> BPM`:'Your speed: not set yet'}</span>${p.sc?` · Freestyle over it: ${_chEsc(p.sc)}`:''}</div>
     ${nx.length?`<div class="chd-nx"><div class="chd-nxh">Goes well next</div>${nx.map(n=>{const q=all.find(x=>x.id===n.id);if(!q)return'';const jk='j'+p.id+'>'+n.id,jp=P&&P.id===jk;
-      return`<div class="chd-nxr"><button class="chd-nxp" onclick="chOpenCard('${n.id}')"><b>${q.own?'★':n.id}</b> ${q.c.map(_chEsc).join(' – ')}</button><span class="chd-nxw">${_chEsc(n.why)}</span><button class="chd-join${jp?' on':''}" onclick="chJoin('${p.id}','${n.id}')">${jp?'■':'▶'} Hear the join</button></div>`;}).join('')}</div>`:''}
+      return`<div class="chd-nxr"><button class="chd-nxp" onclick="chOpenCard('${n.id}')"><b>${q.own?'✎':n.id}</b> ${q.c.map(_chEsc).join(' – ')}</button><span class="chd-nxw">${_chEsc(n.why)}</span><button class="chd-join${jp?' on':''}" onclick="chJoin('${p.id}','${n.id}')">${jp?'■':'▶'} Hear the join</button></div>`;}).join('')}</div>`:''}
     ${p.own?`<button class="chd-tg chd-delown" onclick="chDelOwn('${p.id}')">Delete this progression</button>`:''}
   </div>`;
 }
 function _chRowHTML(p,s){const st=s.st[p.id]||'';
-  return`<button class="chd-row" id="chr-${p.id}" onclick="chOpenCard('${p.id}')"><span class="chd-num">${p.own?'★':p.id}</span><span class="chd-rn">${p.c.map(_chEsc).join(' – ')}</span><span class="chd-rv">${_chEsc(_chVibeTxt(p))}</span><span class="chd-dot st-${st||'none'}" title="${_chStLbl(st)}"></span></button>`;}
+  return`<div class="chd-rw">${_chFavBtn(p.id)}<button class="chd-row" id="chr-${p.id}" onclick="chOpenCard('${p.id}')"><span class="chd-num">${p.own?'✎':p.id}</span><span class="chd-rn">${p.c.map(_chEsc).join(' – ')}</span><span class="chd-rv">${_chEsc(_chVibeTxt(p))}</span><span class="chd-dot st-${st||'none'}" title="${_chStLbl(st)}"></span></button></div>`;}
 function _chFoldHTML(k,title,sub,body,def){
   const open=k in _chFold?_chFold[k]:def;
   return`<details class="chd-fold" id="chf-${k}"${open?' open':''} ontoggle="_chFold['${k}']=this.open"><summary>${title}<small>${sub}</small></summary><div class="chd-fb">${body}</div></details>`;
@@ -10399,7 +10431,8 @@ function chRender(){
   o.innerHTML=`<div class="chd-top">
       <button class="chd-ic" onclick="closeChords()" aria-label="Close">✕</button>
       <div class="chd-ttl">Chords<small>${solid} of ${progs.length} solid${learn.length?' · learning '+learn.length:''}</small></div>
-      ${hasGtr?`<button class="chd-tmr" onclick="closeChords();openActTimer('guitar')">⏱ Practice timer</button>`:'<span></span>'}
+      <button class="chd-ic chd-wk${_wake?' on':''}" onclick="chWake()" aria-label="Keep the screen on" aria-pressed="${!!_wake}" title="${_wake?'Screen stays on · tap to let it sleep':'Keep the screen on'}">🔆</button>
+      ${hasGtr?`<button class="chd-tmr" onclick="closeChords();openActTimer('guitar')">⏱ Practice timer</button>`:''}
     </div>
     <div class="chd-met">
       <button class="chd-go${P&&P.kind==='met'?' on':''}" onclick="chPlay(null)" aria-label="Metronome">${P&&P.kind==='met'?'■':'▶'}</button>
@@ -10422,8 +10455,8 @@ function chRender(){
       <div class="chd-h">Learning now <small>${learn.length?`${learn.length} of up to 3 · tap a chord to play it, ▶ to loop it`:'Open a progression and set it to Learning to pin it here (up to 3)'}</small></div>
       ${learn.map(p=>_chCardHTML(p,s,true)).join('')}
       <div class="chd-h">All progressions <small>tap one to open it · filter by feel</small></div>
-      <div class="chd-vibes">${[['','All']].concat(CHD_VIBES,[['easy','Easy shapes']]).map(([k,l])=>`<button class="chd-vb${_chVibe===k?' on':''}" onclick="chVibe('${k}')">${l}</button>`).join('')}</div>
-      <div class="chd-list">${rest.map(p=>p.id===_chOpen?_chCardHTML(p,s,false):_chRowHTML(p,s)).join('')||'<div class="chd-none">None here. Try another feel.</div>'}</div>
+      <div class="chd-vibes">${[['','All'],['fav','★ Favourites']].concat(CHD_VIBES,[['easy','Easy shapes']]).map(([k,l])=>`<button class="chd-vb${_chVibe===k?' on':''}" onclick="chVibe('${k}')">${l}</button>`).join('')}</div>
+      <div class="chd-list">${rest.map(p=>p.id===_chOpen?_chCardHTML(p,s,false):_chRowHTML(p,s)).join('')||(_chVibe==='fav'?'<div class="chd-none">No favourites yet. Tap ☆ next to a progression.</div>':'<div class="chd-none">None here. Try another feel.</div>')}</div>
       ${_chFoldHTML('own','＋ Add your own','a progression you heard somewhere',`<div class="chd-add"><input id="chd-new" placeholder="Am – F – C – G" aria-label="New progression"><input id="chd-newm" placeholder="Feel (optional)" aria-label="Feel"><button onclick="chAddOwn()">Add</button></div>`,false)}
       ${_chFoldHTML('songs','Songs',songs.length?songs.length+' saved · progressions chained into sections':'chain progressions into verse, chorus, bridge',_chSongsHTML(s),!!(songs.length||window._chSE))}
       ${_chFoldHTML('drill','Change drill','one minute, one switch: count the clean changes',`<div class="chd-drill" id="chd-drill">${_chDrillHTML(allCh)}</div>`,!!_ch.drill)}
@@ -10433,7 +10466,7 @@ function chRender(){
         Diagrams: strings from low E (left) to high E (right); numbers are fingers (1 index … 4 little, T thumb); ○ open, ✕ not played. On an iPhone, the silent switch mutes the sound.<br>Guitar sound: Fluid R3 GM soundfont by Frank Wen (CC BY 3.0), via midi-js-soundfonts.</div>
     </div>`;
   const b=o.querySelector('.chd-body');if(b)b.scrollTop=y;
-  if(P&&P.seq)_chShowBar(Math.max(-1,P.bar));
+  if(P&&P.seq)_chShowBar(P.shown==null?-1:P.shown,P.showCi);
 }
 // ── songs: progressions chained into sections ──
 const CHD_SECL=['Intro','Verse','Chorus','Bridge','Solo','Outro'];
@@ -10442,13 +10475,13 @@ function _chSongsHTML(s){
   const songs=s.songs||[],P=_ch.play;
   return(songs.length?songs.map(g=>{const pl=P&&P.id==='s'+g.id;
     return`<div class="chd-song"><div class="chd-sgm"><b>${_chEsc(g.name||'Untitled')}</b><small>${g.secs.map(x=>_chEsc(x.l)+' '+_chEsc(x.p)+(x.x>1?' ×'+x.x:'')).join(' → ')}</small></div>
-      <button class="chd-play" onclick="chSongPlay('${g.id}')" aria-label="${pl?'Stop':'Play the song'}">${pl?'■':'▶'}</button><button class="chd-ic" onclick="chSongEdit('${g.id}')" aria-label="Edit">✎</button></div>`;}).join('')
+      <button class="chd-play" onclick="chSongPlay('${g.id}')" aria-label="${pl&&!P.paused?'Pause':'Play the song'}">${pl&&!P.paused?'❚❚':'▶'}</button><button class="chd-ic" onclick="chSongEdit('${g.id}')" aria-label="Edit">✎</button></div>`;}).join('')
     :'<div class="chd-none">Stack progressions as sections, e.g. Verse 3 ×2 → Chorus 2 ×2 → Bridge 13, and play them straight through. Good practice for moving between progressions.</div>')
     +`<button class="chd-tap" onclick="chSongEdit(null)">＋ New song</button>`;
 }
 function _chSongEditHTML(E){
   const progs=_chProgs(),last=E.secs.length?E.secs[E.secs.length-1].p:null,sug=last?_chNext(last):[];
-  const popt=v=>progs.map(p=>`<option value="${p.id}"${p.id===v?' selected':''}>${p.own?'★':p.id} · ${p.c.map(_chEsc).join(' ')}</option>`).join('');
+  const popt=v=>progs.map(p=>`<option value="${p.id}"${p.id===v?' selected':''}>${p.own?'✎':p.id} · ${p.c.map(_chEsc).join(' ')}</option>`).join('');
   return`<div class="chd-se">
     <input class="chd-sen" value="${_chEsc(E.name)}" placeholder="Song name" oninput="_chSE.name=this.value" aria-label="Song name">
     ${E.secs.map((x,k)=>`<div class="chd-ser"><span class="chd-sek">${k+1}</span>
@@ -10457,7 +10490,7 @@ function _chSongEditHTML(E){
       <div class="chd-rep"><button onclick="chSec(${k},'x',${x.x-1})" aria-label="Fewer times">−</button><b>×${x.x}</b><button onclick="chSec(${k},'x',${x.x+1})" aria-label="More times">+</button></div>
       <button class="chd-ic" onclick="chSecMove(${k},-1)" aria-label="Move up">↑</button><button class="chd-ic" onclick="chSecDel(${k})" aria-label="Remove">✕</button></div>`).join('')}
     <div class="chd-sea"><div class="chd-nxh">${last?'Add a section · goes well after '+_chEsc(last):'Add the first section'}</div>
-      ${sug.map(n=>{const q=progs.find(p=>p.id===n.id);return q?`<button class="chd-sug" onclick="chSecAdd('${n.id}')"><b>${q.own?'★':n.id}</b> ${q.c.map(_chEsc).join(' – ')}<small>${_chEsc(n.why)}</small></button>`:'';}).join('')}
+      ${sug.map(n=>{const q=progs.find(p=>p.id===n.id);return q?`<button class="chd-sug" onclick="chSecAdd('${n.id}')"><b>${q.own?'✎':n.id}</b> ${q.c.map(_chEsc).join(' – ')}<small>${_chEsc(n.why)}</small></button>`:'';}).join('')}
       <select onchange="if(this.value)chSecAdd(this.value)" aria-label="Any progression"><option value="">${sug.length?'Or any progression…':'Choose a progression…'}</option>${popt('')}</select></div>
     <div class="chd-seb"><button class="chd-tap" onclick="chSongSave()">Save</button><button class="chd-tg" onclick="chSongCancel()">Cancel</button>${E.id?`<button class="chd-tg" onclick="chSongDel('${E.id}')">Delete</button>`:''}</div>
   </div>`;
@@ -10477,7 +10510,7 @@ function chSongSave(){
 }
 function chSongDel(id){if(!confirm('Delete this song?'))return;if(_ch.play&&_ch.play.id==='s'+id)chStop();_chSave({songs:(_chS().songs||[]).filter(x=>x.id!==id)});window._chSE=null;chRender();}
 function chSongPlay(id){
-  const key='s'+id;if(_ch.play&&_ch.play.id===key){chStop();return;}chStop();
+  const key='s'+id;if(_ch.play&&_ch.play.id===key){chPause();return;}chStop();
   const g=(_chS().songs||[]).find(x=>x.id===id);if(!g)return;const progs=_chProgs(),seq=[];
   g.secs.forEach((x,sec)=>{const p=progs.find(q=>q.id===x.p);if(!p)return;for(let r=0;r<x.x;r++)seq.push(..._chSeq(p,{sec,rep:r}));});
   if(!seq.length)return;_chGo({id:key,kind:'song',seq,loop:true,bar:-1,song:g});
