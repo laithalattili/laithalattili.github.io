@@ -955,6 +955,15 @@ body.chd-on #toast{z-index:8200}
 #chd .chd-cr3{display:flex;align-items:center;gap:6px;margin-top:6px}
 #chd .chd-rw{display:flex;align-items:center;gap:2px;margin-bottom:5px}
 #chd .chd-rw .chd-row{margin-bottom:0}
+#chd .chd-sg{margin-top:8px;border-top:1px solid var(--bd);padding-top:6px}
+#chd .chd-sgr{padding:3px 0 5px;font-size:13px}
+#chd .chd-sga{color:var(--tx3);font-size:12px}
+#chd .chd-sgk{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:700;background:var(--bg);border:1px solid var(--bd2);color:var(--tx3)}
+#chd .chd-sgk.k-same{border-color:#51cf66;color:#51cf66}
+#chd .chd-sgk.k-capo,#chd .chd-sgk.k-close{border-color:#4dabf7;color:#4dabf7}
+#chd .chd-sgn{font-size:11px;color:var(--tx4);margin-top:1px}
+#chd .chd-rs{font-style:normal;color:var(--acc);margin-right:5px}
+#chd .chd-sug[disabled]{opacity:.55;border-style:solid;cursor:default}
 #chd .chd-pads{display:flex;gap:5px;margin-top:8px}
 #chd .chd-pad{position:relative;flex:1 1 0;min-width:0;display:flex;justify-content:center;align-items:center;padding:3px 0;border:1px solid var(--bd2);border-radius:10px;background:var(--bg);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #chd .chd-pad svg{max-width:100%;height:auto;pointer-events:none}
@@ -10140,6 +10149,40 @@ const CHD_NEXT={
   '14':[['10','Fm melts into C'],['15','Fm melts into C'],['8','Fm melts into C']],
   '15':[['11','Ab lifts back to C'],['14','Ab lifts back to C'],['8','Ab lifts back to C']],
 };
+// Songs that use (or nearly use) a progression. Checked against published chord charts (Dec 2026).
+// k: same = same chords · capo = same shapes with a capo · key = same progression in another key
+//    close = one chord different · part = in one part of the song
+const CHD_SONG_K={same:'Same chords',capo:'Same shapes with a capo',key:'Same progression, another key',close:'Close: one chord different',part:'In part of the song'};
+const CHD_SONGS={
+  '1':[{t:'Sweet Home Alabama',a:'Lynyrd Skynyrd',k:'same',n:'D – C – G riff, landing back on D'}],
+  '2':[{t:"Don't Let Me Be Misunderstood",a:'The Animals',k:'same',n:'Em – D – C – B (a plain B instead of B7)'},
+       {t:'Hit the Road Jack',a:'Ray Charles',k:'key',n:'Am – G – F – E'},
+       {t:'Sultans of Swing',a:'Dire Straits',k:'key',n:'Dm – C – Bb – A'}],
+  '3':[{t:'Lonely Day',a:'System of a Down',k:'close',n:'Em – C – G – B7: your Am becomes G. Often played Am – F – C – E7, tuned a half step down'}],
+  '5':[{t:'Breathe',a:'Pink Floyd',k:'same',n:'Verse: Em – A (often A7), on a loop'},
+       {t:'Rocket Man',a:'Elton John',k:'capo',n:'Verse: Em7 – A with capo 3 (sounds as Gm7 – C)'},
+       {t:'Wish You Were Here',a:'Pink Floyd',k:'part',n:'Intro: Em7 – G – Em7 – A7sus4'}],
+  '7':[{t:'Sgt. Pepper → With a Little Help from My Friends',a:'The Beatles',k:'part',n:'C – D – E, the lift into E between the two songs'}],
+  '10':[{t:'Breathe',a:'Pink Floyd',k:'part',n:'Chorus: Cmaj7 – Bm7 – Fmaj7 – G'}],
+  '12':[{t:"Babe I'm Gonna Leave You",a:'Led Zeppelin',k:'close',n:'Am – Am/G – D/F# – F, then E'},
+        {t:'Stairway to Heaven',a:'Led Zeppelin',k:'part',n:'Intro: Am – Am/G# – C/G – D/F# – Fmaj7 – G – Am, the same falling bass'}],
+  '14':[{t:'Creep',a:'Radiohead',k:'key',n:'G – B – C – Cm'}],
+};
+// Progressions from songs you like that aren't in the list yet: one tap adds them
+const CHD_SONG_ADD=[
+  {c:['Am','F','C','G'],t:'Otherside',a:'Red Hot Chili Peppers',n:'chorus'},
+  {c:['Am','F','C','E7'],t:'Lonely Day',a:'System of a Down',n:'verse · tuned a half step down'},
+  {c:['C','D','Am','G'],t:'Wish You Were Here',a:'Pink Floyd',n:'verse'},
+  {c:['Am','G','F','G'],t:'Stairway to Heaven',a:'Led Zeppelin',n:'final section'},
+];
+function _chSongsFor(p){return p.own?(p.song?[{...p.song,k:'same'}]:[]):(CHD_SONGS[p.id]||[]);}
+function chAddSong(i){
+  const x=CHD_SONG_ADD[i];if(!x)return;const own=(_chS().own||[]).slice();
+  if(own.some(o=>o.song&&o.song.t===x.t&&o.c.join()===x.c.join())){showToast('Already in your list');return;}
+  const id='o'+Date.now().toString(36);
+  own.push({id,c:x.c.slice(),m:x.t+' · '+x.a,song:{t:x.t,a:x.a,n:x.n}});_chSave({own});_chOpen=id;chRender();
+  showToast('Added: '+x.t);setTimeout(()=>{const c=el('chc-'+id);if(c)c.scrollIntoView({block:'nearest',behavior:'smooth'});},60);
+}
 const CHD_ST=[['','Not started'],['learn','Learning'],['ok','Okay'],['solid','Solid']];
 function _chS(){const d={st:{},best:{},bpm:70,beats:4,pat:'bar',gtr:true,clk:true,own:[]};const v=S.chords&&typeof S.chords==='object'?S.chords:{};return Object.assign(d,v);}
 function _chSave(patch){const v=Object.assign(_chS(),patch||{});S.chords=v;clearTimeout(window._chSvT);window._chSvT=setTimeout(()=>saveSetting('chords',v),500);}
@@ -10367,7 +10410,7 @@ function _chFavBtn(id){const on=!!(_chS().fav||{})[id];return`<button class="chd
 function chVibe(k){_chVibe=_chVibe===k?'':k;chRender();}
 function _chHard(x){const l=CHD_LIB[x];return!l||!!(l.barre||l.alt);}
 function _chEasy(p){return p.c.every(x=>!_chHard(x));}
-function _chVibeOk(p){return!_chVibe||(_chVibe==='easy'?_chEasy(p):_chVibe==='fav'?!!(_chS().fav||{})[p.id]:(p.v||[]).includes(_chVibe));}
+function _chVibeOk(p){return!_chVibe||(_chVibe==='songs'?_chSongsFor(p).length>0:_chVibe==='easy'?_chEasy(p):_chVibe==='fav'?!!(_chS().fav||{})[p.id]:(p.v||[]).includes(_chVibe));}
 function _chStLbl(st){return(CHD_ST.find(x=>x[0]===(st||''))||CHD_ST[0])[1];}
 function _chVibeTxt(p){return(p.v||[]).map(v=>(CHD_VIBES.find(x=>x[0]===v)||['',''])[1]).filter(Boolean).join(' · ')||p.m||'';}
 // ── what goes well next ──
@@ -10409,13 +10452,14 @@ function _chCardHTML(p,s,learn){
     ${_chPadsHTML(p,s.shapes!==false)}
     <div class="chd-cr3">${_chFavBtn(p.id)}<button class="chd-st st-${st||'none'}" onclick="chStatus('${p.id}')" title="Not started → Learning → Okay → Solid">${_chStLbl(st)}</button></div>
     <div class="chd-meta"><span class="chd-spd" data-p="${p.id}">${sp?`Your speed: <b>${sp}</b> BPM`:'Your speed: not set yet'}</span>${p.sc?` · Freestyle over it: ${_chEsc(p.sc)}`:''}</div>
+    ${(()=>{const sg=_chSongsFor(p);return sg.length?`<div class="chd-sg"><div class="chd-nxh">♫ In songs</div>${sg.map(x=>`<div class="chd-sgr"><b>${_chEsc(x.t)}</b> <span class="chd-sga">${_chEsc(x.a)}</span><span class="chd-sgk k-${x.k}">${CHD_SONG_K[x.k]||''}</span><div class="chd-sgn">${_chEsc(x.n||'')}</div></div>`).join('')}</div>`:'';})()}
     ${nx.length?`<div class="chd-nx"><div class="chd-nxh">Goes well next</div>${nx.map(n=>{const q=all.find(x=>x.id===n.id);if(!q)return'';const jk='j'+p.id+'>'+n.id,jp=P&&P.id===jk;
       return`<div class="chd-nxr"><button class="chd-nxp" onclick="chOpenCard('${n.id}')"><b>${q.own?'✎':n.id}</b> ${q.c.map(_chEsc).join(' – ')}</button><span class="chd-nxw">${_chEsc(n.why)}</span><button class="chd-join${jp?' on':''}" onclick="chJoin('${p.id}','${n.id}')">${jp?'■':'▶'} Hear the join</button></div>`;}).join('')}</div>`:''}
     ${p.own?`<button class="chd-tg chd-delown" onclick="chDelOwn('${p.id}')">Delete this progression</button>`:''}
   </div>`;
 }
 function _chRowHTML(p,s){const st=s.st[p.id]||'';
-  return`<div class="chd-rw">${_chFavBtn(p.id)}<button class="chd-row" id="chr-${p.id}" onclick="chOpenCard('${p.id}')"><span class="chd-num">${p.own?'✎':p.id}</span><span class="chd-rn">${p.c.map(_chEsc).join(' – ')}</span><span class="chd-rv">${_chEsc(_chVibeTxt(p))}</span><span class="chd-dot st-${st||'none'}" title="${_chStLbl(st)}"></span></button></div>`;}
+  return`<div class="chd-rw">${_chFavBtn(p.id)}<button class="chd-row" id="chr-${p.id}" onclick="chOpenCard('${p.id}')"><span class="chd-num">${p.own?'✎':p.id}</span><span class="chd-rn">${p.c.map(_chEsc).join(' – ')}</span><span class="chd-rv">${_chSongsFor(p).length?'<i class="chd-rs" title="In songs">♫</i>':''}${_chEsc(_chVibeTxt(p))}</span><span class="chd-dot st-${st||'none'}" title="${_chStLbl(st)}"></span></button></div>`;}
 function _chFoldHTML(k,title,sub,body,def){
   const open=k in _chFold?_chFold[k]:def;
   return`<details class="chd-fold" id="chf-${k}"${open?' open':''} ontoggle="_chFold['${k}']=this.open"><summary>${title}<small>${sub}</small></summary><div class="chd-fb">${body}</div></details>`;
@@ -10455,9 +10499,11 @@ function chRender(){
       <div class="chd-h">Learning now <small>${learn.length?`${learn.length} of up to 3 · tap a chord to play it, ▶ to loop it`:'Open a progression and set it to Learning to pin it here (up to 3)'}</small></div>
       ${learn.map(p=>_chCardHTML(p,s,true)).join('')}
       <div class="chd-h">All progressions <small>tap one to open it · filter by feel</small></div>
-      <div class="chd-vibes">${[['','All'],['fav','★ Favourites']].concat(CHD_VIBES,[['easy','Easy shapes']]).map(([k,l])=>`<button class="chd-vb${_chVibe===k?' on':''}" onclick="chVibe('${k}')">${l}</button>`).join('')}</div>
+      <div class="chd-vibes">${[['','All'],['fav','★ Favourites'],['songs','♫ In songs']].concat(CHD_VIBES,[['easy','Easy shapes']]).map(([k,l])=>`<button class="chd-vb${_chVibe===k?' on':''}" onclick="chVibe('${k}')">${l}</button>`).join('')}</div>
       <div class="chd-list">${rest.map(p=>p.id===_chOpen?_chCardHTML(p,s,false):_chRowHTML(p,s)).join('')||(_chVibe==='fav'?'<div class="chd-none">No favourites yet. Tap ☆ next to a progression.</div>':'<div class="chd-none">None here. Try another feel.</div>')}</div>
-      ${_chFoldHTML('own','＋ Add your own','a progression you heard somewhere',`<div class="chd-add"><input id="chd-new" placeholder="Am – F – C – G" aria-label="New progression"><input id="chd-newm" placeholder="Feel (optional)" aria-label="Feel"><button onclick="chAddOwn()">Add</button></div>`,false)}
+      ${_chFoldHTML('own','＋ Add your own','a progression you heard somewhere',`<div class="chd-add"><input id="chd-new" placeholder="Am – F – C – G" aria-label="New progression"><input id="chd-newm" placeholder="Feel (optional)" aria-label="Feel"><button onclick="chAddOwn()">Add</button></div>
+        <div class="chd-nxh" style="margin-top:10px">From songs you might like</div>
+        ${CHD_SONG_ADD.map((x,i)=>{const had=(s.own||[]).some(o=>o.song&&o.song.t===x.t&&o.c.join()===x.c.join());return`<button class="chd-sug" onclick="chAddSong(${i})"${had?' disabled':''}><b>${x.c.join(' – ')}</b> ${had?'✓ added':''}<small>${_chEsc(x.t)} · ${_chEsc(x.a)} · ${_chEsc(x.n)}</small></button>`;}).join('')}`,false)}
       ${_chFoldHTML('songs','Songs',songs.length?songs.length+' saved · progressions chained into sections':'chain progressions into verse, chorus, bridge',_chSongsHTML(s),!!(songs.length||window._chSE))}
       ${_chFoldHTML('drill','Change drill','one minute, one switch: count the clean changes',`<div class="chd-drill" id="chd-drill">${_chDrillHTML(allCh)}</div>`,!!_ch.drill)}
       ${_chFoldHTML('all','All chords','tap one to see it big and hear it',`<div class="chd-grid">${allCh.map(x=>`<button class="chd-gi" onclick="chChord('${_chEsc(x)}')">${_chDiagram(CHD_LIB[x],x,false)}</button>`).join('')}</div>`,false)}
