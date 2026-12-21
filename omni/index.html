@@ -946,6 +946,71 @@ body.chd-on #toast{z-index:8200}
 #chd .chd-mini.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--bg))}
 #chd .chd-nowt{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 #chd .chd-nowt .chd-nown{font-size:34px}
+#chd .chd-pads{display:flex;gap:5px;margin-top:8px}
+#chd .chd-pad{position:relative;flex:1 1 0;min-width:0;display:flex;justify-content:center;align-items:center;padding:3px 0;border:1px solid var(--bd2);border-radius:10px;background:var(--bg);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#chd .chd-pad svg{max-width:100%;height:auto;pointer-events:none}
+#chd .chd-pad.noshape{min-height:60px}
+#chd .chd-pad b{font-size:20px;font-weight:800;pointer-events:none}
+#chd .chd-pad .chd-dn{font-size:13px}
+#chd .chd-pad.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--bg))}
+#chd .chd-pad.hit{animation:chdHit .35s ease-out}
+@keyframes chdHit{0%{background:color-mix(in srgb,var(--acc) 45%,var(--bg));transform:scale(.95)}100%{transform:scale(1)}}
+#chd .chd-zm{position:absolute;top:0;right:0;width:32px;height:32px;border:none;background:none;color:var(--tx4);font-size:13px;display:flex;align-items:flex-start;justify-content:flex-end;padding:2px 4px;cursor:zoom-in}
+#chd .chd-card.open{padding:10px}
+#chd .chd-card.learn{border:2px solid var(--acc)}
+#chd .chd-cm{flex:1;min-width:0}
+#chd .chd-names{font-size:15px;font-weight:800}
+#chd .chd-cm .chd-mood{font-size:12px;color:var(--tx3);font-style:italic}
+#chd .chd-x{min-width:32px;min-height:32px;border:none;background:none;color:var(--tx4);font-size:15px;cursor:pointer}
+#chd .chd-meta{font-size:11px;color:var(--tx4);margin-top:6px;line-height:1.5}
+#chd .chd-meta b{color:var(--tx2)}
+#chd .chd-nx{margin-top:8px;border-top:1px solid var(--bd);padding-top:6px}
+#chd .chd-nxh{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--tx4);margin-bottom:5px}
+#chd .chd-nxr{display:flex;align-items:center;gap:6px;margin-bottom:5px;flex-wrap:wrap}
+#chd .chd-nxp{min-height:32px;padding:0 8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:12px;cursor:pointer}
+#chd .chd-nxw{flex:1;min-width:110px;font-size:11px;color:var(--tx3)}
+#chd .chd-join{min-height:32px;padding:0 10px;border:1px solid var(--acc);border-radius:16px;background:none;color:var(--acc);font-size:11px;font-weight:700;cursor:pointer}
+#chd .chd-join.on{background:var(--acc);color:#fff}
+#chd .chd-delown{margin-top:8px}
+#chd .chd-row{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 10px;margin-bottom:5px;border:1px solid var(--bd);border-radius:10px;background:var(--sur);color:var(--tx);text-align:left;cursor:pointer}
+#chd .chd-rn{flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chd .chd-rv{font-size:11px;color:var(--tx4);white-space:nowrap}
+#chd .chd-dot{width:9px;height:9px;border-radius:50%;background:var(--bd2);flex-shrink:0}
+#chd .chd-dot.st-ok{background:#4dabf7}#chd .chd-dot.st-solid{background:#51cf66}
+#chd .chd-list .chd-card{margin-bottom:5px}
+#chd .chd-vibes{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin:0 0 8px;padding-bottom:2px}
+#chd .chd-vb{flex-shrink:0;min-height:32px;padding:0 11px;border:1px solid var(--bd);border-radius:16px;background:var(--sur);color:var(--tx3);font-size:12px;font-weight:700;cursor:pointer}
+#chd .chd-vb.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#chd .chd-none{font-size:12px;color:var(--tx4);padding:6px 2px 10px;line-height:1.5}
+#chd .chd-fold{background:var(--sur);border:1px solid var(--bd);border-radius:12px;margin-top:10px}
+#chd .chd-fold summary{list-style:none;cursor:pointer;display:block;padding:10px 12px;font-size:13px;font-weight:800}
+#chd .chd-fold summary::-webkit-details-marker{display:none}
+#chd .chd-fold summary::before{content:'▸ ';color:var(--tx4)}
+#chd .chd-fold[open] summary::before{content:'▾ '}
+#chd .chd-fold summary small{display:block;font-weight:500;font-size:11px;color:var(--tx4);margin-left:14px}
+#chd .chd-fb{padding:0 10px 10px}
+#chd .chd-fb .chd-drill{border:none;padding:0;background:none}
+#chd .chd-now{position:sticky;top:-10px;z-index:3;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+#chd .chd-nowh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--tx4);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+#chd .chd-stop{flex-shrink:0;min-height:32px;padding:0 12px;border:none;border-radius:16px;background:#c92a2a;color:#fff;font-size:12px;font-weight:700;cursor:pointer}
+#chd .chd-secn{color:var(--acc);font-weight:700}
+#chd .chd-song{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
+#chd .chd-sgm{flex:1;min-width:0}
+#chd .chd-sgm small{display:block;font-size:11px;color:var(--tx4);margin-top:2px}
+#chd .chd-fb>.chd-tap{margin-top:8px}
+#chd .chd-se{display:flex;flex-direction:column;gap:6px}
+#chd .chd-sen{min-height:36px;border:1px solid var(--bd2);border-radius:8px;background:var(--bg);color:var(--tx);padding:0 9px;font-size:14px;font-weight:700}
+#chd .chd-ser{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:5px;border:1px solid var(--bd);border-radius:10px;background:var(--bg)}
+#chd .chd-sek{width:16px;font-size:11px;color:var(--tx4);font-weight:800;text-align:center}
+#chd .chd-ser select,#chd .chd-sea select{min-height:32px;border:1px solid var(--bd);border-radius:8px;background:var(--sur);color:var(--tx);font-size:12px;padding:0 4px;max-width:100%}
+#chd .chd-sep{flex:1;min-width:120px}
+#chd .chd-rep{display:flex;align-items:center;gap:2px}
+#chd .chd-rep button{min-width:32px;min-height:32px;border:1px solid var(--bd);border-radius:8px;background:var(--sur);color:var(--tx2);font-size:15px}
+#chd .chd-rep b{min-width:26px;text-align:center;font-size:13px}
+#chd .chd-sea{display:flex;flex-direction:column;gap:5px;margin-top:4px}
+#chd .chd-sug{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;min-height:36px;padding:4px 10px;border:1px dashed var(--acc);border-radius:10px;background:none;color:var(--tx);font-size:13px;text-align:left;cursor:pointer}
+#chd .chd-sug small{font-size:11px;color:var(--tx3);width:100%}
+#chd .chd-seb{display:flex;gap:6px;margin-top:6px}
 #chd .chd-card{background:var(--sur);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;margin-bottom:8px}
 #chd .chd-card.on{border-color:var(--acc)}
 #chd .chd-cr1{display:flex;align-items:center;gap:8px}
@@ -10045,10 +10110,31 @@ const CHD_DEF=[
 const CHD_OPEN=[40,45,50,55,59,64];
 const CHD_PAT={bar:{l:'One per bar',ev:[[0,'D']]},beat:{l:'Every beat',ev:[[0,'D'],[1,'D'],[2,'D'],[3,'D']]},
   pat:{l:'D · D U · U D U',ev:[[0,'D'],[1,'D'],[1.5,'U'],[2.5,'U'],[3,'D'],[3.5,'U']]}};
+const CHD_VIBES=[['dark','Dark'],['bright','Bright'],['dreamy','Dreamy'],['mel','Melancholic'],['tense','Tense'],['groovy','Groovy']];
+const CHD_V={'1':['bright'],'2':['dark'],'3':['dark','mel'],'4':['tense'],'5':['groovy'],'6':['dreamy'],'7':['bright'],'8':['tense','groovy'],
+  '9':['bright','dreamy'],'10':['dreamy'],'11':['mel'],'12':['mel'],'13':['dark','tense'],'14':['bright','mel'],'15':['dark','tense']};
+// last chord of one → first chord of the next, with the reason in plain words
+const CHD_NEXT={
+  '1':[['6','D pulls home to G'],['4','D pulls home to G'],['7','D steps up to E']],
+  '2':[['3','B7 pulls into Em'],['5','B7 pulls into Em'],['13','B7 pulls into Em']],
+  '3':[['2','B7 pulls into Em'],['5','B7 pulls into Em'],['13','B7 pulls into Em']],
+  '4':[['6','C settles back on G'],['1','C climbs to D'],['9','C carries straight over']],
+  '5':[['1','A pulls into D'],['3','A falls back to Em'],['2','A falls back to Em']],
+  '6':[['4','Dsus4 resolves to G'],['1','Dsus4 settles into D'],['3','Dsus4 slips into Em']],
+  '7':[['12','E pulls into Am'],['2','E turns dark into Em'],['13','E turns into Em, tense']],
+  '8':[['10','G pulls home to C'],['11','G pulls home to C'],['14','G pulls home to C']],
+  '9':[['6','D pulls into G'],['4','D pulls into G'],['3','D slips into Em']],
+  '10':[['11','Fmaj7 settles back on C'],['14','Fmaj7 settles back on C'],['8','Fmaj7 settles back on C']],
+  '11':[['10','Fm melts into C'],['15','Fm melts into C'],['8','Fm melts into C']],
+  '12':[['7','F falls a half step into E'],['13','F falls a half step into Em'],['11','F settles back on C']],
+  '13':[['2','F falls into Em'],['3','F falls into Em'],['7','F falls into E']],
+  '14':[['10','Fm melts into C'],['15','Fm melts into C'],['8','Fm melts into C']],
+  '15':[['11','Ab lifts back to C'],['14','Ab lifts back to C'],['8','Ab lifts back to C']],
+};
 const CHD_ST=[['','Not started'],['learn','Learning'],['ok','Okay'],['solid','Solid']];
 function _chS(){const d={st:{},best:{},bpm:70,beats:4,pat:'bar',gtr:true,clk:true,own:[]};const v=S.chords&&typeof S.chords==='object'?S.chords:{};return Object.assign(d,v);}
 function _chSave(patch){const v=Object.assign(_chS(),patch||{});S.chords=v;clearTimeout(window._chSvT);window._chSvT=setTimeout(()=>saveSetting('chords',v),500);}
-function _chProgs(){return CHD_DEF.concat((_chS().own||[]).map(o=>({...o,own:true})));}
+function _chProgs(){return CHD_DEF.map(p=>({...p,v:CHD_V[p.id]||[]})).concat((_chS().own||[]).map(o=>({...o,own:true})));}
 function _chEsc(s){return _wkEsc(String(s==null?'':s));}
 // ── diagrams ──
 function _chDiagram(sh,name,big){
@@ -10124,58 +10210,199 @@ function _chClick(t,acc){
 function chHear(name){const c=_chCtx();if(!c)return;const go=()=>_chStrum(name,c.currentTime+.03,'D',1.1);if(_ch.ready)go();else _chLoad().then(go);}
 // ── metronome + play-along (one clock for both) ──
 // play = {prog (or null for click only), bar index (-1 = count-in)}
-async function chPlay(id){
-  if(_ch.play&&_ch.play.id===id){chStop();return;}
-  chStop();const c=_chCtx();if(!c){showToast('Sound is not available in this browser');return;}
-  if(id&&!_ch.ready){showToast('Loading the guitar…',1200);await _chLoad();if(_ch.play)return;}
-  const p=id?_chProgs().find(x=>x.id===id):null;
-  _ch.play={id,p,bar:p?-1:0};_ch.next=c.currentTime+.08;_ch.step=0;
+// ── playback: the metronome, a progression on a loop, the join between two, or a song ──
+// P = {id, kind:'met'|'prog'|'join'|'song', seq:[{ch,pid,i,sec,rep}], loop, bar (-1 = count-in), song}
+function _chSeq(p,extra){return p.c.map((ch,i)=>Object.assign({ch,pid:p.id,i},extra||{}));}
+async function _chGo(P){
+  const c=_chCtx();if(!c){showToast('Sound is not available in this browser');return;}
+  const tok=_ch.tok=(_ch.tok||0)+1;
+  if(P.seq&&!_ch.ready){showToast('Loading the guitar…',1200);await _chLoad();if(tok!==_ch.tok)return;}
+  _ch.play=P;_ch.next=c.currentTime+.08;_ch.step=0;
   _ch.t=setInterval(_chSched,25);_chSched();chRender();
 }
-function chStop(){clearInterval(_ch.t);_ch.t=null;_ch.play=null;if(el('chd'))chRender();}
+function chPlay(id){
+  const key=id||'met';
+  if(_ch.play&&_ch.play.id===key){chStop();return;}
+  chStop();
+  if(!id){_chGo({id:'met',kind:'met',seq:null,loop:true,bar:0});return;}
+  const p=_chProgs().find(x=>x.id===id);if(!p)return;
+  _chLast=id;const sp=(_chS().speed||{})[id];if(sp)chBpm(sp);
+  _chGo({id:key,kind:'prog',seq:_chSeq(p),loop:true,bar:-1});
+}
+// last two bars of one progression into the first two of the next, once
+function chJoin(a,b){
+  const key='j'+a+'>'+b;if(_ch.play&&_ch.play.id===key){chStop();return;}chStop();
+  const A=_chProgs().find(x=>x.id===a),B=_chProgs().find(x=>x.id===b);if(!A||!B)return;
+  _chGo({id:key,kind:'join',seq:_chSeq(A).slice(-2).concat(_chSeq(B).slice(0,2)),loop:false,bar:-1,a,b});
+}
+function chStop(){_ch.tok=(_ch.tok||0)+1;clearInterval(_ch.t);clearTimeout(_ch.endT);_ch.t=null;_ch.play=null;_chMarkPads(null);if(el('chd'))chRender();}
 function _chSched(){
-  const c=_ch.ctx,P=_ch.play;if(!c||!P)return;const s=_chS(),beats=+s.beats||4,spb=60/(+s.bpm||70);
+  const c=_ch.ctx,P=_ch.play;if(!c||!P||P.done)return;const s=_chS(),beats=+s.beats||4,spb=60/(+s.bpm||70);
   if(_ch.next<c.currentTime-.03)_ch.next=c.currentTime+.05;   // came back after a pause: carry on from now, don't rush to catch up
   while(_ch.next<c.currentTime+.15){
+    if(P.seq&&!P.loop&&P.bar>=P.seq.length){
+      P.done=true;const t=_ch.next;_ch.endT=setTimeout(()=>{if(_ch.play===P)chStop();},Math.max(0,(t-c.currentTime)*1000)+1400);return;}
     const e=_ch.step,beat=e/2;
-    if(e===0){const bar=P.bar,t=_ch.next;setTimeout(()=>_chShowBar(bar),Math.max(0,(t-c.currentTime)*1000));}
-    if(e%2===0&&(s.clk||P.bar<0||!P.p))_chClick(_ch.next,e===0);
-    if(P.p&&P.bar>=0&&s.gtr){const ch=P.p.c[P.bar%P.p.c.length];(CHD_PAT[s.pat]||CHD_PAT.bar).ev.forEach(([b,d])=>{if(b===beat&&b<beats)_chStrum(ch,_ch.next,d);});}
+    if(e===0){const bar=P.bar,t=_ch.next;setTimeout(()=>{if(_ch.play===P)_chShowBar(bar);},Math.max(0,(t-c.currentTime)*1000));}
+    if(e%2===0&&(s.clk||P.bar<0||!P.seq))_chClick(_ch.next,e===0);
+    if(P.seq&&P.bar>=0&&s.gtr){const en=P.seq[P.bar%P.seq.length];(CHD_PAT[s.pat]||CHD_PAT.bar).ev.forEach(([b,d])=>{if(b===beat&&b<beats)_chStrum(en.ch,_ch.next,d);});}
     _ch.next+=spb/2;_ch.step++;
     if(_ch.step>=beats*2){_ch.step=0;P.bar++;}
   }
 }
+function _chMarkPads(en){
+  document.querySelectorAll('#chd .chd-pad.on').forEach(x=>x.classList.remove('on'));
+  if(en){const q=document.querySelector(`#chc-${CSS.escape(en.pid)} .chd-pad[data-i="${en.i}"]`);if(q)q.classList.add('on');}
+}
 function _chShowBar(bar){
   const P=_ch.play;if(!P||!el('chd'))return;
-  if(!P.p){const b=el('chd-beat');if(b){b.classList.remove('on');void b.offsetWidth;b.classList.add('on');}return;}
-  const n=P.p.c.length,box=el('chd-now');if(!box)return;
-  const row=k=>`<div class="chd-shapes">${P.p.c.map((x,i)=>`<div class="chd-mini${i===k?' on':''}">${_chDiagram(CHD_LIB[x],x,'mini')}</div>`).join('')}</div>`;
-  if(bar<0){box.innerHTML=`<div class="chd-cnt">Count-in… <b>${_chEsc(P.p.c[0])}</b> first</div>`+row(0);return;}
-  const cur=P.p.c[bar%n],nx=P.p.c[(bar+1)%n];
-  box.innerHTML=`<div class="chd-nowt"><span class="chd-nowl">Now · bar ${bar%n+1} of ${n}</span><span class="chd-nown">${_chEsc(cur)}</span><span class="chd-nxt">Next: <b>${_chEsc(nx)}</b></span></div>`+row(bar%n);
+  if(!P.seq){const b=el('chd-beat');if(b){b.classList.remove('on');void b.offsetWidth;b.classList.add('on');}return;}
+  const box=el('chd-now');if(!box)return;
+  const n=P.seq.length,k=bar<0?0:bar%n,en=P.seq[k];
+  const nx=(!P.loop&&k+1>=n)?null:P.seq[(k+1)%n];
+  let row,idx,head;
+  if(P.kind==='join'){row=P.seq.map(x=>x.ch);idx=k;head=`The join · ${_chEsc(P.a)} → ${_chEsc(P.b)}`;}
+  else{const p=_chProgs().find(x=>x.id===en.pid);row=p?p.c:[en.ch];idx=en.i;
+    if(P.kind==='song'){const sec=P.song.secs[en.sec];head=`${_chEsc(P.song.name||'Song')} · ${_chEsc(sec.l)} · ${_chEsc(en.pid)}${sec.x>1?` · ${en.rep+1} of ${sec.x}`:''}`;}
+    else head=`Progression ${_chEsc(en.pid)} · looping`;}
+  let next=nx?`Next: <b>${_chEsc(nx.ch)}</b>`:'Last bar';
+  if(P.kind==='song'&&nx&&nx.sec!==en.sec)next=`<span class="chd-secn">${_chEsc(P.song.secs[nx.sec].l)} next ▸ <b>${_chEsc(nx.ch)}</b></span>`;
+  if(P.kind==='join'&&nx&&nx.pid!==en.pid)next=`<span class="chd-secn">Into ${_chEsc(nx.pid)} ▸ <b>${_chEsc(nx.ch)}</b></span>`;
+  box.innerHTML=`<div class="chd-nowh"><span>${head}</span><button class="chd-stop" onclick="chStop()">■ Stop</button></div>`+
+    (bar<0?`<div class="chd-cnt">Count-in… <b>${_chEsc(P.seq[0].ch)}</b> first</div>`:`<div class="chd-nowt"><span class="chd-nown">${_chEsc(en.ch)}</span><span class="chd-nxt">${next}</span></div>`)+
+    `<div class="chd-shapes">${row.map((x,i)=>`<div class="chd-mini${i===idx?' on':''}">${_chDiagram(CHD_LIB[x],x,'mini')}</div>`).join('')}</div>`;
+  _chMarkPads(bar<0?null:en);
 }
-function chBpm(v){v=Math.max(30,Math.min(220,Math.round(+v)||70));_chSave({bpm:v});const a=el('chd-bpmv'),b=el('chd-bpmr');if(a)a.textContent=v;if(b&&+b.value!==v)b.value=v;}
+// The speed belongs to the progression you're playing (or last played by hand)
+function chBpm(v){
+  v=Math.max(30,Math.min(220,Math.round(+v)||70));
+  const P=_ch.play,pid=P&&P.kind==='prog'?P.id:(P?null:_chLast);const patch={bpm:v};
+  if(pid){const sp={...(_chS().speed||{})};sp[pid]=v;patch.speed=sp;}
+  _chSave(patch);const a=el('chd-bpmv'),b=el('chd-bpmr');if(a)a.textContent=v;if(b&&+b.value!==v)b.value=v;
+  if(pid)document.querySelectorAll(`#chd .chd-spd[data-p="${pid}"]`).forEach(x=>x.innerHTML=`Your speed: <b>${v}</b> BPM`);
+}
 function chTap(){const n=performance.now();_ch.taps=_ch.taps.filter(t=>n-t<2500);_ch.taps.push(n);
   if(_ch.taps.length>=3){const d=[];for(let i=1;i<_ch.taps.length;i++)d.push(_ch.taps[i]-_ch.taps[i-1]);chBpm(60000/(d.reduce((a,b)=>a+b,0)/d.length));}
   else showToast('Keep tapping…',700);}
 function chOpt(k,v){const p={};p[k]=v;_chSave(p);chRender();}
 // ── page ──
-function openChords(){_chLoad();let o=el('chd');if(!o){o=document.createElement('div');o.id='chd';document.body.appendChild(o);}document.body.classList.add('chd-on');chRender();}
+let _chOpen=null,_chLast=null,_chVibe='';const _chFold={};
+function openChords(){_chLoad();let o=el('chd');if(!o){o=document.createElement('div');o.id='chd';document.body.appendChild(o);_chPadEvents(o);}document.body.classList.add('chd-on');chRender();}
 function closeChords(){chStop();clearInterval(_ch.drill&&_ch.drill.t);_ch.drill=null;el('chd')?.remove();el('chd-sh')?.remove();document.body.classList.remove('chd-on');}
-function chStatus(id){const s=_chS(),st={...s.st};const i=CHD_ST.findIndex(x=>x[0]===(st[id]||''));st[id]=CHD_ST[(i+1)%CHD_ST.length][0];if(!st[id])delete st[id];_chSave({st});chRender();}
+// Pads: sound on touch-down (no waiting for the finger to lift); hold, or the corner, opens the shape big
+function _chPadHit(pad){
+  const ch=pad.dataset.ch,pid=pad.dataset.pid,c=_chCtx();
+  if(c){if(_ch.ready)_chStrum(ch,c.currentTime+.005,'D',1.1);else _chLoad().then(()=>_chStrum(ch,c.currentTime+.01,'D',1.1));}
+  pad.classList.remove('hit');void pad.offsetWidth;pad.classList.add('hit');
+  if(_chLast!==pid){_chLast=pid;const sp=(_chS().speed||{})[pid];if(sp&&!_ch.play)chBpm(sp);}
+}
+function _chPadEvents(o){
+  let hold=null,x0=0,y0=0;const end=()=>{clearTimeout(hold);hold=null;};
+  o.addEventListener('pointerdown',e=>{
+    if(e.target.closest('.chd-zm'))return;
+    const pad=e.target.closest('.chd-pad');if(!pad||e.button>0)return;
+    _chPadHit(pad);x0=e.clientX;y0=e.clientY;
+    end();hold=setTimeout(()=>{hold=null;chChord(pad.dataset.ch,true);},550);
+  });
+  o.addEventListener('pointermove',e=>{if(hold&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)end();});
+  o.addEventListener('pointerup',end);o.addEventListener('pointercancel',end);
+  o.addEventListener('click',e=>{const z=e.target.closest('.chd-zm');if(z){e.stopPropagation();chChord(z.dataset.zoom,true);}});
+  o.addEventListener('contextmenu',e=>{if(e.target.closest('.chd-pad'))e.preventDefault();});
+  o.addEventListener('keydown',e=>{const pad=e.target.closest&&e.target.closest('.chd-pad');if(pad&&(e.key==='Enter'||e.key===' ')){e.preventDefault();_chPadHit(pad);}});
+}
+// keys 1–8 play the chords of the progression last touched
+document.addEventListener('keydown',e=>{
+  if(!el('chd')||el('chd-sh')||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(/INPUT|SELECT|TEXTAREA/.test((document.activeElement||{}).tagName||''))return;
+  const n=+e.key;if(!(n>=1&&n<=8)||!_chLast)return;
+  const pad=document.querySelector(`#chc-${CSS.escape(_chLast)} .chd-pad[data-i="${n-1}"]`);if(pad){e.preventDefault();_chPadHit(pad);}
+});
+function chStatus(id){
+  const s=_chS(),st={...s.st};const i=CHD_ST.findIndex(x=>x[0]===(st[id]||''));const nv=CHD_ST[(i+1)%CHD_ST.length][0];
+  if(nv==='learn'&&Object.values(st).filter(v=>v==='learn').length>=3)showToast('Already learning 3. Fewer at once usually sticks better',2800);
+  if(st[id]==='learn'&&nv!=='learn')_chOpen=id;   // leaves "Learning now": stays open in the list
+  if(nv)st[id]=nv;else delete st[id];
+  _chSave({st});chRender();
+}
+function chOpenCard(id){
+  if(id){const s=_chS(),p=_chProgs().find(x=>x.id===id);if(!p)return;
+    if(s.st[id]!=='learn'){_chOpen=id;if(_chVibe&&!_chVibeOk(p))_chVibe='';}
+    _chLast=id;const sp=(s.speed||{})[id];if(sp&&!_ch.play)chBpm(sp);}
+  else _chOpen=null;
+  chRender();
+  if(id)setTimeout(()=>{const c=el('chc-'+id);if(c)c.scrollIntoView({block:'nearest',behavior:'smooth'});},30);
+}
+function chVibe(k){_chVibe=_chVibe===k?'':k;chRender();}
+function _chHard(x){const l=CHD_LIB[x];return!l||!!(l.barre||l.alt);}
+function _chEasy(p){return p.c.every(x=>!_chHard(x));}
+function _chVibeOk(p){return!_chVibe||(_chVibe==='easy'?_chEasy(p):(p.v||[]).includes(_chVibe));}
+function _chStLbl(st){return(CHD_ST.find(x=>x[0]===(st||''))||CHD_ST[0])[1];}
+function _chVibeTxt(p){return(p.v||[]).map(v=>(CHD_VIBES.find(x=>x[0]===v)||['',''])[1]).filter(Boolean).join(' · ')||p.m||'';}
+// ── what goes well next ──
+const _CHN={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11};
+function _chRoot(ch){const m=String(ch).match(/^([A-G][#b]?)/);return m?_CHN[m[1]]:null;}
+function _chJoinWhy(a,b){
+  const ra=_chRoot(a),rb=_chRoot(b);if(ra==null||rb==null)return null;
+  const d=(rb-ra+12)%12,minor=/^[A-G][#b]?m(?!aj)/.test(a);
+  if(a===b)return{t:a+' carries straight over',w:3};
+  if(d===5)return{t:a+' pulls into '+b,w:5};
+  if(d===11)return{t:a+' falls a half step into '+b,w:4};
+  if(d===7)return minor?{t:a+' melts into '+b,w:4}:{t:a+' settles back on '+b,w:2};
+  if(d===0)return{t:a+' turns into '+b,w:2};
+  if(d===2)return{t:a+' steps up to '+b,w:1};
+  return null;
+}
+function _chNextCalc(pid,pool){
+  const p=_chProgs().find(x=>x.id===pid);if(!p)return[];const a=p.c[p.c.length-1],out=[];
+  pool.forEach(q=>{if(q.id===pid)return;const w=_chJoinWhy(a,q.c[0]);if(w)out.push({id:q.id,why:w.t,w:w.w});});
+  return out.sort((x,y)=>y.w-x.w).slice(0,3);
+}
+function _chNext(pid){
+  const cur=CHD_NEXT[pid],all=_chProgs();
+  if(cur)return cur.map(([id,why])=>({id,why})).concat(_chNextCalc(pid,all.filter(q=>q.own))).slice(0,4);
+  return _chNextCalc(pid,all);
+}
+// ── cards ──
+function _chPadsHTML(p,shapes){
+  return`<div class="chd-pads">${p.c.map((x,i)=>`<div class="chd-pad${shapes?'':' noshape'}" data-ch="${_chEsc(x)}" data-pid="${p.id}" data-i="${i}" role="button" tabindex="0" aria-label="Play ${_chEsc(x)}">${shapes?_chDiagram(CHD_LIB[x],x,'mini'):`<b>${_chEsc(x)}</b>`}<button class="chd-zm" data-zoom="${_chEsc(x)}" aria-label="Show ${_chEsc(x)} big">⤢</button></div>`).join('')}</div>`;
+}
+function _chCardHTML(p,s,learn){
+  const st=s.st[p.id]||'',P=_ch.play,playing=P&&P.id===p.id,sp=(s.speed||{})[p.id],nx=_chNext(p.id),all=_chProgs();
+  return`<div class="chd-card open${learn?' learn':''}${playing?' on':''}" id="chc-${p.id}">
+    <div class="chd-cr1"><span class="chd-num">${p.own?'★':p.id}</span>
+      <div class="chd-cm"><div class="chd-names">${p.c.map(_chEsc).join(' – ')}</div><div class="chd-mood">${_chEsc(p.m||'')}</div></div>
+      <button class="chd-st st-${st||'none'}" onclick="chStatus('${p.id}')" title="Not started → Learning → Okay → Solid">${_chStLbl(st)}</button>
+      <button class="chd-play" onclick="chPlay('${p.id}')" aria-label="${playing?'Stop':'Play on a loop'}">${playing?'■':'▶'}</button>
+      ${learn?'':`<button class="chd-x" onclick="chOpenCard(null)" aria-label="Fold">⌃</button>`}
+    </div>
+    ${_chPadsHTML(p,s.shapes!==false)}
+    <div class="chd-meta"><span class="chd-spd" data-p="${p.id}">${sp?`Your speed: <b>${sp}</b> BPM`:'Your speed: not set yet'}</span>${p.sc?` · Freestyle over it: ${_chEsc(p.sc)}`:''}</div>
+    ${nx.length?`<div class="chd-nx"><div class="chd-nxh">Goes well next</div>${nx.map(n=>{const q=all.find(x=>x.id===n.id);if(!q)return'';const jk='j'+p.id+'>'+n.id,jp=P&&P.id===jk;
+      return`<div class="chd-nxr"><button class="chd-nxp" onclick="chOpenCard('${n.id}')"><b>${q.own?'★':n.id}</b> ${q.c.map(_chEsc).join(' – ')}</button><span class="chd-nxw">${_chEsc(n.why)}</span><button class="chd-join${jp?' on':''}" onclick="chJoin('${p.id}','${n.id}')">${jp?'■':'▶'} Hear the join</button></div>`;}).join('')}</div>`:''}
+    ${p.own?`<button class="chd-tg chd-delown" onclick="chDelOwn('${p.id}')">Delete this progression</button>`:''}
+  </div>`;
+}
+function _chRowHTML(p,s){const st=s.st[p.id]||'';
+  return`<button class="chd-row" id="chr-${p.id}" onclick="chOpenCard('${p.id}')"><span class="chd-num">${p.own?'★':p.id}</span><span class="chd-rn">${p.c.map(_chEsc).join(' – ')}</span><span class="chd-rv">${_chEsc(_chVibeTxt(p))}</span><span class="chd-dot st-${st||'none'}" title="${_chStLbl(st)}"></span></button>`;}
+function _chFoldHTML(k,title,sub,body,def){
+  const open=k in _chFold?_chFold[k]:def;
+  return`<details class="chd-fold" id="chf-${k}"${open?' open':''} ontoggle="_chFold['${k}']=this.open"><summary>${title}<small>${sub}</small></summary><div class="chd-fb">${body}</div></details>`;
+}
 function chRender(){
   const o=el('chd');if(!o)return;const s=_chS(),y=o.querySelector('.chd-body')?.scrollTop||0;
-  const P=_ch.play,playing=id=>P&&P.id===id;
-  const allCh=[...new Set(_chProgs().flatMap(p=>p.c))];
-  const solid=_chProgs().filter(p=>s.st[p.id]==='solid').length;
+  const P=_ch.play,progs=_chProgs();
+  const allCh=[...new Set(progs.flatMap(p=>p.c))];
+  const solid=progs.filter(p=>s.st[p.id]==='solid').length;
+  const learn=progs.filter(p=>s.st[p.id]==='learn'),rest=progs.filter(p=>s.st[p.id]!=='learn').filter(_chVibeOk);
   const hasGtr=typeof _actById==='function'&&_actById('guitar');
+  const songs=s.songs||[];
   o.innerHTML=`<div class="chd-top">
       <button class="chd-ic" onclick="closeChords()" aria-label="Close">✕</button>
-      <div class="chd-ttl">Chords<small>${solid} of ${_chProgs().length} solid</small></div>
+      <div class="chd-ttl">Chords<small>${solid} of ${progs.length} solid${learn.length?' · learning '+learn.length:''}</small></div>
       ${hasGtr?`<button class="chd-tmr" onclick="closeChords();openActTimer('guitar')">⏱ Practice timer</button>`:'<span></span>'}
     </div>
     <div class="chd-met">
-      <button class="chd-go${P&&!P.p?' on':''}" onclick="chPlay(null)" aria-label="Metronome">${P&&!P.p?'■':'▶'}</button>
+      <button class="chd-go${P&&P.kind==='met'?' on':''}" onclick="chPlay(null)" aria-label="Metronome">${P&&P.kind==='met'?'■':'▶'}</button>
       <span id="chd-beat" class="chd-beat"></span>
       <button class="chd-ic" onclick="chBpm(${s.bpm}-5)" aria-label="Slower">−</button>
       <div class="chd-bpm"><b id="chd-bpmv">${s.bpm}</b><small>BPM</small></div>
@@ -10191,29 +10418,72 @@ function chRender(){
       <select onchange="chOpt('pat',this.value)" aria-label="Strumming">${Object.entries(CHD_PAT).map(([k,v])=>`<option value="${k}"${s.pat===k?' selected':''}>${v.l}</option>`).join('')}</select>
     </div>
     <div class="chd-body">
-      <div id="chd-now" class="chd-now${P&&P.p?'':' off'}"></div>
-      <div class="chd-h">Progressions <small>one bar (${s.beats} beats) per chord, looped</small></div>
-      ${_chProgs().map(p=>{const st=s.st[p.id]||'';return`<div class="chd-card${playing(p.id)?' on':''}">
-        <div class="chd-cr1"><span class="chd-num">${p.own?'★':p.id}</span>
-          <div class="chd-chips">${p.c.map(x=>`<button class="chd-chip${CHD_LIB[x]?'':' unk'}" onclick="chChord('${_chEsc(x)}')">${_chEsc(x)}</button>`).join('<i>–</i>')}</div>
-          <button class="chd-play" onclick="chPlay('${p.id}')" aria-label="${playing(p.id)?'Stop':'Play'}">${playing(p.id)?'■':'▶'}</button></div>
-        <div class="chd-cr2"><span class="chd-mood">${_chEsc(p.m||'')}</span>
-          <button class="chd-st st-${st||'none'}" onclick="chStatus('${p.id}')">${CHD_ST.find(x=>x[0]===st)[1]}</button>
-          ${p.own?`<button class="chd-del" onclick="chDelOwn('${p.id}')" aria-label="Delete">🗑</button>`:''}</div>
-        ${s.shapes!==false?`<div class="chd-shapes">${p.c.map(x=>`<button class="chd-mini" onclick="chChord('${_chEsc(x)}')" aria-label="${_chEsc(x)}">${_chDiagram(CHD_LIB[x],x,'mini')}</button>`).join('')}</div>`:''}
-        ${p.sc?`<div class="chd-sc">Freestyle over it: ${_chEsc(p.sc)}</div>`:''}
-      </div>`;}).join('')}
-      <div class="chd-add"><input id="chd-new" placeholder="Your own: Am – F – C – G" aria-label="New progression"><input id="chd-newm" placeholder="Feel (optional)" aria-label="Feel"><button onclick="chAddOwn()">Add</button></div>
-      <div class="chd-h">Change drill <small>one minute, one switch: count the clean changes</small></div>
-      <div class="chd-drill" id="chd-drill">${_chDrillHTML(allCh)}</div>
-      <div class="chd-h">All chords <small>tap one to see it bigger and hear it</small></div>
-      <div class="chd-grid">${allCh.map(x=>`<button class="chd-gi" onclick="chChord('${_chEsc(x)}')">${_chDiagram(CHD_LIB[x],x,false)}</button>`).join('')}</div>
-      <div class="chd-foot">Diagrams: strings from low E (left) to high E (right); numbers are fingers (1 index … 4 little, T thumb); ○ open, ✕ not played. On an iPhone, the silent switch mutes the sound.<br>Guitar sound: Fluid R3 GM soundfont by Frank Wen (CC BY 3.0), via midi-js-soundfonts.</div>
+      <div id="chd-now" class="chd-now${P&&P.seq?'':' off'}"></div>
+      <div class="chd-h">Learning now <small>${learn.length?`${learn.length} of up to 3 · tap a chord to play it, ▶ to loop it`:'Open a progression and set it to Learning to pin it here (up to 3)'}</small></div>
+      ${learn.map(p=>_chCardHTML(p,s,true)).join('')}
+      <div class="chd-h">All progressions <small>tap one to open it · filter by feel</small></div>
+      <div class="chd-vibes">${[['','All']].concat(CHD_VIBES,[['easy','Easy shapes']]).map(([k,l])=>`<button class="chd-vb${_chVibe===k?' on':''}" onclick="chVibe('${k}')">${l}</button>`).join('')}</div>
+      <div class="chd-list">${rest.map(p=>p.id===_chOpen?_chCardHTML(p,s,false):_chRowHTML(p,s)).join('')||'<div class="chd-none">None here. Try another feel.</div>'}</div>
+      ${_chFoldHTML('own','＋ Add your own','a progression you heard somewhere',`<div class="chd-add"><input id="chd-new" placeholder="Am – F – C – G" aria-label="New progression"><input id="chd-newm" placeholder="Feel (optional)" aria-label="Feel"><button onclick="chAddOwn()">Add</button></div>`,false)}
+      ${_chFoldHTML('songs','Songs',songs.length?songs.length+' saved · progressions chained into sections':'chain progressions into verse, chorus, bridge',_chSongsHTML(s),!!(songs.length||window._chSE))}
+      ${_chFoldHTML('drill','Change drill','one minute, one switch: count the clean changes',`<div class="chd-drill" id="chd-drill">${_chDrillHTML(allCh)}</div>`,!!_ch.drill)}
+      ${_chFoldHTML('all','All chords','tap one to see it big and hear it',`<div class="chd-grid">${allCh.map(x=>`<button class="chd-gi" onclick="chChord('${_chEsc(x)}')">${_chDiagram(CHD_LIB[x],x,false)}</button>`).join('')}</div>`,false)}
+      <div class="chd-foot">Pads: tap to play, hold or tap ⤢ to see the shape big. On a computer, keys 1–4 play the chords of the progression you touched last.<br>
+        Solid: four loops in a row without stopping, at a speed you're happy with. Your speed is kept for each progression.<br>
+        Diagrams: strings from low E (left) to high E (right); numbers are fingers (1 index … 4 little, T thumb); ○ open, ✕ not played. On an iPhone, the silent switch mutes the sound.<br>Guitar sound: Fluid R3 GM soundfont by Frank Wen (CC BY 3.0), via midi-js-soundfonts.</div>
     </div>`;
   const b=o.querySelector('.chd-body');if(b)b.scrollTop=y;
-  if(P&&P.p)_chShowBar(Math.max(-1,P.bar));
+  if(P&&P.seq)_chShowBar(Math.max(-1,P.bar));
 }
-function chChord(name){
+// ── songs: progressions chained into sections ──
+const CHD_SECL=['Intro','Verse','Chorus','Bridge','Solo','Outro'];
+function _chSongsHTML(s){
+  const E=window._chSE;if(E)return _chSongEditHTML(E);
+  const songs=s.songs||[],P=_ch.play;
+  return(songs.length?songs.map(g=>{const pl=P&&P.id==='s'+g.id;
+    return`<div class="chd-song"><div class="chd-sgm"><b>${_chEsc(g.name||'Untitled')}</b><small>${g.secs.map(x=>_chEsc(x.l)+' '+_chEsc(x.p)+(x.x>1?' ×'+x.x:'')).join(' → ')}</small></div>
+      <button class="chd-play" onclick="chSongPlay('${g.id}')" aria-label="${pl?'Stop':'Play the song'}">${pl?'■':'▶'}</button><button class="chd-ic" onclick="chSongEdit('${g.id}')" aria-label="Edit">✎</button></div>`;}).join('')
+    :'<div class="chd-none">Stack progressions as sections, e.g. Verse 3 ×2 → Chorus 2 ×2 → Bridge 13, and play them straight through. Good practice for moving between progressions.</div>')
+    +`<button class="chd-tap" onclick="chSongEdit(null)">＋ New song</button>`;
+}
+function _chSongEditHTML(E){
+  const progs=_chProgs(),last=E.secs.length?E.secs[E.secs.length-1].p:null,sug=last?_chNext(last):[];
+  const popt=v=>progs.map(p=>`<option value="${p.id}"${p.id===v?' selected':''}>${p.own?'★':p.id} · ${p.c.map(_chEsc).join(' ')}</option>`).join('');
+  return`<div class="chd-se">
+    <input class="chd-sen" value="${_chEsc(E.name)}" placeholder="Song name" oninput="_chSE.name=this.value" aria-label="Song name">
+    ${E.secs.map((x,k)=>`<div class="chd-ser"><span class="chd-sek">${k+1}</span>
+      <select onchange="chSec(${k},'l',this.value)" aria-label="Section">${CHD_SECL.map(l=>`<option${l===x.l?' selected':''}>${l}</option>`).join('')}</select>
+      <select class="chd-sep" onchange="chSec(${k},'p',this.value)" aria-label="Progression">${popt(x.p)}</select>
+      <div class="chd-rep"><button onclick="chSec(${k},'x',${x.x-1})" aria-label="Fewer times">−</button><b>×${x.x}</b><button onclick="chSec(${k},'x',${x.x+1})" aria-label="More times">+</button></div>
+      <button class="chd-ic" onclick="chSecMove(${k},-1)" aria-label="Move up">↑</button><button class="chd-ic" onclick="chSecDel(${k})" aria-label="Remove">✕</button></div>`).join('')}
+    <div class="chd-sea"><div class="chd-nxh">${last?'Add a section · goes well after '+_chEsc(last):'Add the first section'}</div>
+      ${sug.map(n=>{const q=progs.find(p=>p.id===n.id);return q?`<button class="chd-sug" onclick="chSecAdd('${n.id}')"><b>${q.own?'★':n.id}</b> ${q.c.map(_chEsc).join(' – ')}<small>${_chEsc(n.why)}</small></button>`:'';}).join('')}
+      <select onchange="if(this.value)chSecAdd(this.value)" aria-label="Any progression"><option value="">${sug.length?'Or any progression…':'Choose a progression…'}</option>${popt('')}</select></div>
+    <div class="chd-seb"><button class="chd-tap" onclick="chSongSave()">Save</button><button class="chd-tg" onclick="chSongCancel()">Cancel</button>${E.id?`<button class="chd-tg" onclick="chSongDel('${E.id}')">Delete</button>`:''}</div>
+  </div>`;
+}
+function chSongEdit(id){const g=id?(_chS().songs||[]).find(x=>x.id===id):null;window._chSE=g?JSON.parse(JSON.stringify(g)):{id:null,name:'',secs:[]};_chFold.songs=true;chRender();}
+function chSongCancel(){window._chSE=null;chRender();}
+function chSec(k,f,v){const E=window._chSE;if(!E||!E.secs[k])return;if(f==='x')v=Math.max(1,Math.min(8,+v));E.secs[k][f]=v;chRender();}
+function chSecMove(k,d){const E=window._chSE,j=k+d;if(!E||j<0||j>=E.secs.length)return;[E.secs[k],E.secs[j]]=[E.secs[j],E.secs[k]];chRender();}
+function chSecDel(k){window._chSE.secs.splice(k,1);chRender();}
+function chSecAdd(pid){const E=window._chSE,n=E.secs.length,prev=n?E.secs[n-1].l:'';
+  E.secs.push({l:n===0?'Verse':prev==='Verse'?'Chorus':prev==='Chorus'?(n>=3?'Bridge':'Verse'):'Verse',p:pid,x:2});chRender();}
+function chSongSave(){
+  const E=window._chSE;if(!E)return;if(!E.secs.length){showToast('Add a section first');return;}
+  const songs=(_chS().songs||[]).slice();if(!(E.name||'').trim())E.name='Song '+(songs.length+(E.id?0:1));
+  if(!E.id){E.id='g'+Date.now().toString(36);songs.push(E);}else{const i=songs.findIndex(x=>x.id===E.id);if(i>=0)songs[i]=E;else songs.push(E);}
+  _chSave({songs});window._chSE=null;showToast('Song saved');chRender();
+}
+function chSongDel(id){if(!confirm('Delete this song?'))return;if(_ch.play&&_ch.play.id==='s'+id)chStop();_chSave({songs:(_chS().songs||[]).filter(x=>x.id!==id)});window._chSE=null;chRender();}
+function chSongPlay(id){
+  const key='s'+id;if(_ch.play&&_ch.play.id===key){chStop();return;}chStop();
+  const g=(_chS().songs||[]).find(x=>x.id===id);if(!g)return;const progs=_chProgs(),seq=[];
+  g.secs.forEach((x,sec)=>{const p=progs.find(q=>q.id===x.p);if(!p)return;for(let r=0;r<x.x;r++)seq.push(..._chSeq(p,{sec,rep:r}));});
+  if(!seq.length)return;_chGo({id:key,kind:'song',seq,loop:true,bar:-1,song:g});
+}
+
+function chChord(name,noPlay){
   el('chd-sh')?.remove();const sh=CHD_LIB[name];
   const d=document.createElement('div');d.id='chd-sh';d.onclick=e=>{if(e.target===d)d.remove();};
   d.innerHTML=`<div class="chd-shc"><div class="chd-shh"><b>${_chEsc(name)}</b><button class="chd-ic" onclick="el('chd-sh').remove()" aria-label="Close">✕</button></div>
@@ -10221,7 +10491,7 @@ function chChord(name){
       ${sh&&sh.alt?`<div>${_chDiagram(sh.alt,'',true)}<div class="chd-tab">${_chTab(sh.alt)}</div><div class="chd-note">${_chEsc(sh.alt.n)}</div><button class="chd-hear sm" onclick="_chStrumShape(${JSON.stringify(sh.alt.f)})">▶ Hear</button></div>`:''}</div>
     ${sh?`<button class="chd-hear" onclick="chHear('${_chEsc(name)}')">▶ Hear it</button>`:''}</div>`;
   el('chd').appendChild(d);
-  if(sh)chHear(name);
+  if(sh&&!noPlay)chHear(name);
 }
 function _chStrumShape(f){CHD_LIB.__tmp={f,fi:[]};chHear('__tmp');}
 function chAddOwn(){
