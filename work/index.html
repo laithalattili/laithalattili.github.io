@@ -62,6 +62,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .bs-daytimes input::-webkit-calendar-picker-indicator{display:none}
 .sh-live-grp{display:flex;align-items:center;gap:6px}
 .sh-pl-btn{height:31px;min-width:31px;padding:0 7px;border-radius:8px;border:1px solid #3a3a3a;background:#1c1c1c;color:#f1f3f5;font-size:15px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center}
+.sh-pl-btn.on{background:#dc2626;border-color:#dc2626}
 .sh-pl-btn:active{background:#2b2b2b}
 .sh-meta{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:4px .75rem 5px;border-top:1px solid #161616}
 .sh-title{font-size:10px;font-weight:600;color:#444;text-transform:uppercase;letter-spacing:.06em}
@@ -1438,7 +1439,7 @@ setTimeout(function(){var s=document.getElementById('boot-splash');if(!s)return;
   </div>
   <div class="sh-meta">
     <div class="sh-title">LA Work</div>
-    <div class="sh-live-grp"><button class="am-live-btn idle" id="am-live-btn" onclick="amOpen()"><span class="am-live-dot"></span>LIVE</button><button class="sh-pl-btn" onclick="plOpen()" title="Planner (tasks full screen)" aria-label="Open the planner">⛶</button></div>
+    <div class="sh-live-grp"><button class="am-live-btn idle" id="am-live-btn" onclick="amOpen()"><span class="am-live-dot"></span>LIVE</button><button class="sh-pl-btn" onclick="plOpen()" title="Planner (tasks full screen)" aria-label="Open the planner">⛶</button><button class="sh-pl-btn" id="ml-btn" onclick="mlToggle()" title="Mini Live: small window that stays on top" aria-label="Mini Live window" style="display:none">⧉</button></div>
     <div class="sh-actions">
       <button id="global-default-btn" onclick="saveGlobalDefault()" title="Save as default view" style="background:none;border:none;cursor:pointer;font-size:17px;padding:4px 6px;color:#444;line-height:1;border-radius:6px;-webkit-tap-highlight-color:transparent">★</button>
       <button id="global-wake-btn" onclick="amToggleWakeLock()" title="Keep screen on" style="background:none;border:none;cursor:pointer;font-size:17px;padding:4px 6px;color:#444;line-height:1;border-radius:6px;-webkit-tap-highlight-color:transparent">🔆</button>
@@ -39093,6 +39094,112 @@ function plTick(id,wn){
   const card=document.querySelector(`#pl .pl-card[data-task-id="${id}"]`);if(card)card.classList.toggle('done',!was);
   clearTimeout(window._plTickT);window._plTickT=setTimeout(plRender,700);
 }
+
+// ═══ MINI LIVE ═══ a small always-on-top window (Chrome/Edge on a computer:
+// Document Picture-in-Picture). Clock, countdown, now → next, register progress, top tasks.
+let _mlWin=null,_mlTimer=null,_mlTasksAt=0,_mlTasksHtml='';
+const _ML_CSS=`*{box-sizing:border-box}html,body{margin:0;height:100%}body{font:13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;background:#111;color:#f1f3f5;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;overflow:hidden}
+.top{display:flex;align-items:baseline;gap:8px;padding:8px 10px 4px}.clk{font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em}.clk small{font-size:14px;color:#868e96}
+.dt{font-size:11px;color:#868e96;margin-left:auto}
+.now{margin:4px 8px;padding:8px 10px;border-radius:10px;background:#1c1c1c;border-left:4px solid var(--c,#495057)}
+.now .lb{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.now .tm{font-size:11px;color:#adb5bd;margin-top:2px}
+.cd{font:700 22px/1 ui-monospace,Menlo,Consolas,monospace;margin-top:6px}.cd.warn{color:#ffa94d}.cd.hot{color:#ff6b6b}
+.bar{height:4px;border-radius:2px;background:#2b2b2b;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--c,#868e96)}
+.nx{margin:2px 8px 4px;padding:6px 10px;font-size:12px;color:#ced4da;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nx b{color:#fff}
+.reg{margin:2px 8px 4px;padding:7px 10px;border-radius:10px;background:#3b2a07;color:#ffd8a8;display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.reg span{flex:1}
+.free{margin:4px 8px;padding:10px;border-radius:10px;background:#1c1c1c;color:#adb5bd;font-weight:600}
+.tk{flex:1;min-height:0;overflow:auto;padding:2px 6px 8px}.tk h4{margin:6px 4px 3px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#868e96;display:flex;justify-content:space-between}
+.t{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:8px;cursor:pointer}.t:hover{background:#1c1c1c}
+.t i{flex-shrink:0;width:16px;height:16px;border-radius:5px;border:2px solid #868e96}.t.d i{background:#40c057;border-color:#40c057}.t.d span{text-decoration:line-through;color:#868e96}
+.t span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t em{font-style:normal;color:#ffa94d;font-size:10px;letter-spacing:-1px}
+.more{font-size:11px;color:#74c0fc;padding:4px 8px;cursor:pointer}`;
+function _mlEsc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function mlSupported(){return 'documentPictureInPicture' in window;}
+function _mlFmt(min){
+  const s=Math.max(0,Math.round(min*60)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');
+  return h?`${h}:${p(m)}:${p(x)}`:`${p(m)}:${p(x)}`;
+}
+function _mlTodayTasks(){
+  const ds=_todayStr(),d=new Date(ds+'T00:00:00'),wn=_ovWeekNumOf(ds);
+  const all=_plDayTasks(d).map(t=>({t,wn})).concat(_plWeekScope(wn).map(t=>({t,wn})),_plSticky(ds).map(t=>({t,wn,st:true})));
+  const ov=_overdueList(true).map(o=>({t:o.t,wn:null,ov:true}));
+  _prioDoneFn=t=>_plDone(t,wn);
+  const live=all.filter(x=>!_plDone(x.t,x.wn));
+  const sorted=_prioSortFlat(live.map(x=>x.t)).map(t=>live.find(x=>x.t===t));
+  _prioDoneFn=null;
+  const done=window._mlJustDone||{};
+  // keep just-ticked rows in place for a moment so the list doesn't jump under the cursor
+  const keep=all.filter(x=>_plDone(x.t,x.wn)&&done[x.t.id]&&Date.now()-done[x.t.id]<4000);
+  return {list:ov.concat(sorted,keep),total:ov.length+live.length};
+}
+function _mlTaskRows(){
+  const {list,total}=_mlTodayTasks(),max=window._mlAll?99:3;
+  const rows=list.slice(0,max).map(x=>{
+    const d=!x.ov&&_plDone(x.t,x.wn),p=planPrio(x.t);
+    return `<div class="t${d?' d':''}" data-tick="${x.t.id}" data-wn="${x.wn==null?'':x.wn}"><i></i><span>${x.ov?'⚠ ':''}${_mlEsc(x.t.text||'')}</span>${p?`<em>${'●'.repeat(p)}</em>`:''}</div>`;
+  }).join('');
+  return `<h4><span>Tasks today</span><span>${total||''}</span></h4>${rows||'<div class="free" style="margin:0 2px">All done ✓</div>'}${list.length>3?`<div class="more" data-act="all">${window._mlAll?'Show top 3':'Show all '+list.length}</div>`:''}`;
+}
+function _mlRender(){
+  if(!_mlWin||_mlWin.closed){mlStop();return;}
+  const doc=_mlWin.document,now=new Date(),b=doc.getElementById('ml');if(!b)return;
+  const p=n=>String(n).padStart(2,'0');
+  let h=`<div class="top"><div class="clk">${p(now.getHours())}:${p(now.getMinutes())}<small>:${p(now.getSeconds())}</small></div><div class="dt">${now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div></div>`;
+  let ctx=null,next=null;try{ctx=amGetCtx();}catch(e){}try{next=amGetNext();}catch(e){}
+  if(ctx){
+    const c=ctx.cat&&ctx.cat.color||'#868e96',cls=ctx.rem<=2?'hot':ctx.rem<=5?'warn':'';
+    h+=`<div class="now" style="--c:${c}"><div class="lb">${_mlEsc(ctx.label||'')}</div><div class="tm">${ctx.st}–${ctx.et}</div><div class="cd ${cls}">${_mlFmt(ctx.rem)}</div><div class="bar"><i style="width:${ctx.pct.toFixed(1)}%"></i></div></div>`;
+  }else h+=`<div class="free">Free now</div>`;
+  if(next)h+=`<div class="nx">Next: <b>${_mlEsc(next.label||'')}</b> · ${next.st}${next.minUntil!=null?' · in '+(next.minUntil>=60?Math.floor(next.minUntil/60)+'h '+Math.round(next.minUntil%60)+'m':Math.round(next.minUntil)+' min'):''}</div>`;
+  // register: the one running now, or one that just ended unfinished
+  try{
+    let reg=null;
+    if(ctx){const c=getCustomForWeek(ctx.offset,ctx.slotIdx,ctx.dayName)||getBaseCell(ctx.slotIdx,ctx.dayName);
+      if(c&&(c.boarding_register||c.house_register)){const sess=getCurrentSession();reg={sess,type:c.boarding_register?'boarding':'house',n:_brToGo(sess)};}}
+    if(!reg){const pd=_brPending();if(pd)reg={sess:pd.sess,type:pd.type,n:pd.n,late:true};}
+    if(reg){const nm={morning:'Morning',prep:'Prep',hoob:'Bedtime'}[reg.sess]||'';
+      h+=`<div class="reg" data-act="reg" data-sess="${reg.sess}" data-type="${reg.type}"><span>📋 ${nm} register · ${reg.n?reg.n+' to go':'done ✓'}</span>Open ›</div>`;}
+  }catch(e){}
+  if(Date.now()-_mlTasksAt>4000||!_mlTasksHtml){try{_mlTasksHtml=_mlTaskRows();}catch(e){_mlTasksHtml='';}_mlTasksAt=Date.now();}
+  h+=`<div class="tk">${_mlTasksHtml}</div>`;
+  const sc=b.querySelector('.tk')?.scrollTop||0;
+  b.innerHTML=h;
+  const tk=b.querySelector('.tk');if(tk)tk.scrollTop=sc;
+}
+function _mlTick(id,wn){
+  const t=_plTask(id);if(!t)return;
+  const w=wn===''?null:+wn;
+  const k=w==null?_ovHomeKey(t):_plKey(t,w);
+  const was=localStorage.getItem(k)==='1';
+  setDone(k,!was);
+  window._mlJustDone=window._mlJustDone||{};if(!was)window._mlJustDone[id]=Date.now();else delete window._mlJustDone[id];
+  _mlTasksAt=0;_mlRender();
+  clearTimeout(window._mlMainT);window._mlMainT=setTimeout(()=>{try{renderTimetable();}catch(e){}try{if(plIsOpen())plRender();}catch(e){}},600);
+}
+async function mlOpen(){
+  if(!mlSupported()){showToastMsg('Mini Live needs Chrome or Edge on a computer','#b45309');return;}
+  if(_mlWin&&!_mlWin.closed){try{_mlWin.focus();}catch(e){}return;}
+  let w;
+  try{w=await documentPictureInPicture.requestWindow({width:300,height:380});}catch(e){showToastMsg('Could not open the mini window','#dc2626');return;}
+  _mlWin=w;
+  const st=w.document.createElement('style');st.textContent=_ML_CSS;w.document.head.appendChild(st);
+  w.document.title='Mini Live';
+  w.document.body.innerHTML='<div id="ml" style="display:flex;flex-direction:column;height:100%"></div>';
+  w.document.body.addEventListener('click',e=>{
+    const tk=e.target.closest('[data-tick]');if(tk){_mlTick(tk.dataset.tick,tk.dataset.wn);return;}
+    const a=e.target.closest('[data-act]');if(!a)return;
+    if(a.dataset.act==='all'){window._mlAll=!window._mlAll;_mlTasksAt=0;_mlRender();}
+    if(a.dataset.act==='reg'){try{window.focus();}catch(x){}brSheetOpen(a.dataset.sess,a.dataset.type);}
+  });
+  w.addEventListener('pagehide',()=>mlStop());
+  _mlTasksAt=0;_mlRender();
+  clearInterval(_mlTimer);_mlTimer=setInterval(_mlRender,1000);
+  document.getElementById('ml-btn')?.classList.add('on');
+}
+function mlStop(){clearInterval(_mlTimer);_mlTimer=null;_mlWin=null;document.getElementById('ml-btn')?.classList.remove('on');}
+function mlToggle(){if(_mlWin&&!_mlWin.closed){try{_mlWin.close();}catch(e){}mlStop();}else mlOpen();}
+function _mlShowBtn(){const b=document.getElementById('ml-btn');if(b&&mlSupported()&&window.matchMedia('(pointer:fine)').matches)b.style.display='';}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_mlShowBtn);else _mlShowBtn();
 // put a task into a column (drag, or ⋯ → Move to)
 function _plApply(t,col){
   if(!t||!col)return false;
@@ -41839,7 +41946,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v302';
+const APP_BUILD='v303';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
