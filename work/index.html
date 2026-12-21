@@ -39136,11 +39136,24 @@ body:hover .tools{opacity:1}
 .cal td.we{color:#868e96;background:#161616}.cal td.ot{opacity:.25}.cal td.hol{background:#5c3c00;color:#ffd8a8}.cal td.spd{box-shadow:inset 0 -2px 0 var(--sc)}
 .cal td.td{background:#e9ecef;color:#111;font-weight:700}
 .calkey{margin-top:8px;font-size:11px;color:#868e96;line-height:1.5}.calkey b{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px -1px 0}
+#mlcal{position:fixed;left:0;top:0;bottom:0;width:0;overflow:hidden;background:#161616;border-right:1px solid #2b2b2b;transition:width .28s ease;display:none}
+html.sh-small #mlcal{display:block}
+html.sh-small.calon #mlcal{width:var(--cw)}
+#mlcal .in{width:var(--cw);padding:4px 6px 4px 7px;box-sizing:border-box}
+#mlcal .mh{display:flex;align-items:center;justify-content:space-between;font:700 10px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#adb5bd;margin:1px 0 3px}
+#mlcal .mh span[data-act]{cursor:pointer;color:#74c0fc;padding:0 3px;font-size:11px}
+#mlcal table{width:100%;border-collapse:collapse;table-layout:fixed}
+#mlcal th{font:600 8.5px/1 system-ui,sans-serif;color:#868e96;padding:0 0 2px}
+#mlcal td{text-align:center;font:10px/15px system-ui,sans-serif;color:#ced4da;border-radius:4px;font-variant-numeric:tabular-nums;padding:0}
+#mlcal td.we{color:#868e96;background:#1c1c1c}#mlcal td.ot{opacity:.25}#mlcal td.hol{background:#5c3c00;color:#ffd8a8}
+#mlcal td.spd{box-shadow:inset 0 -2px 0 var(--sc)}#mlcal td.td{background:#e9ecef;color:#111;font-weight:700}
+html.sh-small body{transition:padding-left .28s ease}html.sh-small .wk{transition:left .28s ease}
+html.sh-small.calon body{padding-left:calc(var(--cw) + 16px)}html.sh-small.calon .wk{left:calc(var(--cw) + 3px)}
 @keyframes mlpulse{0%,100%{opacity:1}50%{opacity:.25}}
 .tb.p1 i{animation:mlpulse 1s ease-in-out 1}.tb.p3 i{animation:mlpulse .8s ease-in-out 4}
 .side{display:contents}
 /* WIDE STRIP: everything in one row; clock a small label first, countdown biggest */
-@media (min-aspect-ratio:3/1){
+html.sh-strip{
   #ml{flex-direction:row!important;align-items:stretch;gap:6px;padding:6px}
   .top{flex-direction:column;align-items:flex-start;justify-content:center;padding:0 6px;gap:1px;font-size:11.5px}.top .sep{display:none}
   .now{margin:0;min-width:200px;max-width:260px;display:flex;flex-direction:column;justify-content:center;padding:5px 12px}
@@ -39151,8 +39164,8 @@ body:hover .tools{opacity:1}
   .tools{top:3px}
 }
 /* SMALL: tiny clock, what it's counting to, the countdown, and what comes after */
-@media (max-height:170px) and (max-aspect-ratio:3/1){
-  body{padding:0 12px 0 16px}
+html.sh-small{
+  & body{padding:0 12px 0 16px}
   .wk{display:flex;flex-direction:column;position:fixed;left:3px;top:4px;bottom:4px;width:10px;gap:2px;align-items:stretch;cursor:pointer}
   .wk .ab{font:700 8.5px/1 system-ui,sans-serif;color:#adb5bd;text-align:center;margin-bottom:1px}
   .wk .d{flex:1;border-radius:2px;background:#343a40}.wk .d.we{background:#25262b}.wk .d.ps{opacity:.45}
@@ -39162,7 +39175,7 @@ body:hover .tools{opacity:1}
   .tb i{position:absolute;left:0;right:0;bottom:0;border-radius:3px;background:var(--bc,#868e96);transition:height .8s linear,background .3s}
   .tools{right:14px;top:3px}.tools button{width:20px;height:18px}
 }
-@media (max-height:170px) and (max-aspect-ratio:3/1){
+html.sh-small{
   .top{padding:5px 10px 0;font-size:11px}
   .tk,.reg,.bar{display:none!important}
   .now{margin:3px 6px 0;padding:5px 10px 6px}.cdr{margin-top:1px}.cd{font-size:30px}
@@ -39216,11 +39229,11 @@ function _mlAlerts(key,rem){
 function _mlWeekHtml(){
   const td=_todayStr(),mon=_mondayOf(new Date(td+'T00:00:00')),ms=_dateToStr(mon);
   let ab='';try{ab=_dutyRotaIsA(ms)?'A':'B';}catch(e){}
-  let h=`<div class="wk" data-act="cal" title="Open the month">${ab?`<div class="ab">${ab}</div>`:''}`;
+  let h=`<div class="wk" data-act="cal" title="${_mlCalOn()?'Hide':'Show'} the month">${ab?`<div class="ab">${ab}</div>`:''}`;
   for(let k=0;k<7;k++){const d=new Date(mon);d.setDate(mon.getDate()+k);const ds=_dateToStr(d);
     const hol=(CAL_EVENTS[ds]||[]).some(e=>e.type==='holiday');
     h+=`<div class="d${k>4?' we':''}${ds<td?' ps':''}${hol?' hol':''}${ds===td?' td':''}"></div>`;}
-  return h+`<div class="ar">‹</div></div>`;
+  return h+`</div>`;
 }
 let _mlPanel=null,_mlPrevSize=null,_mlCalOff=0,_mlPanelT=null;
 function _mlExpand(open){
@@ -39262,6 +39275,40 @@ function _mlPanelHtml(){
   }
   doc.body.appendChild(el);
 }
+
+const _ML_CW=172;
+function _mlCalOn(){try{return localStorage.getItem('ml_cal')==='1';}catch(e){return false;}}
+let _mlCalKey='';
+function _mlCalHtml(){
+  const td=_todayStr(),t=new Date(td+'T00:00:00'),m=new Date(t.getFullYear(),t.getMonth()+_mlCalOff,1);
+  const st=new Date(m);st.setDate(1-((m.getDay()+6)%7));
+  let rows='';
+  for(let w=0;w<6;w++){let r='',any=false;
+    for(let k=0;k<7;k++){const d=new Date(st);d.setDate(st.getDate()+w*7+k);const ds=_dateToStr(d);if(d.getMonth()===m.getMonth())any=true;
+      const hol=(CAL_EVENTS[ds]||[]).find(e=>e.type==='holiday');let spd=null;try{spd=_spdActive(ds);}catch(e){}
+      r+=`<td class="${k>4?'we ':''}${d.getMonth()!==m.getMonth()?'ot ':''}${hol?'hol ':''}${spd?'spd ':''}${ds===td?'td':''}"${spd?` style="--sc:${spd.color||'#7048e8'}"`:''} title="${_mlEsc(d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+(hol?' · '+hol.text:'')+(spd?' · '+(spd.title||''):''))}">${d.getDate()}</td>`;}
+    if(any)rows+=`<tr>${r}</tr>`;}
+  return `<div class="in"><div class="mh"><span data-act="calp">‹</span>${m.toLocaleDateString('en-GB',{month:'short',year:'numeric'})}<span data-act="caln">›</span></div><table><tr>${['M','T','W','T','F','S','S'].map(x=>`<th>${x}</th>`).join('')}</tr>${rows}</table></div>`;
+}
+function _mlCalPaint(force){
+  const doc=_mlWin&&_mlWin.document;if(!doc)return;
+  let el=doc.getElementById('mlcal');
+  if(!el){el=doc.createElement('div');el.id='mlcal';el.dataset.act='calbody';doc.body.appendChild(el);}
+  const key=_todayStr()+'|'+_mlCalOff;
+  if(force||key!==_mlCalKey){el.innerHTML=_mlCalHtml();_mlCalKey=key;}
+}
+// click the day strip: the month slides out to the LEFT, same height, nothing covered
+function _mlCalToggle(){
+  const on=!_mlCalOn(),w=_mlWin;
+  try{localStorage.setItem('ml_cal',on?'1':'0');}catch(e){}
+  _mlCalOff=0;_mlCalPaint(true);
+  try{
+    if(on){w.resizeBy(_ML_CW,0);try{w.moveBy(-_ML_CW,0);}catch(e){}}
+    else{w.resizeBy(-_ML_CW,0);try{w.moveBy(_ML_CW,0);}catch(e){}}
+  }catch(e){}
+  requestAnimationFrame(()=>{w.document.documentElement.classList.toggle('calon',on);});
+  setTimeout(_mlRender,60);
+}
 function _mlHidden(){try{return localStorage.getItem('ml_tasks_hidden')==='1';}catch(e){return false;}}
 function _mlTaskRows(){
   const {list,total}=_mlTodayTasks(),max=window._mlAll?99:3;
@@ -39277,6 +39324,8 @@ function _mlRender(){
   if(_mlPanel)return;   // a panel (month / alerts) is open: leave it alone
   const doc=_mlWin.document,now=new Date(),b=doc.getElementById('ml');if(!b)return;
   _mlBar=null;_mlPulse='';
+  {const sh=_mlShape(),rt=doc.documentElement;rt.classList.toggle('sh-strip',sh==='strip');rt.classList.toggle('sh-small',sh==='small');rt.classList.toggle('calon',sh==='small'&&_mlCalOn());rt.style.setProperty('--cw',_ML_CW+'px');}
+  _mlCalPaint(false);
   const p=n=>String(n).padStart(2,'0');
   let h=`<div class="top"><span class="clk">${p(now.getHours())}:${p(now.getMinutes())}</span><span class="sep">·</span><span class="dt">${now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</span></div>`;
   let ctx=null,next=null;try{ctx=amGetCtx();}catch(e){}try{next=amGetNext();}catch(e){}
@@ -39336,14 +39385,14 @@ function _mlTick(id,wn){
 }
 const _ML_SHAPES={tall:[300,380],strip:[820,112],small:[240,140]};
 function _mlShape(){
-  try{const w=_mlWin;if(w&&!w.closed){const W=w.innerWidth,H=w.innerHeight;return W/H>=3?'strip':H<=170?'small':'tall';}}catch(e){}
+  try{const w=_mlWin;if(w&&!w.closed){const H=w.innerHeight,W=w.innerWidth-(H<=170&&_mlCalOn()?_ML_CW:0);return W/H>=3?'strip':H<=170?'small':'tall';}}catch(e){}
   return localStorage.getItem('ml_shape')||'tall';
 }
 function _mlSetShape(k){
   const z=_ML_SHAPES[k];if(!z||!_mlWin)return;
   try{localStorage.setItem('ml_shape',k);}catch(e){}
   // the window's outer frame is a little bigger than its content
-  try{const dw=_mlWin.outerWidth-_mlWin.innerWidth||0,dh=_mlWin.outerHeight-_mlWin.innerHeight||0;_mlWin.resizeTo(z[0]+dw,z[1]+dh);}catch(e){}
+  try{const dw=_mlWin.outerWidth-_mlWin.innerWidth||0,dh=_mlWin.outerHeight-_mlWin.innerHeight||0;_mlWin.resizeTo(z[0]+(k==='small'&&_mlCalOn()?_ML_CW:0)+dw,z[1]+dh);}catch(e){}
   setTimeout(_mlRender,120);
 }
 async function mlOpen(){
@@ -39351,7 +39400,8 @@ async function mlOpen(){
   if(_mlWin&&!_mlWin.closed){try{_mlWin.focus();}catch(e){}return;}
   let w;
   const _z=_ML_SHAPES[localStorage.getItem('ml_shape')||'tall']||_ML_SHAPES.tall;
-  try{w=await documentPictureInPicture.requestWindow({width:_z[0],height:_z[1]});}catch(e){showToastMsg('Could not open the mini window','#dc2626');return;}
+  const _cw=(localStorage.getItem('ml_shape')==='small'&&_mlCalOn())?_ML_CW:0;
+  try{w=await documentPictureInPicture.requestWindow({width:_z[0]+_cw,height:_z[1]});}catch(e){showToastMsg('Could not open the mini window','#dc2626');return;}
   _mlWin=w;_mlPanel=null;_mlPrevSize=null;
   try{if(_mlCfg().sound&&!_mlAC)_mlAC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
   const st=w.document.createElement('style');st.textContent=_ML_CSS;w.document.head.appendChild(st);
@@ -39367,10 +39417,10 @@ async function mlOpen(){
       try{if(_mlShape()==='tall'){const dw=w.outerWidth-w.innerWidth||0,dh=w.outerHeight-w.innerHeight||0;w.resizeTo(w.innerWidth+dw,(_mlHidden()?215:380)+dh);}}catch(x){}
       _mlTasksAt=0;_mlRender();return;}
     const act=a.dataset.act;
-    if(act==='cal'){_mlOpenPanel('cal');return;}
+    if(act==='cal'){_mlCalToggle();return;}
     if(act==='set'){_mlOpenPanel('set');return;}
     if(act==='close'){_mlClosePanel();return;}
-    if(act==='calp'||act==='caln'){_mlCalOff+=act==='caln'?1:-1;_mlPanelHtml();clearTimeout(_mlPanelT);return;}
+    if(act==='calp'||act==='caln'){_mlCalOff+=act==='caln'?1:-1;_mlCalPaint(true);return;}
     if(act==='snd'){const c=_mlCfg();c.sound=!c.sound;_mlSaveCfg(c);a.classList.toggle('on',c.sound);if(c.sound)_mlChime(2);return;}
     if(act==='test'){_mlChime(3);return;}
     if(a.dataset.act==='all'){window._mlAll=!window._mlAll;_mlTasksAt=0;_mlRender();}
@@ -42132,7 +42182,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v307';
+const APP_BUILD='v308';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
