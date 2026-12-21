@@ -39097,7 +39097,7 @@ function plTick(id,wn){
 
 // ═══ MINI LIVE ═══ a small always-on-top window (Chrome/Edge on a computer:
 // Document Picture-in-Picture). Clock, countdown, now → next, register progress, top tasks.
-let _mlWin=null,_mlTimer=null,_mlTasksAt=0,_mlTasksHtml='';
+let _mlWin=null,_mlTimer=null,_mlTasksAt=0,_mlTasksHtml='',_mlBar=null;
 const _ML_CSS=`*{box-sizing:border-box}html,body{margin:0;height:100%}body{font:13px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;background:#111;color:#f1f3f5;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;overflow:hidden}
 .top{display:flex;align-items:center;gap:6px;padding:8px 12px 2px;font-size:12.5px;color:#868e96}.clk{font-variant-numeric:tabular-nums;color:#adb5bd}.dt{color:#868e96}
 .now{margin:6px 8px 4px;padding:9px 12px 10px;border-radius:10px;background:#1c1c1c;border-left:4px solid var(--c,#495057)}
@@ -39122,6 +39122,22 @@ const _ML_CSS=`*{box-sizing:border-box}html,body{margin:0;height:100%}body{font:
 body:hover .tools{opacity:1}
 .tools button{display:flex;align-items:center;justify-content:center;width:24px;height:22px;border-radius:6px;border:1px solid #343a40;background:#212529;color:#ced4da;font-size:12px;line-height:1;cursor:pointer;padding:0}
 .tools button.on{background:#1971c2;border-color:#1971c2;color:#fff}
+.wk,.tb{display:none}
+.pnl{position:fixed;inset:0;background:#111;z-index:20;padding:10px 12px;overflow:auto;font-size:12.5px}
+.pnl h3{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#868e96;display:flex;justify-content:space-between;align-items:center}
+.pnl .x{cursor:pointer;color:#74c0fc;text-transform:none;letter-spacing:0;font-size:12px}
+.pnl label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #212529;color:#ced4da}
+.pnl input[type=number]{width:52px;background:#1c1c1c;color:#fff;border:1px solid #343a40;border-radius:6px;padding:3px 5px;font:inherit;text-align:center}
+.pnl .sw{width:34px;height:20px;border-radius:10px;background:#343a40;position:relative;cursor:pointer;flex-shrink:0}.pnl .sw::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#adb5bd;transition:left .15s}
+.pnl .sw.on{background:#1971c2}.pnl .sw.on::after{left:16px;background:#fff}
+.pnl .btn{margin-top:10px;display:inline-block;padding:5px 10px;border-radius:7px;border:1px solid #343a40;background:#1c1c1c;color:#ced4da;cursor:pointer;font-size:12px}
+.cal{width:100%;border-collapse:collapse;table-layout:fixed}.cal th{font-size:10px;color:#868e96;font-weight:600;padding:2px 0}
+.cal td{text-align:center;padding:4px 0;font-size:12px;color:#ced4da;border-radius:6px;font-variant-numeric:tabular-nums}
+.cal td.we{color:#868e96;background:#161616}.cal td.ot{opacity:.25}.cal td.hol{background:#5c3c00;color:#ffd8a8}.cal td.spd{box-shadow:inset 0 -2px 0 var(--sc)}
+.cal td.td{background:#e9ecef;color:#111;font-weight:700}
+.calkey{margin-top:8px;font-size:11px;color:#868e96;line-height:1.5}.calkey b{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px -1px 0}
+@keyframes mlpulse{0%,100%{opacity:1}50%{opacity:.25}}
+.tb.p1 i{animation:mlpulse 1s ease-in-out 1}.tb.p3 i{animation:mlpulse .8s ease-in-out 4}
 .side{display:contents}
 /* WIDE STRIP: everything in one row; clock a small label first, countdown biggest */
 @media (min-aspect-ratio:3/1){
@@ -39136,8 +39152,19 @@ body:hover .tools{opacity:1}
 }
 /* SMALL: tiny clock, what it's counting to, the countdown, and what comes after */
 @media (max-height:170px) and (max-aspect-ratio:3/1){
+  body{padding:0 12px 0 16px}
+  .wk{display:flex;flex-direction:column;position:fixed;left:3px;top:4px;bottom:4px;width:10px;gap:2px;align-items:stretch;cursor:pointer}
+  .wk .ab{font:700 8.5px/1 system-ui,sans-serif;color:#adb5bd;text-align:center;margin-bottom:1px}
+  .wk .d{flex:1;border-radius:2px;background:#343a40}.wk .d.we{background:#25262b}.wk .d.ps{opacity:.45}
+  .wk .d.hol{background:#f08c00}.wk .d.td{background:#e9ecef;box-shadow:0 0 0 1px #e9ecef}
+  .wk .ar{font:700 10px/1 system-ui,sans-serif;color:#74c0fc;text-align:center;margin-top:1px}
+  .tb{display:block;position:fixed;right:3px;top:6px;bottom:6px;width:6px;border-radius:3px;background:#2b2b2b;overflow:hidden}
+  .tb i{position:absolute;left:0;right:0;bottom:0;border-radius:3px;background:var(--bc,#868e96);transition:height .8s linear,background .3s}
+  .tools{right:14px;top:3px}.tools button{width:20px;height:18px}
+}
+@media (max-height:170px) and (max-aspect-ratio:3/1){
   .top{padding:5px 10px 0;font-size:11px}
-  .tk,.reg,.bar,.tools{display:none!important}
+  .tk,.reg,.bar{display:none!important}
   .now{margin:3px 6px 0;padding:5px 10px 6px}.cdr{margin-top:1px}.cd{font-size:30px}
   .side{display:block}.nx{margin:2px 8px 0;padding:0 4px;font-size:11px}
 }
@@ -39161,6 +39188,80 @@ function _mlTodayTasks(){
   const keep=all.filter(x=>_plDone(x.t,x.wn)&&done[x.t.id]&&Date.now()-done[x.t.id]<4000);
   return {list:ov.concat(sorted,keep),total:ov.length+live.length};
 }
+
+function _mlCfg(){let c={};try{c=JSON.parse(localStorage.getItem('ml_cfg')||'{}');}catch(e){}return {warn:c.warn>0?+c.warn:5,urg:c.urg>0?+c.urg:2,sound:!!c.sound};}
+function _mlSaveCfg(c){try{localStorage.setItem('ml_cfg',JSON.stringify(c));}catch(e){}}
+let _mlAC=null;
+function _mlChime(n){
+  try{
+    if(!_mlAC)_mlAC=new (window.AudioContext||window.webkitAudioContext)();
+    if(_mlAC.state==='suspended')_mlAC.resume();
+    const t0=_mlAC.currentTime;
+    for(let k=0;k<n;k++){
+      const o=_mlAC.createOscillator(),g=_mlAC.createGain(),t=t0+k*.28;
+      o.type='sine';o.frequency.value=k%2?1046.5:880;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.45);
+      o.connect(g).connect(_mlAC.destination);o.start(t);o.stop(t+.5);
+    }
+  }catch(e){}
+}
+// warning / urgent moments: each fires once per event (bar pulse + optional chime)
+let _mlAl={key:'',warn:false,urg:false},_mlPulse='';
+function _mlAlerts(key,rem){
+  const c=_mlCfg();if(_mlAl.key!==key)_mlAl={key,warn:rem<=c.warn,urg:rem<=c.urg};
+  _mlPulse='';
+  if(!_mlAl.urg&&rem<=c.urg){_mlAl.urg=_mlAl.warn=true;_mlPulse='p3';if(c.sound)_mlChime(3);}
+  else if(!_mlAl.warn&&rem<=c.warn){_mlAl.warn=true;_mlPulse='p1';if(c.sound)_mlChime(2);}
+}
+function _mlWeekHtml(){
+  const td=_todayStr(),mon=_mondayOf(new Date(td+'T00:00:00')),ms=_dateToStr(mon);
+  let ab='';try{ab=_dutyRotaIsA(ms)?'A':'B';}catch(e){}
+  let h=`<div class="wk" data-act="cal" title="Open the month">${ab?`<div class="ab">${ab}</div>`:''}`;
+  for(let k=0;k<7;k++){const d=new Date(mon);d.setDate(mon.getDate()+k);const ds=_dateToStr(d);
+    const hol=(CAL_EVENTS[ds]||[]).some(e=>e.type==='holiday');
+    h+=`<div class="d${k>4?' we':''}${ds<td?' ps':''}${hol?' hol':''}${ds===td?' td':''}"></div>`;}
+  return h+`<div class="ar">‹</div></div>`;
+}
+let _mlPanel=null,_mlPrevSize=null,_mlCalOff=0,_mlPanelT=null;
+function _mlExpand(open){
+  const w=_mlWin;if(!w)return;
+  try{
+    const dw=w.outerWidth-w.innerWidth||0,dh=w.outerHeight-w.innerHeight||0;
+    if(open){if(!_mlPrevSize)_mlPrevSize=[w.innerWidth,w.innerHeight];if(w.innerWidth<260||w.innerHeight<250)w.resizeTo(Math.max(260,w.innerWidth)+dw,Math.max(250,w.innerHeight)+dh);}
+    else if(_mlPrevSize){w.resizeTo(_mlPrevSize[0]+dw,_mlPrevSize[1]+dh);_mlPrevSize=null;}
+  }catch(e){}
+}
+function _mlOpenPanel(k){_mlPanel=k;_mlCalOff=0;_mlExpand(true);_mlPanelHtml();clearTimeout(_mlPanelT);if(k==='cal')_mlPanelT=setTimeout(()=>{if(_mlPanel==='cal')_mlClosePanel();},20000);}
+function _mlClosePanel(){_mlPanel=null;clearTimeout(_mlPanelT);_mlWin?.document.getElementById('mlp')?.remove();_mlExpand(false);_mlRender();}
+function _mlPanelHtml(){
+  const doc=_mlWin&&_mlWin.document;if(!doc)return;
+  doc.getElementById('mlp')?.remove();
+  const el=doc.createElement('div');el.id='mlp';el.className='pnl';
+  if(_mlPanel==='cal'){
+    const td=_todayStr(),t=new Date(td+'T00:00:00'),m=new Date(t.getFullYear(),t.getMonth()+_mlCalOff,1);
+    const st=new Date(m);st.setDate(1-((m.getDay()+6)%7));
+    let rows='';const hols=new Set();
+    for(let w=0;w<6;w++){let r='';for(let k=0;k<7;k++){const d=new Date(st);d.setDate(st.getDate()+w*7+k);const ds=_dateToStr(d);
+      const hol=(CAL_EVENTS[ds]||[]).find(e=>e.type==='holiday');if(hol&&d.getMonth()===m.getMonth())hols.add(hol.text);
+      let spd=null;try{spd=_spdActive(ds);}catch(e){}
+      r+=`<td class="${k>4?'we ':''}${d.getMonth()!==m.getMonth()?'ot ':''}${hol?'hol ':''}${spd?'spd ':''}${ds===td?'td':''}"${spd?` style="--sc:${spd.color||'#7048e8'}" title="${_mlEsc(spd.title||'')}"`:hol?` title="${_mlEsc(hol.text)}"`:''}>${d.getDate()}</td>`;}
+      rows+=`<tr>${r}</tr>`;if(w>=4&&new Date(st.getTime()+((w+1)*7)*864e5).getMonth()!==m.getMonth())break;}
+    el.innerHTML=`<h3><span><span class="x" data-act="calp">‹</span>&nbsp; ${m.toLocaleDateString('en-GB',{month:'long',year:'numeric'})} &nbsp;<span class="x" data-act="caln">›</span></span><span class="x" data-act="close">Close</span></h3>
+      <table class="cal"><tr>${['M','T','W','T','F','S','S'].map(x=>`<th>${x}</th>`).join('')}</tr>${rows}</table>
+      ${hols.size?`<div class="calkey">${[...hols].map(n=>`<div><b style="background:#f08c00"></b>${_mlEsc(n)}</div>`).join('')}</div>`:''}`;
+  }else{
+    const c=_mlCfg();
+    el.innerHTML=`<h3><span>Alerts</span><span class="x" data-act="close">Done</span></h3>
+      <label>Warning (orange) at <span><input type="number" min="1" max="60" id="mlc-warn" value="${c.warn}"> min</span></label>
+      <label>Urgent (red) at <span><input type="number" min="1" max="30" id="mlc-urg" value="${c.urg}"> min</span></label>
+      <label>Sound <span class="sw${c.sound?' on':''}" data-act="snd"></span></label>
+      <span class="btn" data-act="test">Test sound</span>`;
+    const upd=()=>{const c2=_mlCfg();const wv=+doc.getElementById('mlc-warn').value,uv=+doc.getElementById('mlc-urg').value;
+      if(wv>0)c2.warn=wv;if(uv>0)c2.urg=Math.min(uv,c2.warn);_mlSaveCfg(c2);};
+    el.addEventListener('change',upd);
+  }
+  doc.body.appendChild(el);
+}
 function _mlHidden(){try{return localStorage.getItem('ml_tasks_hidden')==='1';}catch(e){return false;}}
 function _mlTaskRows(){
   const {list,total}=_mlTodayTasks(),max=window._mlAll?99:3;
@@ -39173,18 +39274,24 @@ function _mlTaskRows(){
 }
 function _mlRender(){
   if(!_mlWin||_mlWin.closed){mlStop();return;}
+  if(_mlPanel)return;   // a panel (month / alerts) is open: leave it alone
   const doc=_mlWin.document,now=new Date(),b=doc.getElementById('ml');if(!b)return;
+  _mlBar=null;_mlPulse='';
   const p=n=>String(n).padStart(2,'0');
   let h=`<div class="top"><span class="clk">${p(now.getHours())}:${p(now.getMinutes())}</span><span class="sep">·</span><span class="dt">${now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</span></div>`;
   let ctx=null,next=null;try{ctx=amGetCtx();}catch(e){}try{next=amGetNext();}catch(e){}
   if(ctx){
     // the countdown is the one big number; the clock above is just a reference
-    const c=ctx.cat&&ctx.cat.color||'#868e96',cls=ctx.rem<=2?'hot':ctx.rem<=5?'warn':'';
+    const c=ctx.cat&&ctx.cat.color||'#868e96',cf=_mlCfg(),cls=ctx.rem<=cf.urg?'hot':ctx.rem<=cf.warn?'warn':'';
+    _mlAlerts('now|'+ctx.label+'|'+ctx.et,ctx.rem);
+    _mlBar={pct:Math.max(0,Math.min(100,100-ctx.pct)),col:cls==='hot'?'#fa5252':cls==='warn'?'#fd7e14':c};
     h+=`<div class="now" style="--c:${c}"><div class="lb">${_mlEsc(ctx.label||'')}</div><div class="cdr"><div class="cd ${cls}">${_mlFmt(ctx.rem)}</div><div class="cdm">left · ends ${ctx.et}</div></div><div class="bar"><i style="width:${ctx.pct.toFixed(1)}%"></i></div></div>`;
   }else if(next&&next.minUntil!=null){
     // nothing on: count down to what's next
-    const c=next.cat&&next.cat.color||'#495057';
-    h+=`<div class="now" style="--c:${c}"><div class="lb">Next: ${_mlEsc(next.label||'')}</div><div class="cdr"><div class="cd">${_mlFmt(next.minUntil)}</div><div class="cdm">until ${next.st}</div></div></div>`;
+    const c=next.cat&&next.cat.color||'#495057',cf=_mlCfg(),cls=next.minUntil<=cf.urg?'hot':next.minUntil<=cf.warn?'warn':'';
+    _mlAlerts('next|'+next.label+'|'+next.st,next.minUntil);
+    _mlBar={pct:Math.max(0,Math.min(100,next.minUntil/60*100)),col:cls==='hot'?'#fa5252':cls==='warn'?'#fd7e14':c};
+    h+=`<div class="now" style="--c:${c}"><div class="lb">Next: ${_mlEsc(next.label||'')}</div><div class="cdr"><div class="cd ${cls}">${_mlFmt(next.minUntil)}</div><div class="cdm">until ${next.st}</div></div></div>`;
     next=null;
   }else{
     // nothing else today: the time itself becomes the main thing
@@ -39204,11 +39311,18 @@ function _mlRender(){
   h+='</div>';
   if(Date.now()-_mlTasksAt>4000||!_mlTasksHtml){try{_mlTasksHtml=_mlTaskRows();}catch(e){_mlTasksHtml='';}_mlTasksAt=Date.now();}
   h+=`<div class="tk">${_mlTasksHtml}</div>`;
+  h+=_mlWeekHtml();
   const sh=_mlShape();
-  h+=`<div class="tools"><button data-shape="tall" class="${sh==='tall'?'on':''}" title="Tall"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/></svg></button><button data-shape="strip" class="${sh==='strip'?'on':''}" title="Wide strip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="20" height="8" rx="2"/></svg></button><button data-shape="small" class="${sh==='small'?'on':''}" title="Small: clock + countdown"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="8" width="12" height="8" rx="2"/></svg></button><button data-act="eye" title="${_mlHidden()?'Show':'Hide'} tasks">${_mlHidden()?'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'}</button></div>`;
+  h+=`<div class="tools"><button data-shape="tall" class="${sh==='tall'?'on':''}" title="Tall"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/></svg></button><button data-shape="strip" class="${sh==='strip'?'on':''}" title="Wide strip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="20" height="8" rx="2"/></svg></button><button data-shape="small" class="${sh==='small'?'on':''}" title="Small: clock + countdown"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="8" width="12" height="8" rx="2"/></svg></button><button data-act="set" title="Alerts: warning times and sound"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button><button data-act="eye" title="${_mlHidden()?'Show':'Hide'} tasks">${_mlHidden()?'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'}</button></div>`;
   const sc=b.querySelector('.tk')?.scrollTop||0;
   b.innerHTML=h;
   const tk=b.querySelector('.tk');if(tk)tk.scrollTop=sc;
+  // the time bar lives outside the re-drawn part, so it animates smoothly and a pulse can finish
+  let tb=doc.getElementById('mltb');
+  if(!tb){tb=doc.createElement('div');tb.id='mltb';tb.className='tb';tb.innerHTML='<i></i>';doc.body.appendChild(tb);}
+  tb.style.visibility=_mlBar?'':'hidden';
+  if(_mlBar){tb.style.setProperty('--bc',_mlBar.col);tb.firstChild.style.height=_mlBar.pct.toFixed(1)+'%';}
+  if(_mlPulse){tb.classList.remove('p1','p3');void tb.offsetWidth;tb.classList.add(_mlPulse);const k=_mlPulse;setTimeout(()=>tb.classList.remove(k),4000);}
 }
 function _mlTick(id,wn){
   const t=_plTask(id);if(!t)return;
@@ -39238,7 +39352,8 @@ async function mlOpen(){
   let w;
   const _z=_ML_SHAPES[localStorage.getItem('ml_shape')||'tall']||_ML_SHAPES.tall;
   try{w=await documentPictureInPicture.requestWindow({width:_z[0],height:_z[1]});}catch(e){showToastMsg('Could not open the mini window','#dc2626');return;}
-  _mlWin=w;
+  _mlWin=w;_mlPanel=null;_mlPrevSize=null;
+  try{if(_mlCfg().sound&&!_mlAC)_mlAC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
   const st=w.document.createElement('style');st.textContent=_ML_CSS;w.document.head.appendChild(st);
   w.document.title='Mini Live';
   w.document.body.innerHTML='<div id="ml" style="display:flex;flex-direction:column;height:100%"></div>';
@@ -39251,6 +39366,13 @@ async function mlOpen(){
       // tall window: shrink when tasks are hidden, grow back when shown (no empty space left)
       try{if(_mlShape()==='tall'){const dw=w.outerWidth-w.innerWidth||0,dh=w.outerHeight-w.innerHeight||0;w.resizeTo(w.innerWidth+dw,(_mlHidden()?215:380)+dh);}}catch(x){}
       _mlTasksAt=0;_mlRender();return;}
+    const act=a.dataset.act;
+    if(act==='cal'){_mlOpenPanel('cal');return;}
+    if(act==='set'){_mlOpenPanel('set');return;}
+    if(act==='close'){_mlClosePanel();return;}
+    if(act==='calp'||act==='caln'){_mlCalOff+=act==='caln'?1:-1;_mlPanelHtml();clearTimeout(_mlPanelT);return;}
+    if(act==='snd'){const c=_mlCfg();c.sound=!c.sound;_mlSaveCfg(c);a.classList.toggle('on',c.sound);if(c.sound)_mlChime(2);return;}
+    if(act==='test'){_mlChime(3);return;}
     if(a.dataset.act==='all'){window._mlAll=!window._mlAll;_mlTasksAt=0;_mlRender();}
     if(a.dataset.act==='reg'){try{window.focus();}catch(x){}brSheetOpen(a.dataset.sess,a.dataset.type);}
   });
@@ -42010,7 +42132,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v306';
+const APP_BUILD='v307';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
