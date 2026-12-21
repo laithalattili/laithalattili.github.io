@@ -940,6 +940,12 @@ body.chd-on #toast{z-index:8200}
 #chd .chd-seq span{font-size:12px;padding:2px 7px;border-radius:6px;background:var(--bg);color:var(--tx3);font-weight:700}
 #chd .chd-seq span.on{background:var(--acc);color:#fff}
 #chd .chd-cnt{font-size:15px;color:var(--tx3);padding:8px 2px}
+#chd .chd-shapes{display:flex;gap:4px;overflow-x:auto;margin:6px 0 0;scrollbar-width:none}
+#chd .chd-now .chd-shapes{margin:8px 0 0}
+#chd .chd-mini{flex-shrink:0;padding:2px;border:1px solid transparent;border-radius:8px;background:var(--bg);cursor:pointer}
+#chd .chd-mini.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--bg))}
+#chd .chd-nowt{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#chd .chd-nowt .chd-nown{font-size:34px}
 #chd .chd-card{background:var(--sur);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;margin-bottom:8px}
 #chd .chd-card.on{border-color:var(--acc)}
 #chd .chd-cr1{display:flex;align-items:center;gap:8px}
@@ -10047,11 +10053,12 @@ function _chEsc(s){return _wkEsc(String(s==null?'':s));}
 // ── diagrams ──
 function _chDiagram(sh,name,big){
   if(!sh)return`<div class="chd-nodia">${_chEsc(name)}<small>no diagram yet</small></div>`;
-  const W=big?150:96,H=big?170:112,x0=big?22:14,sx=big?20:13.6,y0=big?40:26,fy=big?28:18,R=big?9:6;
+  const mini=big==='mini';if(mini)big=false;
+  const W=big?150:mini?74:96,H=big?170:mini?106:112,x0=big?22:mini?9.5:14,sx=big?20:mini?11:13.6,y0=big?40:mini?32:26,fy=big?28:mini?16:18,R=big?9:mini?5.6:6;
   const fr=sh.f.filter(x=>x>0),mx=fr.length?Math.max(...fr):0,mn=fr.length?Math.min(...fr):1;
   const base=mx>4?mn:1;
   let g=`<svg class="chd-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${_chEsc(name)} chord">`;
-  if(name)g+=`<text x="${x0+sx*2.5}" y="${big?16:11}" text-anchor="middle" class="chd-dn">${_chEsc(name)}</text>`;
+  if(name)g+=`<text x="${x0+sx*2.5}" y="${big?16:mini?12:11}" text-anchor="middle" class="chd-dn">${_chEsc(name)}</text>`;
   sh.f.forEach((f,i)=>{const x=x0+i*sx;if(f===-1)g+=`<text x="${x}" y="${y0-6}" text-anchor="middle" class="chd-mk">✕</text>`;else if(f===0)g+=`<text x="${x}" y="${y0-6}" text-anchor="middle" class="chd-mk">○</text>`;});
   g+=base===1?`<rect x="${x0}" y="${y0}" width="${sx*5}" height="${big?4:3}" class="chd-nut"/>`:`<text x="${x0+sx*5+5}" y="${y0+fy*.65}" class="chd-fr">${base}fr</text>`;
   for(let i=0;i<6;i++)g+=`<line x1="${x0+i*sx}" y1="${y0}" x2="${x0+i*sx}" y2="${y0+fy*4}" class="chd-ln"/>`;
@@ -10064,14 +10071,27 @@ function _chDiagram(sh,name,big){
 }
 function _chTab(sh){return sh?sh.f.map(f=>f<0?'x':f).join(' '):'';}
 // ── sound ──
-const _ch={ctx:null,buf:{},play:null,t:null,next:0,step:0,bar:0,taps:[],drill:null};
+const _ch={ctx:null,buf:{},smp:{},off:{},ring:[],ready:false,play:null,t:null,next:0,step:0,bar:0,taps:[],drill:null};
+// Recorded steel-string notes E2–Bb4 in gtr/ (MIDI number .mp3). Silence at the start of each
+// file (mp3 padding) is measured and skipped, so a note sounds exactly when it is scheduled.
+let _chLoadP=null;
+function _chLoad(){
+  if(_chLoadP)return _chLoadP;const c=_chCtx();if(!c)return Promise.resolve(false);
+  const dec=b=>new Promise((ok,no)=>{try{const r=c.decodeAudioData(b,ok,no);if(r&&r.then)r.then(ok,no);}catch(e){no(e);}});
+  const ms=[];for(let m=40;m<=70;m++)ms.push(m);
+  _chLoadP=Promise.all(ms.map(m=>fetch('gtr/'+m+'.mp3').then(r=>{if(!r.ok)throw new Error('gtr');return r.arrayBuffer();}).then(dec).then(buf=>{
+    const d=buf.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.015)i++;
+    _ch.smp[m]=buf;_ch.off[m]=Math.max(0,i-24)/buf.sampleRate;}).catch(()=>{})))
+    .then(()=>{_ch.ready=Object.keys(_ch.smp).length>=25;if(!_ch.ready)_chLoadP=null;return _ch.ready;});
+  return _chLoadP;
+}
 function _chCtx(){
   if(!_ch.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;_ch.ctx=new C();
     _ch.out=_ch.ctx.createDynamicsCompressor();_ch.out.connect(_ch.ctx.destination);}
   if(_ch.ctx.state==='suspended')_ch.ctx.resume();return _ch.ctx;
 }
 // Karplus–Strong plucked string: a short burst of noise fed round a tuned, slightly damped loop
-function _chNote(midi){
+function _chKS(midi){
   if(_ch.buf[midi])return _ch.buf[midi];
   const c=_ch.ctx,sr=c.sampleRate,len=Math.floor(sr*2.6),b=c.createBuffer(1,len,sr),d=b.getChannelData(0);
   const f=440*Math.pow(2,(midi-69)/12),N=Math.max(2,Math.round(sr/f));
@@ -10085,21 +10105,29 @@ function _chStrum(name,t,dir,vol){
   const sh=CHD_LIB[name];if(!sh)return;const c=_chCtx();if(!c)return;
   let str=sh.f.map((f,i)=>f<0?null:{i,m:CHD_OPEN[i]+f}).filter(Boolean);
   if(dir==='U')str=str.reverse().slice(0,4);
-  str.forEach((s,k)=>{const src=c.createBufferSource();src.buffer=_chNote(s.m);const g=c.createGain();
-    const at=t+k*(dir==='U'?.012:.018);g.gain.setValueAtTime((vol||1)*(dir==='U'?.17:.26),at);g.gain.setTargetAtTime(0,at+2.1,.15);
-    src.connect(g);g.connect(_ch.out);src.start(at);src.stop(at+2.6);});
+  else for(let i=0;i<6;i++){const r=_ch.ring[i];if(r&&!str.some(x=>x.i===i)){try{r.g.gain.setTargetAtTime(0,t,.04);}catch(e){}_ch.ring[i]=null;}}
+  str.forEach((s,k)=>{
+    const at=t+k*(dir==='U'?.008:.011),prev=_ch.ring[s.i];
+    if(prev){try{prev.g.gain.setTargetAtTime(0,at,.025);prev.src.stop(at+.4);}catch(e){}}   // a string stops ringing when struck again
+    const smp=_ch.smp[s.m],src=c.createBufferSource(),g=c.createGain();
+    src.buffer=smp||_chKS(s.m);
+    g.gain.setValueAtTime((vol||1)*(dir==='U'?.22:.34)*(smp?1:.8),at);
+    src.connect(g);g.connect(_ch.out);src.start(at,smp?_ch.off[s.m]:0);src.stop(at+4);
+    _ch.ring[s.i]={g,src};
+  });
 }
 function _chClick(t,acc){
   const c=_chCtx();if(!c)return;const o=c.createOscillator(),g=c.createGain();
   o.frequency.value=acc?1760:1100;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.5:.3,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);
   o.connect(g);g.connect(_ch.out);o.start(t);o.stop(t+.06);
 }
-function chHear(name){const c=_chCtx();if(c)_chStrum(name,c.currentTime+.03,'D',1.1);}
+function chHear(name){const c=_chCtx();if(!c)return;const go=()=>_chStrum(name,c.currentTime+.03,'D',1.1);if(_ch.ready)go();else _chLoad().then(go);}
 // ── metronome + play-along (one clock for both) ──
 // play = {prog (or null for click only), bar index (-1 = count-in)}
-function chPlay(id){
+async function chPlay(id){
   if(_ch.play&&_ch.play.id===id){chStop();return;}
   chStop();const c=_chCtx();if(!c){showToast('Sound is not available in this browser');return;}
+  if(id&&!_ch.ready){showToast('Loading the guitar…',1200);await _chLoad();if(_ch.play)return;}
   const p=id?_chProgs().find(x=>x.id===id):null;
   _ch.play={id,p,bar:p?-1:0};_ch.next=c.currentTime+.08;_ch.step=0;
   _ch.t=setInterval(_chSched,25);_chSched();chRender();
@@ -10107,7 +10135,8 @@ function chPlay(id){
 function chStop(){clearInterval(_ch.t);_ch.t=null;_ch.play=null;if(el('chd'))chRender();}
 function _chSched(){
   const c=_ch.ctx,P=_ch.play;if(!c||!P)return;const s=_chS(),beats=+s.beats||4,spb=60/(+s.bpm||70);
-  while(_ch.next<c.currentTime+.12){
+  if(_ch.next<c.currentTime-.03)_ch.next=c.currentTime+.05;   // came back after a pause: carry on from now, don't rush to catch up
+  while(_ch.next<c.currentTime+.15){
     const e=_ch.step,beat=e/2;
     if(e===0){const bar=P.bar,t=_ch.next;setTimeout(()=>_chShowBar(bar),Math.max(0,(t-c.currentTime)*1000));}
     if(e%2===0&&(s.clk||P.bar<0||!P.p))_chClick(_ch.next,e===0);
@@ -10120,11 +10149,10 @@ function _chShowBar(bar){
   const P=_ch.play;if(!P||!el('chd'))return;
   if(!P.p){const b=el('chd-beat');if(b){b.classList.remove('on');void b.offsetWidth;b.classList.add('on');}return;}
   const n=P.p.c.length,box=el('chd-now');if(!box)return;
-  if(bar<0){box.innerHTML=`<div class="chd-cnt">Get ready… <b>${_chEsc(P.p.c[0])}</b> first</div>`;return;}
+  const row=k=>`<div class="chd-shapes">${P.p.c.map((x,i)=>`<div class="chd-mini${i===k?' on':''}">${_chDiagram(CHD_LIB[x],x,'mini')}</div>`).join('')}</div>`;
+  if(bar<0){box.innerHTML=`<div class="chd-cnt">Count-in… <b>${_chEsc(P.p.c[0])}</b> first</div>`+row(0);return;}
   const cur=P.p.c[bar%n],nx=P.p.c[(bar+1)%n];
-  box.innerHTML=`<div class="chd-nowc"><div class="chd-nowd">${_chDiagram(CHD_LIB[cur],'',true)}</div>
-    <div class="chd-nowt"><div class="chd-nowl">Now · bar ${bar%n+1} of ${n}</div><div class="chd-nown">${_chEsc(cur)}</div><div class="chd-nxt">Next: <b>${_chEsc(nx)}</b></div>
-    <div class="chd-seq">${P.p.c.map((x,i)=>`<span class="${i===bar%n?'on':''}">${_chEsc(x)}</span>`).join('')}</div></div></div>`;
+  box.innerHTML=`<div class="chd-nowt"><span class="chd-nowl">Now · bar ${bar%n+1} of ${n}</span><span class="chd-nown">${_chEsc(cur)}</span><span class="chd-nxt">Next: <b>${_chEsc(nx)}</b></span></div>`+row(bar%n);
 }
 function chBpm(v){v=Math.max(30,Math.min(220,Math.round(+v)||70));_chSave({bpm:v});const a=el('chd-bpmv'),b=el('chd-bpmr');if(a)a.textContent=v;if(b&&+b.value!==v)b.value=v;}
 function chTap(){const n=performance.now();_ch.taps=_ch.taps.filter(t=>n-t<2500);_ch.taps.push(n);
@@ -10132,7 +10160,7 @@ function chTap(){const n=performance.now();_ch.taps=_ch.taps.filter(t=>n-t<2500)
   else showToast('Keep tapping…',700);}
 function chOpt(k,v){const p={};p[k]=v;_chSave(p);chRender();}
 // ── page ──
-function openChords(){let o=el('chd');if(!o){o=document.createElement('div');o.id='chd';document.body.appendChild(o);}document.body.classList.add('chd-on');chRender();}
+function openChords(){_chLoad();let o=el('chd');if(!o){o=document.createElement('div');o.id='chd';document.body.appendChild(o);}document.body.classList.add('chd-on');chRender();}
 function closeChords(){chStop();clearInterval(_ch.drill&&_ch.drill.t);_ch.drill=null;el('chd')?.remove();el('chd-sh')?.remove();document.body.classList.remove('chd-on');}
 function chStatus(id){const s=_chS(),st={...s.st};const i=CHD_ST.findIndex(x=>x[0]===(st[id]||''));st[id]=CHD_ST[(i+1)%CHD_ST.length][0];if(!st[id])delete st[id];_chSave({st});chRender();}
 function chRender(){
@@ -10159,6 +10187,7 @@ function chRender(){
     <div class="chd-opts">
       <button class="chd-tg${s.gtr?' on':''}" onclick="chOpt('gtr',${!s.gtr})">${s.gtr?'✓':''} Guitar</button>
       <button class="chd-tg${s.clk?' on':''}" onclick="chOpt('clk',${!s.clk})">${s.clk?'✓':''} Click</button>
+      <button class="chd-tg${s.shapes!==false?' on':''}" onclick="chOpt('shapes',${s.shapes===false})">${s.shapes!==false?'✓':''} Shapes</button>
       <select onchange="chOpt('pat',this.value)" aria-label="Strumming">${Object.entries(CHD_PAT).map(([k,v])=>`<option value="${k}"${s.pat===k?' selected':''}>${v.l}</option>`).join('')}</select>
     </div>
     <div class="chd-body">
@@ -10171,6 +10200,7 @@ function chRender(){
         <div class="chd-cr2"><span class="chd-mood">${_chEsc(p.m||'')}</span>
           <button class="chd-st st-${st||'none'}" onclick="chStatus('${p.id}')">${CHD_ST.find(x=>x[0]===st)[1]}</button>
           ${p.own?`<button class="chd-del" onclick="chDelOwn('${p.id}')" aria-label="Delete">🗑</button>`:''}</div>
+        ${s.shapes!==false?`<div class="chd-shapes">${p.c.map(x=>`<button class="chd-mini" onclick="chChord('${_chEsc(x)}')" aria-label="${_chEsc(x)}">${_chDiagram(CHD_LIB[x],x,'mini')}</button>`).join('')}</div>`:''}
         ${p.sc?`<div class="chd-sc">Freestyle over it: ${_chEsc(p.sc)}</div>`:''}
       </div>`;}).join('')}
       <div class="chd-add"><input id="chd-new" placeholder="Your own: Am – F – C – G" aria-label="New progression"><input id="chd-newm" placeholder="Feel (optional)" aria-label="Feel"><button onclick="chAddOwn()">Add</button></div>
@@ -10178,7 +10208,7 @@ function chRender(){
       <div class="chd-drill" id="chd-drill">${_chDrillHTML(allCh)}</div>
       <div class="chd-h">All chords <small>tap one to see it bigger and hear it</small></div>
       <div class="chd-grid">${allCh.map(x=>`<button class="chd-gi" onclick="chChord('${_chEsc(x)}')">${_chDiagram(CHD_LIB[x],x,false)}</button>`).join('')}</div>
-      <div class="chd-foot">Diagrams: strings from low E (left) to high E (right); numbers are fingers (1 index … 4 little, T thumb); ○ open, ✕ not played. On an iPhone, the silent switch mutes the sound.</div>
+      <div class="chd-foot">Diagrams: strings from low E (left) to high E (right); numbers are fingers (1 index … 4 little, T thumb); ○ open, ✕ not played. On an iPhone, the silent switch mutes the sound.<br>Guitar sound: Fluid R3 GM soundfont by Frank Wen (CC BY 3.0), via midi-js-soundfonts.</div>
     </div>`;
   const b=o.querySelector('.chd-body');if(b)b.scrollTop=y;
   if(P&&P.p)_chShowBar(Math.max(-1,P.bar));
