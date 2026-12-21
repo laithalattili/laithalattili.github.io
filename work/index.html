@@ -39112,7 +39112,29 @@ const _ML_CSS=`*{box-sizing:border-box}html,body{margin:0;height:100%}body{font:
 .t{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:8px;cursor:pointer}.t:hover{background:#1c1c1c}
 .t i{flex-shrink:0;width:16px;height:16px;border-radius:5px;border:2px solid #868e96}.t.d i{background:#40c057;border-color:#40c057}.t.d span{text-decoration:line-through;color:#868e96}
 .t span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t em{font-style:normal;color:#ffa94d;font-size:10px;letter-spacing:-1px}
-.more{font-size:11px;color:#74c0fc;padding:4px 8px;cursor:pointer}`;
+.more{font-size:11px;color:#74c0fc;padding:4px 8px;cursor:pointer}
+.tk h4{cursor:pointer}.tk h4 .eye{font-size:11px;letter-spacing:0;text-transform:none;color:#74c0fc}
+.hid{margin:2px 4px;padding:6px 8px;border-radius:8px;background:#1c1c1c;color:#868e96;font-size:11.5px;cursor:pointer}
+.tools{position:fixed;top:4px;right:4px;display:flex;gap:3px;opacity:0;transition:opacity .15s;z-index:5}
+body:hover .tools{opacity:1}
+.tools button{width:24px;height:22px;border-radius:6px;border:1px solid #343a40;background:#212529;color:#ced4da;font-size:12px;line-height:1;cursor:pointer;padding:0}
+.tools button.on{background:#1971c2;border-color:#1971c2;color:#fff}
+.side{display:contents}
+/* WIDE STRIP: everything in one row */
+@media (min-aspect-ratio:3/1){
+  #ml{flex-direction:row!important;align-items:stretch;gap:6px;padding:6px}
+  .top{flex-direction:column;align-items:flex-start;justify-content:center;padding:0 6px;gap:2px}.dt{margin-left:0}
+  .now,.free{margin:0;min-width:170px;max-width:230px;display:flex;flex-direction:column;justify-content:center;padding:6px 10px}
+  .now .tm,.bar{display:none}.cd{margin-top:3px}
+  .side{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;max-width:230px}
+  .nx,.reg{margin:0}.nx{padding:0 4px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .tk{padding:0 2px;border-left:1px solid #2b2b2b;padding-left:8px}.tk h4{margin:0 2px 2px}.t{padding:3px 4px}.more{display:none}
+  .tools{top:3px}
+}
+/* SMALL: clock + countdown only */
+@media (max-height:170px) and (max-aspect-ratio:3/1){
+  .tk,.side,.nx,.reg{display:none!important}.now{flex:1}.cd{font-size:28px}
+}`;
 function _mlEsc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function mlSupported(){return 'documentPictureInPicture' in window;}
 function _mlFmt(min){
@@ -39132,13 +39154,15 @@ function _mlTodayTasks(){
   const keep=all.filter(x=>_plDone(x.t,x.wn)&&done[x.t.id]&&Date.now()-done[x.t.id]<4000);
   return {list:ov.concat(sorted,keep),total:ov.length+live.length};
 }
+function _mlHidden(){try{return localStorage.getItem('ml_tasks_hidden')==='1';}catch(e){return false;}}
 function _mlTaskRows(){
   const {list,total}=_mlTodayTasks(),max=window._mlAll?99:3;
+  if(_mlHidden())return `<div class="hid" data-act="eye">🙈 Tasks hidden · ${total||0} today — click to show</div>`;
   const rows=list.slice(0,max).map(x=>{
     const d=!x.ov&&_plDone(x.t,x.wn),p=planPrio(x.t);
     return `<div class="t${d?' d':''}" data-tick="${x.t.id}" data-wn="${x.wn==null?'':x.wn}"><i></i><span>${x.ov?'⚠ ':''}${_mlEsc(x.t.text||'')}</span>${p?`<em>${'●'.repeat(p)}</em>`:''}</div>`;
   }).join('');
-  return `<h4><span>Tasks today</span><span>${total||''}</span></h4>${rows||'<div class="free" style="margin:0 2px">All done ✓</div>'}${list.length>3?`<div class="more" data-act="all">${window._mlAll?'Show top 3':'Show all '+list.length}</div>`:''}`;
+  return `<h4 data-act="eye" title="Hide tasks (privacy)"><span>Tasks today ${total?'· '+total:''}</span><span class="eye">🙈 Hide</span></h4>${rows||'<div class="free" style="margin:0 2px">All done ✓</div>'}${list.length>3?`<div class="more" data-act="all">${window._mlAll?'Show top 3':'Show all '+list.length}</div>`:''}`;
 }
 function _mlRender(){
   if(!_mlWin||_mlWin.closed){mlStop();return;}
@@ -39150,6 +39174,7 @@ function _mlRender(){
     const c=ctx.cat&&ctx.cat.color||'#868e96',cls=ctx.rem<=2?'hot':ctx.rem<=5?'warn':'';
     h+=`<div class="now" style="--c:${c}"><div class="lb">${_mlEsc(ctx.label||'')}</div><div class="tm">${ctx.st}–${ctx.et}</div><div class="cd ${cls}">${_mlFmt(ctx.rem)}</div><div class="bar"><i style="width:${ctx.pct.toFixed(1)}%"></i></div></div>`;
   }else h+=`<div class="free">Free now</div>`;
+  h+='<div class="side">';
   if(next)h+=`<div class="nx">Next: <b>${_mlEsc(next.label||'')}</b> · ${next.st}${next.minUntil!=null?' · in '+(next.minUntil>=60?Math.floor(next.minUntil/60)+'h '+Math.round(next.minUntil%60)+'m':Math.round(next.minUntil)+' min'):''}</div>`;
   // register: the one running now, or one that just ended unfinished
   try{
@@ -39160,8 +39185,11 @@ function _mlRender(){
     if(reg){const nm={morning:'Morning',prep:'Prep',hoob:'Bedtime'}[reg.sess]||'';
       h+=`<div class="reg" data-act="reg" data-sess="${reg.sess}" data-type="${reg.type}"><span>📋 ${nm} register · ${reg.n?reg.n+' to go':'done ✓'}</span>Open ›</div>`;}
   }catch(e){}
+  h+='</div>';
   if(Date.now()-_mlTasksAt>4000||!_mlTasksHtml){try{_mlTasksHtml=_mlTaskRows();}catch(e){_mlTasksHtml='';}_mlTasksAt=Date.now();}
   h+=`<div class="tk">${_mlTasksHtml}</div>`;
+  const sh=_mlShape();
+  h+=`<div class="tools"><button data-shape="tall" class="${sh==='tall'?'on':''}" title="Tall">▯</button><button data-shape="strip" class="${sh==='strip'?'on':''}" title="Wide strip">▭</button><button data-shape="small" class="${sh==='small'?'on':''}" title="Small: clock + countdown">▪</button><button data-act="eye" title="${_mlHidden()?'Show':'Hide'} tasks">${_mlHidden()?'👁':'🙈'}</button></div>`;
   const sc=b.querySelector('.tk')?.scrollTop||0;
   b.innerHTML=h;
   const tk=b.querySelector('.tk');if(tk)tk.scrollTop=sc;
@@ -39176,22 +39204,42 @@ function _mlTick(id,wn){
   _mlTasksAt=0;_mlRender();
   clearTimeout(window._mlMainT);window._mlMainT=setTimeout(()=>{try{renderTimetable();}catch(e){}try{if(plIsOpen())plRender();}catch(e){}},600);
 }
+const _ML_SHAPES={tall:[300,380],strip:[820,112],small:[240,140]};
+function _mlShape(){
+  try{const w=_mlWin;if(w&&!w.closed){const W=w.innerWidth,H=w.innerHeight;return W/H>=3?'strip':H<=170?'small':'tall';}}catch(e){}
+  return localStorage.getItem('ml_shape')||'tall';
+}
+function _mlSetShape(k){
+  const z=_ML_SHAPES[k];if(!z||!_mlWin)return;
+  try{localStorage.setItem('ml_shape',k);}catch(e){}
+  // the window's outer frame is a little bigger than its content
+  try{const dw=_mlWin.outerWidth-_mlWin.innerWidth||0,dh=_mlWin.outerHeight-_mlWin.innerHeight||0;_mlWin.resizeTo(z[0]+dw,z[1]+dh);}catch(e){}
+  setTimeout(_mlRender,120);
+}
 async function mlOpen(){
   if(!mlSupported()){showToastMsg('Mini Live needs Chrome or Edge on a computer','#b45309');return;}
   if(_mlWin&&!_mlWin.closed){try{_mlWin.focus();}catch(e){}return;}
   let w;
-  try{w=await documentPictureInPicture.requestWindow({width:300,height:380});}catch(e){showToastMsg('Could not open the mini window','#dc2626');return;}
+  const _z=_ML_SHAPES[localStorage.getItem('ml_shape')||'tall']||_ML_SHAPES.tall;
+  try{w=await documentPictureInPicture.requestWindow({width:_z[0],height:_z[1]});}catch(e){showToastMsg('Could not open the mini window','#dc2626');return;}
   _mlWin=w;
   const st=w.document.createElement('style');st.textContent=_ML_CSS;w.document.head.appendChild(st);
   w.document.title='Mini Live';
   w.document.body.innerHTML='<div id="ml" style="display:flex;flex-direction:column;height:100%"></div>';
   w.document.body.addEventListener('click',e=>{
     const tk=e.target.closest('[data-tick]');if(tk){_mlTick(tk.dataset.tick,tk.dataset.wn);return;}
+    const sb=e.target.closest('[data-shape]');if(sb){_mlSetShape(sb.dataset.shape);return;}
     const a=e.target.closest('[data-act]');if(!a)return;
+    if(a.dataset.act==='eye'){
+      try{localStorage.setItem('ml_tasks_hidden',_mlHidden()?'0':'1');}catch(x){}
+      // tall window: shrink when tasks are hidden, grow back when shown (no empty space left)
+      try{if(_mlShape()==='tall'){const dw=w.outerWidth-w.innerWidth||0,dh=w.outerHeight-w.innerHeight||0;w.resizeTo(w.innerWidth+dw,(_mlHidden()?215:380)+dh);}}catch(x){}
+      _mlTasksAt=0;_mlRender();return;}
     if(a.dataset.act==='all'){window._mlAll=!window._mlAll;_mlTasksAt=0;_mlRender();}
     if(a.dataset.act==='reg'){try{window.focus();}catch(x){}brSheetOpen(a.dataset.sess,a.dataset.type);}
   });
   w.addEventListener('pagehide',()=>mlStop());
+  w.addEventListener('resize',()=>{clearTimeout(window._mlRsz);window._mlRsz=setTimeout(()=>{try{localStorage.setItem('ml_shape',_mlShape());}catch(e){}_mlRender();},300);});
   _mlTasksAt=0;_mlRender();
   clearInterval(_mlTimer);_mlTimer=setInterval(_mlRender,1000);
   document.getElementById('ml-btn')?.classList.add('on');
@@ -41946,7 +41994,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v303';
+const APP_BUILD='v304';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
