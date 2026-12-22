@@ -39130,6 +39130,13 @@ body:hover .tools{opacity:1}
 .cal td.we{color:#868e96;background:#161616}.cal td.ot{opacity:.25}.cal td.hol{background:#5c3c00;color:#ffd8a8}.cal td.spd{box-shadow:inset 0 -2px 0 var(--sc)}
 .cal td.td{background:#e9ecef;color:#111;font-weight:700}
 .calkey{margin-top:8px;font-size:11px;color:#868e96;line-height:1.5}.calkey b{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px -1px 0}
+#mlfab{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);width:44px;height:44px;border-radius:50%;border:none;background:#c4622d;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(196,98,45,.45);z-index:8;padding:0}
+#mlfab svg{width:22px;height:22px}#mlfab:active{transform:translateX(-50%) scale(.94)}
+html:not(.sh-strip):not(.sh-small) .tk{padding-bottom:58px}
+html.sh-strip #mlfab{left:auto;right:10px;bottom:50%;transform:translateY(50%);width:40px;height:40px}html.sh-strip #mlfab:active{transform:translateY(50%) scale(.94)}
+html.sh-strip #ml{padding-right:58px!important}
+html.sh-small #mlfab{left:auto;transform:none;right:27px;bottom:6px;width:28px;height:28px;box-shadow:0 2px 8px rgba(196,98,45,.45)}html.sh-small #mlfab svg{width:15px;height:15px}html.sh-small #mlfab:active{transform:scale(.94)}
+html.sh-small.calon #mlfab{right:calc(var(--cw) + 27px)}
 #mlcal{position:fixed;right:0;top:0;bottom:0;width:0;overflow:hidden;background:#161616;border-left:1px solid #2b2b2b;transition:width .28s ease;display:none}
 html.sh-small #mlcal{display:block}
 html.sh-small.calon #mlcal{width:var(--cw)}
@@ -39421,7 +39428,7 @@ function _mlRender(){
   h+=`\x01<div class="tk">${_mlTasksHtml}</div>`;
   h+='\x01'+_mlWeekHtml();
   const sh=_mlShape();
-  h+=`\x01<div class="tools"><button data-shape="tall" class="${sh==='tall'?'on':''}" title="Tall"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/></svg></button><button data-shape="strip" class="${sh==='strip'?'on':''}" title="Wide strip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="20" height="8" rx="2"/></svg></button><button data-shape="small" class="${sh==='small'?'on':''}" title="Small: clock + countdown"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="8" width="12" height="8" rx="2"/></svg></button><button data-act="cap" title="Capture: task, note or idea (N)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button data-act="set" title="Alerts: warning times and sound"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button><button data-act="eye" title="${_mlHidden()?'Show':'Hide'} tasks">${_mlHidden()?'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'}</button></div>`;
+  h+=`\x01<div class="tools"><button data-shape="tall" class="${sh==='tall'?'on':''}" title="Tall"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/></svg></button><button data-shape="strip" class="${sh==='strip'?'on':''}" title="Wide strip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="20" height="8" rx="2"/></svg></button><button data-shape="small" class="${sh==='small'?'on':''}" title="Small: clock + countdown"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="8" width="12" height="8" rx="2"/></svg></button><button data-act="set" title="Alerts: warning times and sound"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button><button data-act="eye" title="${_mlHidden()?'Show':'Hide'} tasks">${_mlHidden()?'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'}</button></div>`;
   // only redraw the parts that changed: a part rebuilt mid-click swallows the click
   // (that's why the day strip and task rows sometimes ignored you)
   if(!b.dataset.rg){b.innerHTML=[0,1,2,3,4,5].map(k=>`<div id="mlr${k}" style="display:contents"></div>`).join('');b.dataset.rg='1';}
@@ -39433,6 +39440,8 @@ function _mlRender(){
   });
   _mlBorder(doc);
   // the time bar lives outside the re-drawn part, so it animates smoothly and a pulse can finish
+  if(!doc.getElementById('mlfab')){const f=doc.createElement('button');f.id='mlfab';f.dataset.act='cap';f.title='Capture: task, note or idea (N)';
+    f.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';doc.body.appendChild(f);}
   let tb=doc.getElementById('mltb');
   if(!tb){tb=doc.createElement('div');tb.id='mltb';tb.className='tb';tb.innerHTML='<div class="sgs"></div><div class="u"></div>';doc.body.appendChild(tb);}
   tb.style.visibility=_mlBar?'':'hidden';
@@ -42255,7 +42264,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v313';
+const APP_BUILD='v314';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
