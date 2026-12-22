@@ -31537,13 +31537,8 @@ function _liveClassName(){
 
 // ══ CROSS-APP INBOX (work side) ═══════════════════════════════
 async function sendToOmni(text,sticky){
-  try{
-    const{error}=await supa.from('app_inbox').insert({
-      target_app:'omni',text:text,category_hint:null,
-      sticky:!!sticky,source:'work',consumed:false});
-    if(error)throw error;
-    return true;
-  }catch(e){console.warn('sendToOmni failed',e.message);return false;}
+  // queued first, so it is never lost offline; true = already uploaded
+  return inboxSend({target_app:'omni',text:text,category_hint:null,sticky:!!sticky,source:'work-app',when_kind:sticky?'sticky':'day',for_date:sticky?null:_todayStr()});
 }
 async function drainWorkInbox(){
   try{
@@ -31565,15 +31560,13 @@ async function drainWorkInbox(){
         cat=m?m.id:null;
       }
       if(!cat)cat=cats[0]?cats[0].id:'gen';
-      S.planData.push({
-        id:'in_'+row.id,
-        text:row.text,
-        scope:row.sticky?'sticky':'day',
-        recur:null,recurDay:null,weekNum:null,
-        date:row.sticky?null:_todayStr(),
-        day:row.sticky?null:dn[new Date().getDay()],
-        time:null,cat:cat
-      });
+      const t={id:'in_'+row.id,text:row.text,scope:'day',recur:null,recurDay:null,weekNum:null,time:null,cat:cat};
+      // when_kind / for_date (new): the day the sender picked; old rows: sticky or today
+      const wk=row.when_kind||(row.sticky?'sticky':'day');
+      if(wk==='sticky')_plApply(t,{kind:'sticky'});
+      else if(wk==='week')_plApply(t,{kind:'week',wn:_ovWeekNumOf(row.for_date||_todayStr())});
+      else _plApply(t,{kind:'day',ds:row.for_date||_todayStr()});
+      S.planData.push(t);
       ids.push(row.id);
     });
     saveSettings();
@@ -38852,8 +38845,9 @@ function _plFabHtml(){
   return `<button class="qc-fab pl-fab" style="${pos}" onclick="plQuickAdd()" aria-label="Quick add task"><svg class="ico" style="width:26px;height:26px"><use href="#i-plus"/></svg></button>`;
 }
 function plQuickAdd(){
-  openQuickCapture();
-  try{if(_pl.show==='today'&&_pl.dOff){const d=new Date(_todayStr()+'T00:00:00');d.setDate(d.getDate()+_pl.dOff);const ds=_dateToStr(d);qcPickDate(ds);const di=document.getElementById('qc-date');if(di)di.value=ds;}}catch(e){}
+  let pre={};
+  try{if(_pl.show==='today'&&_pl.dOff){const d=new Date(_todayStr()+'T00:00:00');d.setDate(d.getDate()+_pl.dOff);pre.date=_dateToStr(d);}}catch(e){}
+  openQuickCapture(pre);
 }
 function plClose(){
   clearInterval(_plT);_plT=null;
@@ -39261,6 +39255,19 @@ function _mlExpand(open){
     else if(_mlPrevSize){w.resizeTo(_mlPrevSize[0]+dw,_mlPrevSize[1]+dh);_mlPrevSize=null;}
   }catch(e){}
 }
+// the ＋ capture panel inside Mini Live (same panel as the app's ＋); the window grows while it's open
+function _mlCapOpen(){
+  const w=_mlWin;if(!w)return;
+  if(_mlPanel==='cap')return;
+  _mlPanel='cap';
+  try{const dw=w.outerWidth-w.innerWidth||0,dh=w.outerHeight-w.innerHeight||0;
+    if(!_mlPrevSize)_mlPrevSize=[w.innerWidth,w.innerHeight];
+    if(w.innerWidth<340||w.innerHeight<380)w.resizeTo(Math.max(340,w.innerWidth)+dw,Math.max(380,w.innerHeight)+dh);}catch(e){}
+  const doc=w.document;doc.getElementById('mlp')?.remove();
+  const el=doc.createElement('div');el.id='mlp';el.className='pnl';
+  const root=doc.createElement('div');el.appendChild(root);doc.body.appendChild(el);
+  capOpen({root,pip:true,onClose:()=>{_mlPanel=null;doc.getElementById('mlp')?.remove();_mlExpand(false);_mlTasksAt=0;_mlRender();}});
+}
 function _mlOpenPanel(k){_mlPanel=k;_mlCalOff=0;_mlExpand(true);_mlPanelHtml();clearTimeout(_mlPanelT);if(k==='cal')_mlPanelT=setTimeout(()=>{if(_mlPanel==='cal')_mlClosePanel();},20000);}
 function _mlClosePanel(){_mlPanel=null;clearTimeout(_mlPanelT);_mlWin?.document.getElementById('mlp')?.remove();_mlExpand(false);_mlRender();}
 function _mlPanelHtml(){
@@ -39369,7 +39376,7 @@ function _mlRender(){
   {const sh=_mlShape(),rt=doc.documentElement;rt.classList.toggle('sh-strip',sh==='strip');rt.classList.toggle('sh-small',sh==='small');rt.classList.toggle('calon',sh==='small'&&_mlCalOn());rt.style.setProperty('--cw',_ML_CW+'px');}
   _mlCalPaint(false);
   const p=n=>String(n).padStart(2,'0');
-  let h=`<div class="top"><span class="clk">${p(now.getHours())}:${p(now.getMinutes())}</span><span class="sep">·</span><span class="dt">${now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</span></div>`;
+  let h=`<div class="top"><span class="clk">${p(now.getHours())}:${p(now.getMinutes())}</span><span class="sep">·</span><span class="dt">${now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</span>${_iqGet().length?`<span class="sep">·</span><span style="color:#ffa94d">${_iqGet().length} waiting to send</span>`:''}</div>`;
   h+='\x01';
   let ctx=null,next=null;try{ctx=amGetCtx();}catch(e){}try{next=amGetNext();}catch(e){}
   // same rule as Live mode: a meal / personal / free slot is not a commitment, so count to the
@@ -39414,7 +39421,7 @@ function _mlRender(){
   h+=`\x01<div class="tk">${_mlTasksHtml}</div>`;
   h+='\x01'+_mlWeekHtml();
   const sh=_mlShape();
-  h+=`\x01<div class="tools"><button data-shape="tall" class="${sh==='tall'?'on':''}" title="Tall"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/></svg></button><button data-shape="strip" class="${sh==='strip'?'on':''}" title="Wide strip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="20" height="8" rx="2"/></svg></button><button data-shape="small" class="${sh==='small'?'on':''}" title="Small: clock + countdown"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="8" width="12" height="8" rx="2"/></svg></button><button data-act="set" title="Alerts: warning times and sound"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button><button data-act="eye" title="${_mlHidden()?'Show':'Hide'} tasks">${_mlHidden()?'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'}</button></div>`;
+  h+=`\x01<div class="tools"><button data-shape="tall" class="${sh==='tall'?'on':''}" title="Tall"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/></svg></button><button data-shape="strip" class="${sh==='strip'?'on':''}" title="Wide strip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="20" height="8" rx="2"/></svg></button><button data-shape="small" class="${sh==='small'?'on':''}" title="Small: clock + countdown"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="8" width="12" height="8" rx="2"/></svg></button><button data-act="cap" title="Capture: task, note or idea (N)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button data-act="set" title="Alerts: warning times and sound"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button><button data-act="eye" title="${_mlHidden()?'Show':'Hide'} tasks">${_mlHidden()?'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'}</button></div>`;
   // only redraw the parts that changed: a part rebuilt mid-click swallows the click
   // (that's why the day strip and task rows sometimes ignored you)
   if(!b.dataset.rg){b.innerHTML=[0,1,2,3,4,5].map(k=>`<div id="mlr${k}" style="display:contents"></div>`).join('');b.dataset.rg='1';}
@@ -39463,7 +39470,9 @@ async function mlOpen(){
   try{w=await documentPictureInPicture.requestWindow({width:_z[0]+_cw,height:_z[1]});}catch(e){showToastMsg('Could not open the mini window','#dc2626');return;}
   _mlWin=w;_mlPanel=null;_mlPrevSize=null;
   try{if(_mlCfg().sound&&!_mlAC)_mlAC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
-  const st=w.document.createElement('style');st.textContent=_ML_CSS;w.document.head.appendChild(st);
+  const st=w.document.createElement('style');st.textContent=_ML_CSS+_CAP_CSS;w.document.head.appendChild(st);
+  // N or + opens the capture panel while the mini window has focus
+  w.document.addEventListener('keydown',e=>{if(_mlPanel)return;if(e.key==='n'||e.key==='N'||e.key==='+'){e.preventDefault();_mlCapOpen();}});
   w.document.title='Mini Live';
   w.document.body.innerHTML='<div id="ml" style="display:flex;flex-direction:column;height:100%"></div>';
   w.document.body.addEventListener('click',e=>{
@@ -39478,6 +39487,7 @@ async function mlOpen(){
     const act=a.dataset.act;
     if(act==='cal'){_mlCalToggle();return;}
     if(act==='set'){_mlOpenPanel('set');return;}
+    if(act==='cap'){_mlCapOpen();return;}
     if(act==='close'){_mlClosePanel();return;}
     if(act==='calp'||act==='caln'){_mlCalOff+=act==='caln'?1:-1;_mlCalPaint(true);
       // drifted away from this month: come back on its own after 30 s
@@ -42245,7 +42255,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v311';
+const APP_BUILD='v312';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
@@ -42425,213 +42435,329 @@ try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;cons
   </div>
 </div>
 <div id="qc-backdrop" onclick="closeQuickCapture()"></div>
-<div id="qc-sheet">
-  <div id="qc-aw" class="qc-aw"></div>
-  <input id="qc-input" type="text" placeholder="What needs doing or saying? @ tags a student" autocomplete="off"
-    oninput="qcOnInput();_atRender('qc-input','qc-at-sug')"
-    onblur="setTimeout(function(){var b=document.getElementById('qc-at-sug');if(b){b.style.display='none';}},150)"
-    onkeydown="if(event.key==='Enter'){if(_atOpen('qc-at-sug')){_atPickFirst('qc-input','qc-at-sug');event.preventDefault();}else qcEnter();}if(event.key==='Escape'){if(_atOpen('qc-at-sug'))_atHide('qc-at-sug');else closeQuickCapture();}">
-  <div id="qc-at-sug" class="at-sug in-flow" style="display:none"></div>
-  <div id="qc-aw-mid" class="qc-aw-mid"></div>
-  <div id="qc-tag" style="display:none;margin:-6px 0 10px;font-size:11px"></div>
-  <div id="qc-step1">
-    <button id="qc-note-btn" onclick="qcSaveNote()" style="display:none;width:100%;min-height:52px;border:none;border-radius:var(--r);background:#0f766e;color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:10px"></button>
-    <div class="qc-row"><label class="qc-date" id="qc-date-btn" title="Pick another date">📅<input type="date" id="qc-date" onclick="try{this.showPicker()}catch(e){}" onchange="qcPickDate(this.value)"></label><button id="qc-sticky" class="qc-sticky" onclick="qcToggleSticky()">Today</button></div>
-    <div class="qc-cats" id="qc-cats"></div>
-    <div class="qc-div">Personal</div>
-    <div class="qc-cats"><button class="qc-cat" style="background:#6d4c9f;grid-column:1/-1" onclick="qcSendPersonal()">Send to Omni</button></div>
-  </div>
-  <div id="qc-step2" style="display:none">
-    <div id="qc-crumb" style="display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;color:var(--text3)">
-      <button onclick="qcBack()" class="btn-sec" style="padding:4px 9px">&#8592; Back</button><span id="qc-crumb-txt"></span>
-    </div>
-    <div id="qc-sub" style="display:none;margin-bottom:10px"></div>
-    <div id="qc-verbs" class="qc-cats" style="grid-template-columns:1fr 1fr">
-      <button class="qc-cat" id="qc-verb-do" style="background:#212529;min-height:70px" onclick="qcPickVerb('do')">Do<br><span style="font-size:11px;font-weight:500;opacity:.8">a task for me</span></button>
-      <button class="qc-cat" id="qc-verb-say" style="background:#0e7490;min-height:70px" onclick="qcPickVerb('say')">Say<br><span style="font-size:11px;font-weight:500;opacity:.8">a point to deliver</span></button>
-    </div>
-    <div id="qc-grades" style="display:none;margin-top:10px">
-      <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px">Grades</div>
-      <div id="qc-grade-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
-      <button class="qc-cat" style="background:#0e7490;width:100%" onclick="qcSaveTutorsPoint()">Save for tutors</button>
-    </div>
-  </div>
-</div>
+<div id="qc-sheet"><div id="cap-root"></div></div>
 <script>
-var _qcSticky=false,_qcCtx=null,_qcSub=null,_qcVerb=null,_qcTag=null,_qcGradeSel=null;
-var _qcDate=null;   // a picked date other than today (YYYY-MM-DD), else null
-function _qcWhenLabel(){
-  var b=document.getElementById('qc-sticky'),d=document.getElementById('qc-date-btn');if(!b)return;
-  var dated=!!_qcDate&&!_qcSticky;
-  if(d)d.classList.toggle('on',dated);
-  b.classList.toggle('on',_qcSticky);b.classList.toggle('dated',dated);
-  if(_qcSticky)b.textContent='\u{1F4CC} Sticky \u00B7 no date';
-  else if(dated)b.textContent=new Date(_qcDate+'T00:00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
-  else b.textContent='Today';
+// ═══ CAPTURE PANEL (＋) ═══ one stepped panel, used by the ＋ sheet (laptop + phone) and Mini Live.
+// role → category → action → object: only the last steps are typing.
+//   Task → Work → category → (class) → action word → text → when
+//   Task → Personal → (Omni category) → action word → text → when      (sent to Omni)
+//   Note → text  (today's day notes, or the meeting on now)
+//   Idea → idea category → text → link                                  (sent to Writer)
+// Cross-app sends go through app_inbox via a local queue, so nothing is lost offline.
+var CAP_VERBS=['EMAIL','TEXT','CALL','MEET','ASK','INFORM','OUT','IN','BUY','PAY','MAKE','PREP','PLAN','CHECK','UPDATE','CHANGE','PRINT','MARK','PROOFREAD'];
+var _CAP_CSS=`.cap{--bg:#fff;--fg:#212529;--mut:#868e96;--ln:#e9ecef;--chip:#f1f3f5;--chipfg:#343a40;--on:#212529;--onfg:#fff;--acc:#1c7ed6;color:var(--fg);font:14px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;outline:none}
+.cap.dark{--bg:#111;--fg:#f1f3f5;--mut:#868e96;--ln:#2b2b2b;--chip:#1f2023;--chipfg:#e9ecef;--on:#e9ecef;--onfg:#111;--acc:#4dabf7}
+.cap .cap-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;min-height:26px}
+.cap .cap-cr{font:600 12px/1 system-ui,sans-serif;padding:5px 9px;border-radius:12px;background:var(--chip);color:var(--chipfg);border:none;cursor:pointer}
+.cap .cap-cr.cur{background:transparent;color:var(--mut);cursor:default;padding-left:2px}
+.cap .cap-x{margin-left:auto;border:none;background:none;color:var(--mut);font-size:13px;cursor:pointer;padding:4px 6px}
+.cap .cap-q{font:700 11px/1 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:2px 0 8px}
+.cap .cap-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--min,118px),1fr));gap:7px}
+.cap .cap-o{position:relative;min-height:44px;border-radius:11px;border:1.5px solid transparent;background:var(--chip);color:var(--chipfg);font:700 14px/1.15 system-ui,sans-serif;cursor:pointer;padding:8px 10px 8px 26px;text-align:left;display:flex;align-items:center}
+.cap .cap-o b{position:absolute;left:8px;top:50%;transform:translateY(-50%);font:600 10px/1 system-ui,sans-serif;color:var(--mut)}
+.cap .cap-o.col{color:#fff}.cap .cap-o.col b{color:rgba(255,255,255,.75)}
+.cap .cap-o.last{border-color:var(--acc)}
+.cap .cap-o.big{min-height:64px;font-size:16px}
+.cap .cap-o small{display:block;font-weight:500;font-size:11px;opacity:.75;margin-top:2px}
+.cap .cap-o.dim{opacity:.3}
+.cap .cap-in{width:100%;box-sizing:border-box;font:16px/1.3 system-ui,sans-serif;padding:11px 12px;border-radius:11px;border:1.5px solid var(--ln);background:var(--bg);color:var(--fg);outline:none}
+.cap .cap-in:focus{border-color:var(--acc)}
+.cap .cap-row{display:flex;gap:8px;align-items:center;margin-top:9px;flex-wrap:wrap}
+.cap .cap-btn{border:none;border-radius:10px;padding:10px 14px;font:700 14px/1 system-ui,sans-serif;cursor:pointer;background:var(--on);color:var(--onfg)}
+.cap .cap-btn.sec{background:var(--chip);color:var(--chipfg)}
+.cap .cap-tgt{font-size:12px;color:var(--mut)}.cap .cap-tgt button{border:none;background:none;color:var(--acc);font:600 12px/1 system-ui,sans-serif;cursor:pointer;padding:2px 4px}
+.cap .cap-k{font-size:11px;color:var(--mut);margin-top:10px}
+.cap .cap-ok{padding:18px 4px;text-align:center;font-weight:700;font-size:15px}
+.cap .cap-ok small{display:block;font-weight:500;color:var(--mut);margin-top:4px;font-size:12px}
+.cap .cap-stu{margin-top:8px;border:none;border-radius:10px;background:#0f766e;color:#fff;font:700 13px/1 system-ui,sans-serif;padding:10px 12px;cursor:pointer;width:100%}`;
+(function(){try{var st=document.createElement('style');st.textContent=_CAP_CSS;document.head.appendChild(st);}catch(e){}})();
+
+// ── shared lists (cached for offline) ──
+function _slAll(){try{return JSON.parse(localStorage.getItem('shared_lists')||'{}')||{};}catch(e){return{};}}
+function _slGet(k){var v=_slAll()[k];return Array.isArray(v)?v:[];}
+async function _slLoad(){
+  try{const{data,error}=await supa.from('shared_lists').select('key,items');if(error||!data)return;
+    const o=_slAll();data.forEach(r=>{o[r.key]=Array.isArray(r.items)?r.items:[];});
+    if(!o.writer_idea_categories)o.writer_idea_categories=['Story','Film','Essay','Poem','Thought','Design'];
+    localStorage.setItem('shared_lists',JSON.stringify(o));}catch(e){}
 }
-function qcPickDate(v){_qcDate=(v&&v!==_todayStr())?v:null;_qcSticky=false;_qcWhenLabel();}
-function qcToggleSticky(){
-  // on a picked date, the big button first goes back to Today; otherwise it switches Today / Sticky
-  if(_qcDate&&!_qcSticky){_qcDate=null;var i=document.getElementById('qc-date');if(i)i.value='';_qcWhenLabel();return;}
-  _qcSticky=!_qcSticky;_qcWhenLabel();
+function _slIdeaCats(){const l=_slGet('writer_idea_categories');return l.length?l:['Story','Film','Essay','Poem','Thought','Design'];}
+function _slOmniCats(){return _slGet('omni_task_categories').map(x=>typeof x==='string'?{id:x,name:x}:{id:x.id||x.name,name:x.name||x.id,color:x.color});}
+
+// ── offline queue for every app_inbox send ──
+function _iqGet(){try{return JSON.parse(localStorage.getItem('inbox_q')||'[]')||[];}catch(e){return[];}}
+function _iqSet(q){try{localStorage.setItem('inbox_q',JSON.stringify(q));}catch(e){}_iqBadge();}
+function _uuid(){try{return crypto.randomUUID();}catch(e){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);});}}
+// Queue first (with an id made here, so a resend can never duplicate), then try to upload.
+function inboxSend(row){
+  const r=Object.assign({id:_uuid(),consumed:false,sticky:false,created_at:new Date().toISOString()},row);
+  const q=_iqGet();q.push(r);_iqSet(q);
+  return _iqFlush().then(()=>!_iqGet().some(x=>x.id===r.id));   // true = already uploaded
 }
-function qcOnInput(){
-  try{_awChipsRender();_awMidRender();}catch(e){}
-  var t=document.getElementById('qc-input').value;
-  var hit=detectStudentInText(t);
-  var el=document.getElementById('qc-tag');
-  if(hit&&(!_qcTag||_qcTag.student!==hit.student)){_qcTag=hit;}
-  if(!hit)_qcTag=null;
-  const nb=document.getElementById('qc-note-btn');
-  if(nb){
-    if(_qcTag){nb.style.display='block';nb.textContent='\u{1F4DD} Note on '+_qcTag.student;}
-    else nb.style.display='none';
+let _iqBusy=false;
+async function _iqFlush(){
+  if(_iqBusy)return;_iqBusy=true;
+  try{
+    for(const r of _iqGet()){
+      try{const{error}=await supa.from('app_inbox').upsert(r,{onConflict:'id',ignoreDuplicates:true});
+        if(error)throw error;
+        _iqSet(_iqGet().filter(x=>x.id!==r.id));
+      }catch(e){break;}   // offline / refused: keep it and everything after it, retry later
+    }
+  }finally{_iqBusy=false;}
+}
+function _iqBadge(){
+  const n=_iqGet().length;let b=document.getElementById('iq-badge');
+  if(!n){if(b)b.remove();return;}
+  if(!b){b=document.createElement('button');b.id='iq-badge';b.onclick=()=>{_iqFlush();showToastMsg('Trying to send…','#495057');};
+    b.style.cssText='position:fixed;left:10px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:9000;border:none;border-radius:14px;padding:6px 11px;background:#b45309;color:#fff;font:700 11.5px/1 system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.2);cursor:pointer';
+    document.body.appendChild(b);}
+  b.textContent=n+' waiting to send';
+}
+window.addEventListener('online',()=>_iqFlush());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)_iqFlush();});
+setInterval(()=>{if(_iqGet().length)_iqFlush();},30000);
+setTimeout(()=>{_iqBadge();_iqFlush();_slLoad();},3000);
+
+// ── the panel ──
+var _cap=null;   // {host, kind, area, cat, sub, verb, text, when, date, pcat, icat, link, noteTo, grades, filter, i}
+function _capLast(){try{return JSON.parse(localStorage.getItem('cap_last')||'{}')||{};}catch(e){return{};}}
+function _capRemember(o){const l=_capLast();Object.assign(l,o);try{localStorage.setItem('cap_last',JSON.stringify(l));}catch(e){}}
+function _capE(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function _capMeetingNow(){
+  try{const c=amGetCtx();if(!c)return null;const cell=getCustomForWeek(c.offset,c.slotIdx,c.dayName)||getBaseCell(c.slotIdx,c.dayName);
+    if(_mpIsMeeting(cell))return{key:_mpKey(c.offset,c.slotIdx,c.dayName),title:c.label||'Meeting',date:_mpDate(c.offset,c.dayName)};}catch(e){}
+  return null;
+}
+function _capSteps(){
+  const c=_cap;
+  if(!c.kind)return['kind'];
+  if(c.kind==='note')return['kind','text'];
+  if(c.kind==='idea')return['kind','icat','text','link'];
+  const s=['kind','area'];
+  if(c.area==='work'){s.push('cat');const ctx=c.cat&&getContext(c.cat);if(ctx&&ctx.kind==='teaching')s.push('sub');s.push('verb','text');
+    if(c.verb==='SAY'){if(ctx&&ctx.deliver==='tutor_email'&&!c.tag)s.push('grades');}else s.push('when');}
+  else if(c.area==='personal'){if(_slOmniCats().length)s.push('pcat');s.push('verb','text','when');}
+  return s;
+}
+function _capStep(){const s=_capSteps();return s[Math.min(_cap.i,s.length-1)];}
+// options for the choice steps
+function _capOpts(step){
+  const c=_cap,L=_capLast();
+  if(step==='kind')return[{v:'task',l:'Task',d:'something to do'},{v:'note',l:'Note',d:_capMeetingNow()?'meeting points / day notes':'today\'s notes'},{v:'idea',l:'Idea',d:'to Writer'}].map(o=>Object.assign(o,{big:1,last:L.kind===o.v}));
+  if(step==='area')return[{v:'work',l:'Work'},{v:'personal',l:'Personal',d:'to Omni'}].map(o=>Object.assign(o,{big:1,last:L.area===o.v}));
+  if(step==='cat')return getContexts().map(x=>({v:x.id,l:x.name,col:x.color,last:L.cat===x.id}));
+  if(step==='pcat')return _slOmniCats().map(x=>({v:x.id,l:x.name,col:x.color,last:L.pcat===x.id}));
+  if(step==='icat')return _slIdeaCats().map(x=>({v:x,l:x,last:L.icat===x}));
+  if(step==='sub'){const o=[];try{const gn=g=>parseInt(String(g).replace(/\D/g,''))||0;
+      classesForContext().slice().sort((a,b)=>gn(a.grade)-gn(b.grade)||String(a.name).localeCompare(String(b.name))).forEach(cl=>o.push({v:cl.id,l:cl.name}));
+      getGrades().forEach(g=>o.push({v:g,l:g+' prep'}));}catch(e){}
+    o.push({v:'general',l:'General'});const ls=localStorage.getItem('qcLastSub_'+c.cat)||'general';o.forEach(x=>x.last=x.v===ls);return o;}
+  if(step==='verb'){
+    // the fixed list, plus any extra word from your synced action-word list, in its colour
+    let aw=[];try{aw=(ACTION_WORDS||[]).filter(x=>x&&x.w);}catch(e){}
+    const col={};aw.forEach(x=>{col[x.w]=x.c;});
+    const words=CAP_VERBS.concat(aw.map(x=>x.w).filter(w=>CAP_VERBS.indexOf(w)<0));
+    let v=(c.area==='work'?['SAY'].concat(words):words).concat(['—']);
+    const f=(c.filter||'').toUpperCase();
+    return v.map(x=>({v:x,l:x==='SAY'?'SAY':x==='—'?'No word':x,d:x==='SAY'?'a point to deliver':'',col:col[x]||null,last:L.verb===x,dim:f&&!(x.indexOf(f)===0)}));}
+  if(step==='when'){const o=[{v:'today',l:'Today'},{v:'tomorrow',l:'Tomorrow'},{v:'week',l:'This week'},{v:'sticky',l:'Sticky'},{v:'date',l:c.date?new Date(c.date+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'Date…'}];
+    o.forEach(x=>x.last=(c.preDate?x.v==='date':L.when===x.v));return o;}
+  if(step==='grades')return getGrades().map(g=>({v:g,l:g,on:!c.grades||c.grades.indexOf(g)>=0}));
+  return[];
+}
+function _capQ(step){return{kind:'New…',area:'Task for…',cat:'Category',pcat:'Category',icat:'Idea about…',sub:'Class',verb:'Action',text:_cap.kind==='idea'?'The idea':_cap.kind==='note'?'Note':'What',when:'When',link:'Link (optional)',grades:'Grades'}[step]||'';}
+function _capCrumbs(){
+  const c=_cap,s=_capSteps(),out=[];
+  const name={kind:{task:'Task',note:'Note',idea:'Idea'}[c.kind],area:{work:'Work',personal:'Personal'}[c.area],
+    cat:c.cat&&(getContext(c.cat)||{}).name,pcat:c.pcat&&((_slOmniCats().find(x=>x.id===c.pcat)||{}).name),icat:c.icat,
+    sub:c.sub&&c.sub!=='general'?c.sub:(c.sub?'General':''),verb:c.verb==='—'?'No word':c.verb,
+    text:c.text?(c.text.length>18?c.text.slice(0,17)+'…':c.text):''};
+  s.forEach((st,k)=>{if(k<c.i&&name[st])out.push(`<button class="cap-cr" data-back="${k}">${_capE(name[st])}</button>`);});
+  return out.join('');
+}
+function _capRender(){
+  const c=_cap;if(!c)return;
+  const root=c.host.root;if(!root)return;
+  if(c.done){root.innerHTML=`<div class="cap-ok">${_capE(c.done)}${c.doneSub?`<small>${_capE(c.doneSub)}</small>`:''}</div>`;return;}
+  const step=_capStep();
+  let h=`<div class="cap-h">${_capCrumbs()}<span class="cap-cr cur">${_capQ(step)}</span><button class="cap-x" data-act="close" title="Close (Esc)">Close</button></div>`;
+  if(step==='text'||step==='link'){
+    const main=!c.host.pip&&step==='text'&&c.kind==='task'&&c.area==='work';
+    const ph=step==='link'?'https://… (Enter to save, or leave empty)':c.kind==='idea'?'Write the idea…':c.kind==='note'?'Write the note…':(c.verb&&c.verb!=='—'&&c.verb!=='SAY'?c.verb+': ':'')+'what…'+(main?' (@ tags a student)':'');
+    h+=`<input class="cap-in" id="${main?'qc-input':'cap-in'}" autocomplete="off" placeholder="${_capE(ph)}" value="${_capE(step==='link'?c.link||'':c.text||'')}">`;
+    if(main)h+=`<div id="qc-at-sug" class="at-sug in-flow" style="display:none"></div><div id="cap-stu"></div>`;
+    if(c.kind==='note'){const m=_capMeetingNow();if(!c.noteTo)c.noteTo=m?'meeting':'day';
+      h+=`<div class="cap-row cap-tgt">→ ${c.noteTo==='meeting'&&m?'Meeting points · <b>'+_capE(m.title)+'</b>':'Today\'s notes'}${m?` <button data-act="noteto">Switch to ${c.noteTo==='meeting'?'today\'s notes':'meeting points'}</button>`:''}</div>`;}
+    h+=`<div class="cap-row"><button class="cap-btn" data-act="next">${step==='link'||c.kind==='note'||(c.kind==='task'&&c.verb==='SAY'&&_capSteps().indexOf('grades')<0)?'Save':'Next'} ⏎</button><button class="cap-btn sec" data-act="back">Back</button></div>`;
+  }else if(step==='grades'){
+    h+=`<div class="cap-g" style="--min:70px">${_capOpts('grades').map((o,k)=>`<button class="cap-o${o.on?' last':' dim'}" data-g="${_capE(o.v)}"><b>${k+1}</b>${_capE(o.l)}</button>`).join('')}</div>
+      <div class="cap-row"><button class="cap-btn" data-act="save">Save for tutors ⏎</button></div>`;
+  }else{
+    const o=_capOpts(step),min=step==='verb'?'92px':step==='when'?'96px':(step==='kind'||step==='area')?'110px':'118px';
+    h+=`<div class="cap-g" style="--min:${min}">${o.map((x,k)=>`<button class="cap-o${x.big?' big':''}${x.col?' col':''}${x.last?' last':''}${x.dim?' dim':''}" data-v="${_capE(x.v)}"${x.col?` style="background:${x.col}"`:''}><b>${k<9?k+1:k===9?0:''}</b><span>${_capE(x.l)}${x.d?`<small>${_capE(x.d)}</small>`:''}</span></button>`).join('')}</div>`;
+    if(step==='when')h+=`<input type="date" id="cap-date" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px" value="${c.date||''}">`;
+    if(step==='verb')h+=`<div class="cap-k">Type to filter${c.filter?` · <b>${_capE(c.filter)}</b>`:''} · Enter picks the first match</div>`;
   }
-  if(_qcTag){
-    el.style.display='block';
-    el.innerHTML='<span style="display:inline-flex;align-items:center;gap:6px;background:#e0f2fe;color:#075985;border:1px solid #7dd3fc;border-radius:12px;padding:2px 8px 2px 10px">\u{1F464} '+_qcTag.student+(_qcTag.tutor?' \u00B7 tutor '+_qcTag.tutor:'')+' <b style="cursor:pointer;padding:0 2px" onclick="qcClearTag()">\u00D7</b></span>';
-  } else {el.style.display='none';el.innerHTML='';}
+  if(step!=='text'&&step!=='link')h+=`<div class="cap-k">${step==='verb'?'':'Number keys pick · '}Enter = highlighted · Esc closes · Backspace goes back</div>`;
+  root.innerHTML=h;
+  const inp=root.querySelector('.cap-in');
+  if(inp){inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(e){}
+    setTimeout(()=>{if(_cap&&inp.isConnected&&inp.ownerDocument.activeElement!==inp)inp.focus();},250);   // after the sheet slides in
+    if(inp.id==='qc-input'){inp.addEventListener('input',()=>{c.text=inp.value;try{_atRender('qc-input','qc-at-sug');}catch(e){}_capStudent();});_capStudent();}
+    else inp.addEventListener('input',()=>{if(step==='link')c.link=inp.value;else c.text=inp.value;});}
+  else{try{root.focus({preventScroll:true});}catch(e){root.focus();}}
 }
-function qcSaveNote(){
-  var text=qcText();
-  if(!text||!_qcTag){document.getElementById('qc-input').focus();return;}
-  var name=_qcTag.student, ctx=_liveClassName();
-  closeQuickCapture();
-  addStudentNote(name,text,ctx).then(function(ok){
-    showToastMsg(ok?('\u{1F4DD} Noted \u00B7 '+name):('\u{1F4DD} Saved offline \u00B7 '+name),ok?'#0f766e':'#b45309');
-  });
+// @student in a Work task: offer "Note on <student>" (saved to the student's notes, as before)
+function _capStudent(){
+  const c=_cap,box=c&&c.host.root.querySelector('#cap-stu');if(!box)return;
+  let hit=null;try{hit=detectStudentInText(c.text||'');}catch(e){}
+  c.tag=hit||null;
+  box.innerHTML=hit?`<button class="cap-stu" data-act="stunote">Note on ${_capE(hit.student)}${hit.tutor?' · tutor '+_capE(hit.tutor):''}</button>`:'';
 }
-function qcClearTag(){_qcTag=null;document.getElementById('qc-tag').style.display='none';}
-function openQuickCapture(){
-  _qcCtx=null;_qcSub=null;_qcVerb=null;_qcTag=null;_qcSticky=false;_qcDate=null;try{var _qd=document.getElementById('qc-date');if(_qd)_qd.value='';var _qb=document.getElementById('qc-date-btn');if(_qb)_qb.classList.remove('on');document.getElementById('qc-sticky').classList.remove('dated');}catch(e){}
-  var cats=getContexts();
-  var last=localStorage.getItem('qcLastCat')||'';
-  document.getElementById('qc-cats').innerHTML=cats.map(function(ct,i){
-    var full=(cats.length%2===1&&i===cats.length-1)?';grid-column:1/-1':'';
-    return '<button class="qc-cat'+(ct.id===last?' last':'')+'" style="background:'+ct.color+full+'" onclick="qcPickCtx(&quot;'+ct.id+'&quot;)">'+ct.name+'</button>';
-  }).join('');
-  var sb=document.getElementById('qc-sticky');sb.classList.remove('on');sb.textContent='Today';
-  try{_awChipsRender();_awMidRender();}catch(e){}
-  document.getElementById('qc-step1').style.display='block';
-  document.getElementById('qc-step2').style.display='none';
-  document.getElementById('qc-tag').style.display='none';
-  const _nb0=document.getElementById('qc-note-btn');if(_nb0)_nb0.style.display='none';
-  document.getElementById('qc-backdrop').classList.add('open');
-  document.getElementById('qc-sheet').classList.add('open');
-  var inp=document.getElementById('qc-input');inp.value='';
-  setTimeout(function(){inp.focus();},240);
+function _capPick(step,v){
+  const c=_cap;
+  if(step==='kind'){c.kind=v;if(v!=='task'){c.area=null;}}
+  else if(step==='area')c.area=v;
+  else if(step==='cat')c.cat=v;
+  else if(step==='pcat')c.pcat=v;
+  else if(step==='icat')c.icat=v;
+  else if(step==='sub')c.sub=v;
+  else if(step==='verb'){c.verb=v;c.filter='';}
+  else if(step==='when'){
+    if(v==='date'){const d=c.host.root.querySelector('#cap-date');if(d){d.onchange=()=>{if(d.value){c.when='date';c.date=d.value;_capSave();}};try{d.showPicker();}catch(e){d.style.cssText='display:block;margin-top:8px';d.focus();}}return;}
+    c.when=v;_capSave();return;
+  }
+  c.i=_capSteps().indexOf(step)+1;_capRender();
 }
-function closeQuickCapture(){
-  document.getElementById('qc-backdrop').classList.remove('open');
-  document.getElementById('qc-sheet').classList.remove('open');
-  document.getElementById('qc-input').blur();
+function _capNext(){
+  const c=_cap,step=_capStep();
+  if(step==='text'){const t=(c.text||'').trim();if(!t){c.host.root.querySelector('.cap-in')?.focus();return;}c.text=t;
+    const s=_capSteps();if(s.indexOf('text')===s.length-1){_capSave();return;}c.i++;_capRender();return;}
+  if(step==='link'){_capSave();return;}
+  if(step==='grades'){_capSave();return;}
+  const o=_capOpts(step);let pick=null;
+  if(step==='verb'&&c.filter)pick=o.find(x=>!x.dim);
+  if(!pick)pick=o.find(x=>x.last)||o[0];
+  if(pick)_capPick(step,pick.v);
 }
-function qcBack(){
-  document.getElementById('qc-step1').style.display='block';
-  document.getElementById('qc-step2').style.display='none';
-  _qcCtx=null;_qcSub=null;_qcVerb=null;
+function _capBack(k){const c=_cap;c.i=k!=null?k:Math.max(0,c.i-1);c.filter='';_capRender();}
+function _capWhenOf(c){
+  const t=_todayStr();
+  if(c.when==='tomorrow'){const d=new Date(t+'T00:00:00');d.setDate(d.getDate()+1);return{kind:'day',ds:_dateToStr(d)};}
+  if(c.when==='week')return{kind:'week'};
+  if(c.when==='sticky')return{kind:'sticky'};
+  if(c.when==='date'&&c.date)return{kind:'day',ds:c.date,due:true};
+  return{kind:'day',ds:t};
 }
-function qcText(){return document.getElementById('qc-input').value.trim();}
-function qcPickCtx(id){
-  if(!qcText()){document.getElementById('qc-input').focus();return;}
-  _qcCtx=id;
-  var ctx=getContext(id);
-  var crumb=document.getElementById('qc-crumb-txt');crumb.textContent=ctx?ctx.name:id;
-  document.getElementById('qc-step1').style.display='none';
-  document.getElementById('qc-step2').style.display='block';
-  document.getElementById('qc-grades').style.display='none';
-  document.getElementById('qc-verbs').style.display='grid';
-  var subEl=document.getElementById('qc-sub');
-  if(ctx&&ctx.kind==='teaching'){
-    var lastSub=localStorage.getItem('qcLastSub_'+id)||'general';
-    _qcSub=lastSub;
-    var chips=[];
-    classesForContext().forEach(function(cl){chips.push({v:cl.id,l:cl.name});});
-    getGrades().forEach(function(g){chips.push({v:g,l:g+' prep'});});
-    chips.push({v:'general',l:'General'});
-    subEl.style.display='block';
-    var _cls=classesForContext(),_grs=getGrades();
-    var _gnum=function(g){return parseInt(String(g).replace(/\D/g,''))||0;};
-    _cls=_cls.slice().sort(function(a,b){return _gnum(a.grade)-_gnum(b.grade)||String(a.name).localeCompare(String(b.name));});
-    var _mk=function(v,l,solid){return '<button class="qc-chip'+(solid?' solid':'')+(v===_qcSub?' on':'')+'" data-v="'+v+'" onclick="qcPickSub(&quot;'+v+'&quot;,this)">'+l+'</button>';};
-    var h='';
-    if(_cls.length)h+='<div class="qc-sublbl">Classes</div><div class="qc-chiprow">'+_cls.map(function(cl){return _mk(cl.id,cl.name,true);}).join('')+'</div>';
-    if(_grs.length)h+='<div class="qc-sublbl">Grade prep</div><div class="qc-chiprow">'+_grs.map(function(g){return _mk(g,g,false);}).join('')+'</div>';
-    h+='<div class="qc-chiprow" style="margin-top:8px">'+'<button class="qc-chip'+('general'===_qcSub?' on':'')+'" data-v="general" style="width:100%;justify-content:center" onclick="qcPickSub(&quot;general&quot;,this)">General teaching</button>'+'</div>';
-    subEl.innerHTML=h;
-  } else {subEl.style.display='none';subEl.innerHTML='';_qcSub=null;}
+function _capFull(c){return c.verb&&c.verb!=='—'&&c.verb!=='SAY'?c.verb+': '+c.text:c.text;}
+function _capSave(){
+  const c=_cap;if(!c)return;
+  const src=c.host.pip?'work-mini':'work-app';
+  let msg='',sub='',sent=null;
+  if(c.kind==='task'&&c.area==='work'){
+    const ctx=getContext(c.cat);S.planData=S.planData||[];
+    const item={id:'qc'+Date.now(),text:_capFull(c),cat:c.cat,recur:null,recurDay:null,weekNum:null,time:null};
+    if(c.sub)item.sub=c.sub;
+    if(c.tag){item.student=c.tag.student;item.tutor=c.tag.tutor;if(c.tag.grade)item.grades=[c.tag.grade];}
+    if(c.verb==='SAY'){Object.assign(item,{say:true,scope:'sticky',date:null,day:null,archived:false});if(c.grades&&c.grades.length<getGrades().length)item.grades=c.grades;}
+    else{const w=_capWhenOf(c);item.scope='day';
+      if(w.kind==='week')_plApply(item,{kind:'week',wn:_ovWeekNumOf(_todayStr())});else if(w.kind==='sticky')_plApply(item,{kind:'sticky'});else _plApply(item,{kind:'day',ds:w.ds});
+      if(w.due)item.due=w.ds;}
+    S.planData.push(item);_savePlanNow();
+    try{localStorage.setItem('qcLastCat',c.cat);if(c.sub)localStorage.setItem('qcLastSub_'+c.cat,c.sub);}catch(e){}
+    msg=(c.verb==='SAY'?'Point':'Task')+' → Work · '+(ctx?ctx.name:'');sub=c.verb==='SAY'?'to deliver':_capWhenLbl(c);
+    try{if(_activeMainTab==='plan')renderWeekTasksView();}catch(e){}try{renderTimetable();}catch(e){}try{if(plIsOpen())plRender();}catch(e){}
+  }else if(c.kind==='task'){
+    const w=_capWhenOf(c);
+    sent=inboxSend({target_app:'omni',text:_capFull(c),category_hint:c.pcat||null,sticky:w.kind==='sticky',source:src,
+      when_kind:w.kind,for_date:w.kind==='day'?w.ds:w.kind==='week'?_dateToStr(_mondayOf(new Date(_todayStr()+'T00:00:00'))):null});
+    msg='Task → Omni'+(c.pcat?' · '+((_slOmniCats().find(x=>x.id===c.pcat)||{}).name||''):'');sub=_capWhenLbl(c);
+  }else if(c.kind==='idea'){
+    sent=inboxSend({target_app:'writer',text:c.text,category_hint:c.icat||null,link:(c.link||'').trim()||null,source:src});
+    msg='Idea → Writer · '+c.icat;
+  }else if(c.kind==='note'){
+    const m=_capMeetingNow();
+    if(c.noteTo==='meeting'&&m){
+      try{if(typeof _mpTimer!=='undefined'&&_mpTimer)_mpFlush();}catch(e){}
+      const all=_mpAll(),e=all[m.key]||{title:m.title,date:m.date,items:[]};
+      e.items=(e.items||[]).concat([{id:_mpId(),t:c.text,type:null,who:[],at:Date.now()}]);all[m.key]=e;_mpSaveAll(all);
+      try{if(_mpCur&&_mpCur.key===m.key){_mpCur.items.push(e.items[e.items.length-1]);_mpRender();}}catch(x){}
+      msg='Note → '+m.title;sub='meeting points';
+    }else{
+      const a=_dnAll(),d=_todayStr();a[d]=(a[d]||[]).concat([{id:'dn'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:c.text}]);_dnSave(a);
+      try{if(_dnDay===d)_dnRender();}catch(x){}
+      msg='Note → Today\'s notes';
+    }
+  }
+  _capRemember({kind:c.kind,area:c.area||_capLast().area,cat:c.cat||_capLast().cat,pcat:c.pcat||_capLast().pcat,icat:c.icat||_capLast().icat,verb:c.verb||_capLast().verb,when:c.when&&c.when!=='date'?c.when:_capLast().when});
+  const finish=(queued)=>{
+    const s=sub+(queued?(sub?' · ':'')+'will send when online':'');
+    if(c.host.pip){c.done=msg;c.doneSub=s;_capRender();setTimeout(()=>{if(_cap===c)capClose();},1300);}
+    else{capClose();showToastMsg(msg+(s?' · '+s:''),queued?'#b45309':'#16a34a');}
+  };
+  if(sent)sent.then(ok=>finish(!ok));else finish(false);
 }
-function qcPickSub(v,el){
-  _qcSub=v;
-  document.querySelectorAll('#qc-sub .qc-chip').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});
-}
-function qcPickVerb(verb){
-  _qcVerb=verb;
-  var ctx=getContext(_qcCtx);
-  if(verb==='say'&&ctx&&ctx.deliver==='tutor_email'&&!_qcTag){
-    // grade selection step
-    _qcGradeSel=null; // null = all
-    var gs=getGrades();
-    document.getElementById('qc-grade-chips').innerHTML=gs.map(function(g){return '<button class="qc-chip on" data-g="'+g+'" onclick="qcToggleGrade(this)">'+g+'</button>';}).join('');
-    document.getElementById('qc-verbs').style.display='none';
-    document.getElementById('qc-grades').style.display='block';
+function _capWhenLbl(c){return{today:'Today',tomorrow:'Tomorrow',week:'This week',sticky:'Sticky'}[c.when]||(c.date?new Date(c.date+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'');}
+function _capKey(e){
+  const c=_cap;if(!c)return;
+  const step=_capStep(),inInput=e.target&&e.target.classList&&e.target.classList.contains('cap-in');
+  if(e.key==='Escape'){e.preventDefault();try{if(_atOpen('qc-at-sug')){_atHide('qc-at-sug');return;}}catch(x){}capClose();return;}
+  if(inInput){
+    if(e.key==='Enter'){try{if(_atOpen('qc-at-sug')){_atPickFirst('qc-input','qc-at-sug');e.preventDefault();return;}}catch(x){}e.preventDefault();_capNext();}
+    else if(e.key==='Backspace'&&!e.target.value){e.preventDefault();_capBack();}
     return;
   }
-  qcCommit(verb,null);
-}
-function qcToggleGrade(el){
-  var all=Array.from(document.querySelectorAll('#qc-grade-chips .qc-chip'));
-  var onCount=all.filter(function(b){return b.classList.contains('on');}).length;
-  if(onCount===all.length){all.forEach(function(b){b.classList.remove('on');});el.classList.add('on');}
-  else el.classList.toggle('on');
-  if(!all.some(function(b){return b.classList.contains('on');}))all.forEach(function(b){b.classList.add('on');});
-}
-function qcSaveTutorsPoint(){
-  var sel=Array.from(document.querySelectorAll('#qc-grade-chips .qc-chip.on')).map(function(b){return b.getAttribute('data-g');});
-  var all=document.querySelectorAll('#qc-grade-chips .qc-chip').length;
-  qcCommit('say',sel.length===all?null:sel);
-}
-function qcCommit(verb,grades){
-  var text=qcText();if(!text){document.getElementById('qc-input').focus();return;}
-  var ctx=getContext(_qcCtx);
-  if(!S.planData)S.planData=[];
-  var dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-  var item={id:'qc'+Date.now(),text:text,cat:_qcCtx,recur:null,recurDay:null,weekNum:null,time:null};
-  if(_qcSub)item.sub=_qcSub;
-  if(_qcTag){item.student=_qcTag.student;item.tutor=_qcTag.tutor;if(_qcTag.grade)item.grades=[_qcTag.grade];}
-  if(verb==='say'){
-    item.say=true;item.scope='sticky';item.date=null;item.day=null;item.archived=false;
-    if(grades)item.grades=grades;
-  } else {
-    item.scope=_qcSticky?'sticky':'day';
-    var _qdt=_qcSticky?null:(_qcDate||_todayStr());
-    item.date=_qdt;item.day=_qdt?dn[new Date(_qdt+'T00:00:00').getDay()]:null;
+  if(e.key==='Enter'){e.preventDefault();_capNext();return;}
+  if(e.key==='Backspace'){e.preventDefault();if(step==='verb'&&c.filter){c.filter=c.filter.slice(0,-1);_capRender();}else _capBack();return;}
+  if(step==='verb'&&/^[a-z]$/i.test(e.key)){e.preventDefault();c.filter=(c.filter||'')+e.key.toUpperCase();
+    _capRender();return;}   // no auto-pick: the rest of the word would land in the text box
+  if(/^[0-9]$/.test(e.key)){
+    const k=e.key==='0'?9:+e.key-1;
+    if(step==='grades'){const g=_capOpts('grades')[k];if(g){_capToggleGrade(g.v);}e.preventDefault();return;}
+    const o=_capOpts(step)[k];if(o){e.preventDefault();_capPick(step,o.v);}
   }
-  S.planData.push(item);
-  _savePlanNow();
-  try{localStorage.setItem('qcLastCat',_qcCtx);localStorage.setItem('qcLastVerb',verb);if(_qcSub)localStorage.setItem('qcLastSub_'+_qcCtx,_qcSub);}catch(e){}
-  closeQuickCapture();
-  showToastMsg((verb==='say'?'\u{1F4AC} ':'\u2713 ')+(ctx?ctx.name:'Saved')+(_qcSub&&_qcSub!=='general'?' \u00B7 '+_qcSub:''),verb==='say'?'#0e7490':'#16a34a');
-  try{if(_activeMainTab==='plan')renderWeekTasksView();}catch(e){}
-  try{if(plIsOpen())plRender();}catch(e){}
 }
-function qcEnter(){
-  if(document.getElementById('qc-step2').style.display!=='none'){
-    if(document.getElementById('qc-grades').style.display!=='none'){qcSaveTutorsPoint();return;}
-    qcPickVerb(localStorage.getItem('qcLastVerb')||'do');return;
-  }
-  var last=localStorage.getItem('qcLastCat');
-  var cats=getContexts();
-  var ok=last&&cats.some(function(x){return x.id===last;});
-  qcPickCtx(ok?last:(cats[0]?cats[0].id:''));
+function _capToggleGrade(g){const c=_cap,all=getGrades();let sel=c.grades?c.grades.slice():all.slice();
+  if(sel.length===all.length)sel=[g];else{const i=sel.indexOf(g);if(i>=0)sel.splice(i,1);else sel.push(g);}
+  if(!sel.length)sel=all.slice();c.grades=sel;_capRender();}
+function _capClick(e){
+  const c=_cap;if(!c)return;
+  const t=e.target.closest('[data-v],[data-back],[data-act],[data-g]');if(!t||!c.host.root.contains(t))return;
+  if(t.dataset.back!=null){_capBack(+t.dataset.back);return;}
+  if(t.dataset.g!=null){_capToggleGrade(t.dataset.g);return;}
+  const a=t.dataset.act;
+  if(a==='close'){capClose();return;}
+  if(a==='next'){_capNext();return;}
+  if(a==='back'){_capBack();return;}
+  if(a==='save'){_capSave();return;}
+  if(a==='noteto'){c.noteTo=c.noteTo==='meeting'?'day':'meeting';_capRender();return;}
+  if(a==='stunote'){const name=c.tag.student,ctx=(typeof _liveClassName==='function')?_liveClassName():'';capClose();
+    addStudentNote(name,(c.text||'').trim(),ctx).then(ok=>showToastMsg(ok?('Noted · '+name):('Saved offline · '+name),ok?'#0f766e':'#b45309'));return;}
+  if(t.dataset.v!=null)_capPick(_capStep(),t.dataset.v);
 }
-function qcSendPersonal(){
-  var text=qcText();if(!text){document.getElementById('qc-input').focus();return;}
-  var sticky=_qcSticky,dated=!!_qcDate&&!_qcSticky;closeQuickCapture();
-  // the inbox to Omni carries no date, so a picked date cannot travel with it: say so plainly
-  sendToOmni(text,sticky).then(function(ok){showToastMsg(ok?(dated?'\u2713 Sent to Omni \u2014 as today (it cannot take a date yet)':'\u2713 Sent to Omni'):'\u2717 Could not reach Omni',ok?'#16a34a':'#dc2626');});
+// host = {root, pip, onClose}
+function capOpen(host,pre){
+  pre=pre||{};
+  _cap={host,i:0,kind:null,area:null,cat:null,sub:null,verb:null,text:'',when:null,date:pre.date||null,preDate:!!pre.date,pcat:null,icat:null,link:'',noteTo:null,grades:null,filter:'',tag:null};
+  const r=host.root;r.classList.add('cap');r.classList.toggle('dark',!!host.pip);r.tabIndex=-1;
+  if(!r._capWired){r.addEventListener('click',e=>_capClick(e));r.addEventListener('keydown',e=>_capKey(e));r._capWired=1;}
+  _slLoad();
+  _capRender();
 }
+function capClose(){const c=_cap;_cap=null;if(c&&c.host.onClose)c.host.onClose();}
+
+// ── the ＋ sheet in the app (laptop and phone) ──
+function openQuickCapture(pre){
+  const sh=document.getElementById('qc-sheet'),root=document.getElementById('cap-root');if(!sh||!root)return;
+  document.getElementById('qc-backdrop').classList.add('open');sh.classList.add('open');
+  capOpen({root,pip:false,onClose:()=>{document.getElementById('qc-backdrop').classList.remove('open');sh.classList.remove('open');}},pre);
+}
+function closeQuickCapture(){if(_cap&&!_cap.host.pip)capClose();else{document.getElementById('qc-backdrop')?.classList.remove('open');document.getElementById('qc-sheet')?.classList.remove('open');}}
+// older callers (planner ＋ on another day) preset the date
+function qcPickDate(v){if(_cap&&v&&v!==_todayStr()){_cap.date=v;_cap.preDate=true;}}
 </script>
+
 
 
 
