@@ -965,13 +965,24 @@ body.chd-on #toast{z-index:8200}
 #chd .chd-rs{font-style:normal;color:var(--acc);margin-right:5px}
 #chd .chd-sug[disabled]{opacity:.55;border-style:solid;cursor:default}
 #chd .chd-pads{display:flex;gap:5px;margin-top:8px}
-#chd .chd-pad{position:relative;flex:1 1 0;min-width:0;display:flex;justify-content:center;align-items:center;padding:3px 0;border:1px solid var(--bd2);border-radius:10px;background:var(--bg);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#chd .chd-pad{position:relative;flex:1 1 0;min-width:0;display:flex;justify-content:center;align-items:center;padding:3px 0;border:1px solid var(--bd2);border-radius:10px;background:var(--bg);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #chd .chd-pad svg{max-width:100%;height:auto;pointer-events:none}
 #chd .chd-pad.noshape{min-height:60px}
 #chd .chd-pad b{font-size:20px;font-weight:800;pointer-events:none}
 #chd .chd-pad .chd-dn{font-size:13px}
 #chd .chd-pad.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--bg))}
 #chd .chd-pad.hit{animation:chdHit .35s ease-out}
+#chd .chd-pad.hit.up{animation:chdHitUp .35s ease-out}
+@keyframes chdHitUp{0%{background:color-mix(in srgb,#4dabf7 40%,var(--bg));transform:translateY(-2px)}100%{transform:none}}
+#chd .chd-my{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+#chd .chd-myl{font-size:11px;font-weight:700;color:var(--tx3);margin-right:4px}
+#chd .chd-myb{display:flex;flex-direction:column;align-items:center;justify-content:center;width:34px;min-height:40px;border:1px solid var(--bd);border-radius:8px;background:var(--sur);color:var(--tx4);font-size:16px;font-weight:800;cursor:pointer;line-height:1}
+#chd .chd-myb small{font-size:11px;font-weight:600;color:var(--tx4)}
+#chd .chd-myb.on{border-color:var(--acc);color:var(--acc)}
+#chd .chd-myb.off{opacity:.3}
+#chd .chd-myrow{padding:4px 12px 8px}
+#chd .chd-se .chd-my{margin-bottom:4px}
+#chd .chd-spat{max-width:130px}
 @keyframes chdHit{0%{background:color-mix(in srgb,var(--acc) 45%,var(--bg));transform:scale(.95)}100%{transform:scale(1)}}
 #chd .chd-zm{position:absolute;top:0;right:0;width:32px;height:32px;border:none;background:none;color:var(--tx4);font-size:13px;display:flex;align-items:flex-start;justify-content:flex-end;padding:2px 4px;cursor:zoom-in}
 #chd .chd-card.open{padding:10px}
@@ -10183,6 +10194,13 @@ function chAddSong(i){
   own.push({id,c:x.c.slice(),m:x.t+' · '+x.a,song:{t:x.t,a:x.a,n:x.n}});_chSave({own});_chOpen=id;chRender();
   showToast('Added: '+x.t);setTimeout(()=>{const c=el('chc-'+id);if(c)c.scrollIntoView({block:'nearest',behavior:'smooth'});},60);
 }
+const CHD_MYDEF=['D','','D','U','','U','D','U'];
+function _chMy(){const m=_chS().mypat;return Array.isArray(m)&&m.length===8?m:CHD_MYDEF.slice();}
+function _chPatEv(k){if(k==='mine')return _chMy().map((d,i)=>d?[i/2,d]:null).filter(Boolean);return(CHD_PAT[k]||CHD_PAT.bar).ev;}
+function _chPatOpts(v,withDef){return(withDef?`<option value=""${!v?' selected':''}>Same as above</option>`:'')+Object.entries(CHD_PAT).map(([k,x])=>`<option value="${k}"${v===k?' selected':''}>${x.l}</option>`).join('')+`<option value="mine"${v==='mine'?' selected':''}>My pattern</option>`;}
+function _chMyHTML(){const m=_chMy(),beats=+_chS().beats||4;
+  return`<div class="chd-my"><span class="chd-myl">My pattern</span>${m.map((d,i)=>`<button class="chd-myb${d?' on':''}${i>=beats*2?' off':''}" onclick="chMy(${i})" aria-label="${i%2?'and':'beat '+(i/2+1)}: ${d==='D'?'down':d==='U'?'up':'rest'}"><small>${i%2?'&':i/2+1}</small>${d==='D'?'↓':d==='U'?'↑':'·'}</button>`).join('')}</div>`;}
+function chMy(i){const m=_chMy();m[i]=m[i]==='D'?'U':m[i]==='U'?'':'D';_chSave({mypat:m});const w=document.querySelector('#chd .chd-my');if(w)w.outerHTML=_chMyHTML();else chRender();}
 const CHD_ST=[['','Not started'],['learn','Learning'],['ok','Okay'],['solid','Solid']];
 function _chS(){const d={st:{},best:{},bpm:70,beats:4,pat:'bar',gtr:true,clk:true,own:[]};const v=S.chords&&typeof S.chords==='object'?S.chords:{};return Object.assign(d,v);}
 function _chSave(patch){const v=Object.assign(_chS(),patch||{});S.chords=v;clearTimeout(window._chSvT);window._chSvT=setTimeout(()=>saveSetting('chords',v),500);}
@@ -10239,13 +10257,13 @@ function _chKS(midi){
   for(let i=0;i<200;i++)d[i]*=i/200;
   _ch.buf[midi]=b;return b;
 }
-function _chStrum(name,t,dir,vol){
+function _chStrum(name,t,dir,vol,sp){
   const sh=CHD_LIB[name];if(!sh)return;const c=_chCtx();if(!c)return;
   let str=sh.f.map((f,i)=>f<0?null:{i,m:CHD_OPEN[i]+f}).filter(Boolean);
   if(dir==='U')str=str.reverse().slice(0,4);
   else for(let i=0;i<6;i++){const r=_ch.ring[i];if(r&&!str.some(x=>x.i===i)){try{r.g.gain.setTargetAtTime(0,t,.04);}catch(e){}_ch.ring[i]=null;}}
   str.forEach((s,k)=>{
-    const at=t+k*(dir==='U'?.008:.011),prev=_ch.ring[s.i];
+    const at=t+k*(sp||(dir==='U'?.008:.011)),prev=_ch.ring[s.i];
     if(prev){try{prev.g.gain.setTargetAtTime(0,at,.025);prev.src.stop(at+.4);}catch(e){}}   // a string stops ringing when struck again
     const smp=_ch.smp[s.m],src=c.createBufferSource(),g=c.createGain();
     src.buffer=smp||_chKS(s.m);
@@ -10315,7 +10333,8 @@ function _chSched(){
     const ci=P.bar<0||!!P.ci;
     if(e===0){const bar=P.bar,t=_ch.next;setTimeout(()=>{if(_ch.play===P&&!P.paused)_chShowBar(bar,ci);},Math.max(0,(t-c.currentTime)*1000));}
     if(e%2===0&&(s.clk||ci||!P.seq))_chClick(_ch.next,e===0);
-    if(P.seq&&!ci&&s.gtr){const en=P.seq[P.bar%P.seq.length];(CHD_PAT[s.pat]||CHD_PAT.bar).ev.forEach(([b,d])=>{if(b===beat&&b<beats)_chStrum(en.ch,_ch.next,d);});}
+    if(P.seq&&!ci&&s.gtr){const en=P.seq[P.bar%P.seq.length];const sec=P.song&&P.song.secs&&P.song.secs[en.sec];
+      _chPatEv((sec&&sec.pat)||s.pat).forEach(([b,d])=>{if(b===beat&&b<beats)_chStrum(en.ch,_ch.next,d);});}
     _ch.next+=spb/2;_ch.step++;
     if(_ch.step>=beats*2){_ch.step=0;if(P.ci)P.ci=false;else P.bar++;}
   }
@@ -10371,22 +10390,39 @@ document.addEventListener('visibilitychange',async()=>{
 });
 function closeChords(){chStop();clearInterval(_ch.drill&&_ch.drill.t);_ch.drill=null;el('chd')?.remove();el('chd-sh')?.remove();document.body.classList.remove('chd-on');}
 // Pads: sound on touch-down (no waiting for the finger to lift); hold, or the corner, opens the shape big
-function _chPadHit(pad){
-  const ch=pad.dataset.ch,pid=pad.dataset.pid,c=_chCtx();
-  if(c){if(_ch.ready)_chStrum(ch,c.currentTime+.005,'D',1.1);else _chLoad().then(()=>_chStrum(ch,c.currentTime+.01,'D',1.1));}
-  pad.classList.remove('hit');void pad.offsetWidth;pad.classList.add('hit');
-  if(_chLast!==pid){_chLast=pid;const sp=(_chS().speed||{})[pid];if(sp&&!_ch.play)chBpm(sp);}
+function _chPadHit(pad,dir,v){
+  const ch=pad.dataset.ch,pid=pad.dataset.pid,c=_chCtx();dir=dir||'D';
+  // faster swipe: tighter and a little louder; slow drag: strings spread out, softer
+  const sp=v==null?null:Math.max(.005,Math.min(.03,.03-v*.012)),vol=v==null?1.1:Math.max(.75,Math.min(1.3,.8+v*.25));
+  if(c){if(_ch.ready)_chStrum(ch,c.currentTime+.005,dir,vol,sp);else _chLoad().then(()=>_chStrum(ch,c.currentTime+.01,dir,vol,sp));}
+  pad.classList.remove('hit','up');void pad.offsetWidth;pad.classList.add('hit');if(dir==='U')pad.classList.add('up');
+  if(_chLast!==pid){_chLast=pid;const spd=(_chS().speed||{})[pid];if(spd&&!_ch.play)chBpm(spd);}
 }
 function _chPadEvents(o){
-  let hold=null,x0=0,y0=0;const end=()=>{clearTimeout(hold);hold=null;};
+  // g = the gesture under way: pad, start point, the strum's anchor and direction
+  let g=null;const TAP_MS=45,MOVE=9,TURN=16;
+  const clear=()=>{if(g){clearTimeout(g.tap);clearTimeout(g.hold);}g=null;};
   o.addEventListener('pointerdown',e=>{
     if(e.target.closest('.chd-zm'))return;
     const pad=e.target.closest('.chd-pad');if(!pad||e.button>0)return;
-    _chPadHit(pad);x0=e.clientX;y0=e.clientY;
-    end();hold=setTimeout(()=>{hold=null;chChord(pad.dataset.ch,true);},550);
+    clear();try{pad.setPointerCapture(e.pointerId);}catch(er){}
+    g={pad,id:e.pointerId,y0:e.clientY,x0:e.clientX,t0:performance.now(),ay:e.clientY,at:performance.now(),dir:null,moved:false};
+    const me=g;
+    // a still finger is a tap: downstrum after a moment (soon enough to feel instant)
+    me.tap=setTimeout(()=>{if(g===me&&!me.dir){me.dir='D';_chPadHit(pad);}},TAP_MS);
+    me.hold=setTimeout(()=>{if(g===me&&!me.moved)chChord(pad.dataset.ch,true);},600);
   });
-  o.addEventListener('pointermove',e=>{if(hold&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)end();});
-  o.addEventListener('pointerup',end);o.addEventListener('pointercancel',end);
+  o.addEventListener('pointermove',e=>{
+    if(!g||e.pointerId!==g.id)return;const y=e.clientY,now=performance.now();
+    if(!g.moved&&Math.hypot(e.clientX-g.x0,y-g.y0)>MOVE)g.moved=true;
+    const d=y-g.ay;
+    if(!g.dir){if(Math.abs(d)>=MOVE){clearTimeout(g.tap);g.dir=d>0?'D':'U';_chPadHit(g.pad,g.dir,Math.abs(d)/Math.max(8,now-g.at));g.ay=y;g.at=now;}return;}
+    // keep the anchor at the far end of the stroke; a turn back of TURN px strums the other way
+    if((g.dir==='D'&&d>0)||(g.dir==='U'&&d<0)){g.ay=y;g.at=now;return;}
+    if(Math.abs(d)>=TURN){g.dir=g.dir==='D'?'U':'D';_chPadHit(g.pad,g.dir,Math.abs(d)/Math.max(8,now-g.at));g.ay=y;g.at=now;}
+  });
+  const up=e=>{if(g&&e.pointerId===g.id){if(!g.dir&&!g.moved){clearTimeout(g.tap);_chPadHit(g.pad);}clear();}};
+  o.addEventListener('pointerup',up);o.addEventListener('pointercancel',up);
   o.addEventListener('click',e=>{const z=e.target.closest('.chd-zm');if(z){e.stopPropagation();chChord(z.dataset.zoom,true);}});
   o.addEventListener('contextmenu',e=>{if(e.target.closest('.chd-pad'))e.preventDefault();});
   o.addEventListener('keydown',e=>{const pad=e.target.closest&&e.target.closest('.chd-pad');if(pad&&(e.key==='Enter'||e.key===' ')){e.preventDefault();_chPadHit(pad);}});
@@ -10500,8 +10536,9 @@ function chRender(){
       <button class="chd-tg${s.gtr?' on':''}" onclick="chOpt('gtr',${!s.gtr})">${s.gtr?'✓':''} Guitar</button>
       <button class="chd-tg${s.clk?' on':''}" onclick="chOpt('clk',${!s.clk})">${s.clk?'✓':''} Click</button>
       <button class="chd-tg${s.shapes!==false?' on':''}" onclick="chOpt('shapes',${s.shapes===false})">${s.shapes!==false?'✓':''} Shapes</button>
-      <select onchange="chOpt('pat',this.value)" aria-label="Strumming">${Object.entries(CHD_PAT).map(([k,v])=>`<option value="${k}"${s.pat===k?' selected':''}>${v.l}</option>`).join('')}</select>
+      <select onchange="chOpt('pat',this.value)" aria-label="Strumming">${_chPatOpts(s.pat,false)}</select>
     </div>
+    ${s.pat==='mine'?`<div class="chd-opts chd-myrow">${_chMyHTML()}</div>`:''}
     <div class="chd-body">
       <div id="chd-now" class="chd-now${P&&P.seq?'':' off'}"></div>
       <div class="chd-h">Learning now <small>${learn.length?`${learn.length} of up to 3 · tap a chord to play it, ▶ to loop it`:'Open a progression and set it to Learning to pin it here (up to 3)'}</small></div>
@@ -10515,7 +10552,7 @@ function chRender(){
       ${_chFoldHTML('songs','Songs',songs.length?songs.length+' saved · progressions chained into sections':'chain progressions into verse, chorus, bridge',_chSongsHTML(s),!!(songs.length||window._chSE))}
       ${_chFoldHTML('drill','Change drill','one minute, one switch: count the clean changes',`<div class="chd-drill" id="chd-drill">${_chDrillHTML(allCh)}</div>`,!!_ch.drill)}
       ${_chFoldHTML('all','All chords','tap one to see it big and hear it',`<div class="chd-grid">${allCh.map(x=>`<button class="chd-gi" onclick="chChord('${_chEsc(x)}')">${_chDiagram(CHD_LIB[x],x,false)}</button>`).join('')}</div>`,false)}
-      <div class="chd-foot">Pads: tap to play, hold or tap ⤢ to see the shape big. On a computer, keys 1–4 play the chords of the progression you touched last.<br>
+      <div class="chd-foot">Pads: tap to play, swipe down or up to strum down or up (keep going back and forth without lifting), hold or tap ⤢ to see the shape big. To scroll, touch outside the pads. On a computer, keys 1–4 play the chords of the progression you touched last.<br>
         Solid: four loops in a row without stopping, at a speed you're happy with. Your speed is kept for each progression.<br>
         Diagrams: strings from low E (left) to high E (right); numbers are fingers (1 index … 4 little, T thumb); ○ open, ✕ not played. On an iPhone, the silent switch mutes the sound.<br>Guitar sound: Fluid R3 GM soundfont by Frank Wen (CC BY 3.0), via midi-js-soundfonts.</div>
     </div>`;
@@ -10538,9 +10575,11 @@ function _chSongEditHTML(E){
   const popt=v=>progs.map(p=>`<option value="${p.id}"${p.id===v?' selected':''}>${p.own?'✎':p.id} · ${p.c.map(_chEsc).join(' ')}</option>`).join('');
   return`<div class="chd-se">
     <input class="chd-sen" value="${_chEsc(E.name)}" placeholder="Song name" oninput="_chSE.name=this.value" aria-label="Song name">
+    ${E.secs.some(x=>x.pat==='mine')&&_chS().pat!=='mine'?_chMyHTML():''}
     ${E.secs.map((x,k)=>`<div class="chd-ser"><span class="chd-sek">${k+1}</span>
       <select onchange="chSec(${k},'l',this.value)" aria-label="Section">${CHD_SECL.map(l=>`<option${l===x.l?' selected':''}>${l}</option>`).join('')}</select>
       <select class="chd-sep" onchange="chSec(${k},'p',this.value)" aria-label="Progression">${popt(x.p)}</select>
+      <select class="chd-spat" onchange="chSec(${k},'pat',this.value)" aria-label="Strumming for this section">${_chPatOpts(x.pat||'',true)}</select>
       <div class="chd-rep"><button onclick="chSec(${k},'x',${x.x-1})" aria-label="Fewer times">−</button><b>×${x.x}</b><button onclick="chSec(${k},'x',${x.x+1})" aria-label="More times">+</button></div>
       <button class="chd-ic" onclick="chSecMove(${k},-1)" aria-label="Move up">↑</button><button class="chd-ic" onclick="chSecDel(${k})" aria-label="Remove">✕</button></div>`).join('')}
     <div class="chd-sea"><div class="chd-nxh">${last?'Add a section · goes well after '+_chEsc(last):'Add the first section'}</div>
