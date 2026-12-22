@@ -39141,6 +39141,7 @@ html.sh-small #mlcal{display:block}
 html.sh-small.calon #mlcal{width:var(--cw)}
 #mlcal .in{width:var(--cw);padding:4px 6px 4px 7px;box-sizing:border-box}
 #mlcal .mh{display:flex;align-items:center;justify-content:space-between;font:700 10px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#adb5bd;margin:1px 0 3px}
+#mlcal .mh b{font-weight:700}#mlcal .mh b.away{cursor:pointer;color:#e9ecef}#mlcal .mh b i{font-style:normal;color:#74c0fc;text-transform:none;letter-spacing:0}
 #mlcal .mh span[data-act]{cursor:pointer;color:#74c0fc;padding:0 3px;font-size:11px}
 #mlcal table{width:100%;border-collapse:collapse;table-layout:fixed}
 #mlcal th{font:600 8.5px/1 system-ui,sans-serif;color:#868e96;padding:0 0 2px}
@@ -39148,7 +39149,11 @@ html.sh-small.calon #mlcal{width:var(--cw)}
 #mlcal td.we{color:#868e96;background:#1c1c1c}#mlcal td.ot{opacity:.25}#mlcal td.hol{background:#5c3c00;color:#ffd8a8}
 #mlcal td.spd{box-shadow:inset 0 -2px 0 var(--sc)}#mlcal td.td{background:#e9ecef;color:#111;font-weight:700}
 html.sh-small body{transition:padding-right .28s ease}html.sh-small .wk{transition:right .28s ease}html.sh-small .tools{transition:right .28s ease}
-html.sh-small.calon body{padding-right:calc(var(--cw) + 16px)}html.sh-small.calon .wk{right:calc(var(--cw) + 3px)}html.sh-small.calon .tools{right:calc(var(--cw) + 16px)}
+html.sh-small.calon body{padding-right:calc(var(--cw) + 25px)}html.sh-small.calon .wk{right:calc(var(--cw) + 3px)}html.sh-small.calon .tools{right:calc(var(--cw) + 26px)}
+html.bd-warn body::after,html.bd-hot body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:40;border:2px solid #fd7e14}
+html.bd-hot body::after{border-color:#fa5252}
+html.bflash body::after{animation:mlbf .8s ease-in-out 3}
+@keyframes mlbf{0%,100%{border-width:5px;opacity:1}50%{border-width:5px;opacity:.15}}
 @keyframes mlpulse{0%,100%{opacity:1}50%{opacity:.25}}
 .tb.p1 .sg{animation:mlpulse 1s ease-in-out 1}.tb.p3 .sg{animation:mlpulse .8s ease-in-out 4}
 .side{display:contents}
@@ -39165,11 +39170,12 @@ html.sh-strip{
 }
 /* SMALL: tiny clock, what it's counting to, the countdown, and what comes after */
 html.sh-small{
-  & body{padding:0 17px 0 18px}
-  .wk{display:flex;flex-direction:column;position:fixed;right:3px;top:4px;bottom:4px;width:10px;gap:2px;align-items:stretch;cursor:pointer}
+  & body{padding:0 25px 0 18px}
+  .wk{display:flex;flex-direction:column;position:fixed;right:3px;top:4px;bottom:4px;width:18px;gap:2px;align-items:stretch;cursor:pointer;z-index:6}
+  .wk *{pointer-events:none}
   .wk .ab{font:700 8.5px/1 system-ui,sans-serif;color:#adb5bd;text-align:center;margin-bottom:1px}
-  .wk .d{flex:1;border-radius:2px;background:#343a40}.wk .d.we{background:#25262b}.wk .d.ps{opacity:.45}
-  .wk .d.hol{background:#8a5a12}.wk .d.td{background:#e9ecef;box-shadow:0 0 0 1px #e9ecef}
+  .wk .d{flex:1;min-height:0;border-radius:3px;background:#343a40;display:flex;align-items:center;justify-content:center;font:600 8.5px/1 system-ui,sans-serif;color:#adb5bd}.wk .d.we{background:#25262b}.wk .d.ps{opacity:.45}
+  .wk .d.hol{background:#8a5a12}.wk .d.td{background:#e9ecef;color:#111;font-weight:800}.wk .d.hol{color:#ffe8cc}
   .wk .ar{font:700 10px/1 system-ui,sans-serif;color:#74c0fc;text-align:center;margin-top:1px}
   /* time gauge: a stack of blocks (battery-like), each block = the unit shown underneath */
   .tb{display:flex;flex-direction:column;position:fixed;left:3px;top:5px;bottom:4px;width:10px;gap:0}
@@ -39177,7 +39183,7 @@ html.sh-small{
   .tb .sg{flex:1;border-radius:1.5px;background:#1f2023;position:relative;overflow:hidden}
   .tb .sg i{position:absolute;left:0;right:0;bottom:0;background:var(--bc,#868e96);transition:height .8s linear}
   .tb .u{font:700 7.5px/1 system-ui,sans-serif;color:#868e96;text-align:center;margin-top:2px;letter-spacing:-.02em}
-  .tools{right:16px;top:3px}.tools button{width:20px;height:18px}
+  .tools{right:26px;top:3px}.tools button{width:20px;height:18px}
 }
 html.sh-small{
   .top{padding:5px 10px 0;font-size:11px}
@@ -39206,7 +39212,7 @@ function _mlTodayTasks(){
   return {list:ov.concat(sorted,keep),total:ov.length+live.length};
 }
 
-function _mlCfg(){let c={};try{c=JSON.parse(localStorage.getItem('ml_cfg')||'{}');}catch(e){}return {warn:c.warn>0?+c.warn:5,urg:c.urg>0?+c.urg:2,sound:!!c.sound};}
+function _mlCfg(){let c={};try{c=JSON.parse(localStorage.getItem('ml_cfg')||'{}');}catch(e){}return {warn:c.warn>0?+c.warn:5,urg:c.urg>0?+c.urg:2,sound:!!c.sound,border:c.border!==false};}
 function _mlSaveCfg(c){try{localStorage.setItem('ml_cfg',JSON.stringify(c));}catch(e){}}
 let _mlAC=null;
 function _mlChime(n){
@@ -39223,7 +39229,14 @@ function _mlChime(n){
   }catch(e){}
 }
 // warning / urgent moments: each fires once per event (bar pulse + optional chime)
-let _mlAl={key:'',warn:false,urg:false},_mlPulse='';
+let _mlAl={key:'',warn:false,urg:false},_mlPulse='',_mlZone='';
+// window border: flashes 3× when the warning / urgent time is reached, then stays as a steady
+// thinner line in that colour until the event ends or starts (same times as the countdown)
+function _mlBorder(doc){
+  const rt=doc.documentElement,c=_mlCfg(),z=c.border?_mlZone:'';
+  rt.classList.toggle('bd-warn',z==='warn');rt.classList.toggle('bd-hot',z==='hot');
+  if(c.border&&_mlPulse){rt.classList.remove('bflash');void rt.offsetWidth;rt.classList.add('bflash');clearTimeout(window._mlBfT);window._mlBfT=setTimeout(()=>rt.classList.remove('bflash'),2600);}
+}
 function _mlAlerts(key,rem){
   const c=_mlCfg();if(_mlAl.key!==key)_mlAl={key,warn:rem<=c.warn,urg:rem<=c.urg};
   _mlPulse='';
@@ -39236,7 +39249,7 @@ function _mlWeekHtml(){
   let h=`<div class="wk" data-act="cal" title="${_mlCalOn()?'Hide':'Show'} the month">${ab?`<div class="ab">${ab}</div>`:''}`;
   for(let k=0;k<7;k++){const d=new Date(mon);d.setDate(mon.getDate()+k);const ds=_dateToStr(d);
     const hol=(CAL_EVENTS[ds]||[]).some(e=>e.type==='holiday');
-    h+=`<div class="d${k>4?' we':''}${ds<td?' ps':''}${hol?' hol':''}${ds===td?' td':''}"></div>`;}
+    h+=`<div class="d${k>4?' we':''}${ds<td?' ps':''}${hol?' hol':''}${ds===td?' td':''}">${'MTWTFSS'[k]}</div>`;}
   return h+`</div>`;
 }
 let _mlPanel=null,_mlPrevSize=null,_mlCalOff=0,_mlPanelT=null;
@@ -39271,6 +39284,7 @@ function _mlPanelHtml(){
     el.innerHTML=`<h3><span>Alerts</span><span class="x" data-act="close">Done</span></h3>
       <label>Warning (orange) at <span><input type="number" min="1" max="60" id="mlc-warn" value="${c.warn}"> min</span></label>
       <label>Urgent (red) at <span><input type="number" min="1" max="30" id="mlc-urg" value="${c.urg}"> min</span></label>
+      <label>Flash border <span class="sw${c.border?' on':''}" data-act="bdr"></span></label>
       <label>Sound <span class="sw${c.sound?' on':''}" data-act="snd"></span></label>
       <span class="btn" data-act="test">Test sound</span>`;
     const upd=()=>{const c2=_mlCfg();const wv=+doc.getElementById('mlc-warn').value,uv=+doc.getElementById('mlc-urg').value;
@@ -39311,7 +39325,8 @@ function _mlCalHtml(){
       const hol=(CAL_EVENTS[ds]||[]).find(e=>e.type==='holiday');let spd=null;try{spd=_spdActive(ds);}catch(e){}
       r+=`<td class="${k>4?'we ':''}${d.getMonth()!==m.getMonth()?'ot ':''}${hol?'hol ':''}${spd?'spd ':''}${ds===td?'td':''}"${spd?` style="--sc:${spd.color||'#7048e8'}"`:''} title="${_mlEsc(d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+(hol?' · '+hol.text:'')+(spd?' · '+(spd.title||''):''))}">${d.getDate()}</td>`;}
     if(any)rows+=`<tr>${r}</tr>`;}
-  return `<div class="in"><div class="mh"><span data-act="calp">‹</span>${m.toLocaleDateString('en-GB',{month:'short',year:'numeric'})}<span data-act="caln">›</span></div><table><tr>${['M','T','W','T','F','S','S'].map(x=>`<th>${x}</th>`).join('')}</tr>${rows}</table></div>`;
+  const away=_mlCalOff!==0;
+  return `<div class="in"><div class="mh"><span data-act="calp">‹</span><b data-act="caltoday" class="${away?'away':''}" title="${away?'Back to this month':''}">${m.toLocaleDateString('en-GB',{month:'short',year:'numeric'})}${away?' <i>· Today</i>':''}</b><span data-act="caln">›</span></div><table><tr>${['M','T','W','T','F','S','S'].map(x=>`<th>${x}</th>`).join('')}</tr>${rows}</table></div>`;
 }
 function _mlCalPaint(force){
   const doc=_mlWin&&_mlWin.document;if(!doc)return;
@@ -39326,11 +39341,15 @@ function _mlCalToggle(){
   const on=!_mlCalOn(),w=_mlWin;
   try{localStorage.setItem('ml_cal',on?'1':'0');}catch(e){}
   _mlCalOff=0;_mlCalPaint(true);
-  try{
-    w.resizeBy(on?_ML_CW:-_ML_CW,0);
-  }catch(e){}
-  requestAnimationFrame(()=>{w.document.documentElement.classList.toggle('calon',on);});
-  setTimeout(_mlRender,60);
+  const rt=w.document.documentElement;
+  if(on){   // open: window grows first, then the month slides in
+    try{w.resizeBy(_ML_CW,0);}catch(e){}
+    requestAnimationFrame(()=>rt.classList.add('calon'));
+    setTimeout(_mlRender,60);
+  }else{    // close: the month slides away first, then the window shrinks (no squeeze/flash)
+    rt.classList.remove('calon');
+    setTimeout(()=>{try{w.resizeBy(-_ML_CW,0);}catch(e){}setTimeout(_mlRender,30);},300);
+  }
 }
 function _mlHidden(){try{return localStorage.getItem('ml_tasks_hidden')==='1';}catch(e){return false;}}
 function _mlTaskRows(){
@@ -39346,22 +39365,25 @@ function _mlRender(){
   if(!_mlWin||_mlWin.closed){mlStop();return;}
   if(_mlPanel)return;   // a panel (month / alerts) is open: leave it alone
   const doc=_mlWin.document,now=new Date(),b=doc.getElementById('ml');if(!b)return;
-  _mlBar=null;_mlPulse='';
+  _mlBar=null;_mlPulse='';_mlZone='';
   {const sh=_mlShape(),rt=doc.documentElement;rt.classList.toggle('sh-strip',sh==='strip');rt.classList.toggle('sh-small',sh==='small');rt.classList.toggle('calon',sh==='small'&&_mlCalOn());rt.style.setProperty('--cw',_ML_CW+'px');}
   _mlCalPaint(false);
   const p=n=>String(n).padStart(2,'0');
   let h=`<div class="top"><span class="clk">${p(now.getHours())}:${p(now.getMinutes())}</span><span class="sep">·</span><span class="dt">${now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</span></div>`;
+  h+='\x01';
   let ctx=null,next=null;try{ctx=amGetCtx();}catch(e){}try{next=amGetNext();}catch(e){}
   if(ctx){
     // the countdown is the one big number; the clock above is just a reference
     const c=ctx.cat&&ctx.cat.color||'#868e96',cf=_mlCfg(),cls=ctx.rem<=cf.urg?'hot':ctx.rem<=cf.warn?'warn':'';
     _mlAlerts('now|'+ctx.label+'|'+ctx.et,ctx.rem);
+    _mlZone=cls;
     _mlBar={rem:ctx.rem,col:cls==='hot'?'#fa5252':cls==='warn'?'#fd7e14':c};
     h+=`<div class="now" style="--c:${c}"><div class="lb">${_mlEsc(ctx.label||'')}</div><div class="cdr"><div class="cd ${cls}">${_mlFmt(ctx.rem)}</div><div class="cdm">left · ends ${ctx.et}</div></div><div class="bar"><i style="width:${ctx.pct.toFixed(1)}%"></i></div></div>`;
   }else if(next&&next.minUntil!=null){
     // nothing on: count down to what's next
     const c=next.cat&&next.cat.color||'#adb5bd',cf=_mlCfg(),cls=next.minUntil<=cf.urg?'hot':next.minUntil<=cf.warn?'warn':'';
     _mlAlerts('next|'+next.label+'|'+next.st,next.minUntil);
+    _mlZone=cls;
     _mlBar={rem:next.minUntil,col:cls==='hot'?'#fa5252':cls==='warn'?'#fd7e14':c};
     h+=`<div class="now" style="--c:${c}"><div class="lb">Next: ${_mlEsc(next.label||'')}</div><div class="cdr"><div class="cd ${cls}">${_mlFmt(next.minUntil)}</div><div class="cdm">until ${next.st}</div></div></div>`;
     next=null;
@@ -39369,7 +39391,7 @@ function _mlRender(){
     // nothing else today: the time itself becomes the main thing
     h+=`<div class="now big"><div class="lb">Nothing else today</div><div class="cdr"><div class="cd">${p(now.getHours())}:${p(now.getMinutes())}</div></div></div>`;
   }
-  h+='<div class="side">';
+  h+='\x01<div class="side">';
   if(next)h+=`<div class="nx">Then: <b>${_mlEsc(next.label||'')}</b> · ${next.st}${next.minUntil!=null?' · in '+(next.minUntil>=60?Math.floor(next.minUntil/60)+'h '+Math.round(next.minUntil%60)+'m':Math.round(next.minUntil)+' min'):''}</div>`;
   // register: the one running now, or one that just ended unfinished
   try{
@@ -39382,13 +39404,20 @@ function _mlRender(){
   }catch(e){}
   h+='</div>';
   if(Date.now()-_mlTasksAt>4000||!_mlTasksHtml){try{_mlTasksHtml=_mlTaskRows();}catch(e){_mlTasksHtml='';}_mlTasksAt=Date.now();}
-  h+=`<div class="tk">${_mlTasksHtml}</div>`;
-  h+=_mlWeekHtml();
+  h+=`\x01<div class="tk">${_mlTasksHtml}</div>`;
+  h+='\x01'+_mlWeekHtml();
   const sh=_mlShape();
-  h+=`<div class="tools"><button data-shape="tall" class="${sh==='tall'?'on':''}" title="Tall"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/></svg></button><button data-shape="strip" class="${sh==='strip'?'on':''}" title="Wide strip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="20" height="8" rx="2"/></svg></button><button data-shape="small" class="${sh==='small'?'on':''}" title="Small: clock + countdown"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="8" width="12" height="8" rx="2"/></svg></button><button data-act="set" title="Alerts: warning times and sound"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button><button data-act="eye" title="${_mlHidden()?'Show':'Hide'} tasks">${_mlHidden()?'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'}</button></div>`;
-  const sc=b.querySelector('.tk')?.scrollTop||0;
-  b.innerHTML=h;
-  const tk=b.querySelector('.tk');if(tk)tk.scrollTop=sc;
+  h+=`\x01<div class="tools"><button data-shape="tall" class="${sh==='tall'?'on':''}" title="Tall"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/></svg></button><button data-shape="strip" class="${sh==='strip'?'on':''}" title="Wide strip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="20" height="8" rx="2"/></svg></button><button data-shape="small" class="${sh==='small'?'on':''}" title="Small: clock + countdown"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="8" width="12" height="8" rx="2"/></svg></button><button data-act="set" title="Alerts: warning times and sound"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button><button data-act="eye" title="${_mlHidden()?'Show':'Hide'} tasks">${_mlHidden()?'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'}</button></div>`;
+  // only redraw the parts that changed: a part rebuilt mid-click swallows the click
+  // (that's why the day strip and task rows sometimes ignored you)
+  if(!b.dataset.rg){b.innerHTML=[0,1,2,3,4,5].map(k=>`<div id="mlr${k}" style="display:contents"></div>`).join('');b.dataset.rg='1';}
+  h.split('\x01').forEach((part,k)=>{
+    const el=doc.getElementById('mlr'+k);if(!el||el._h===part)return;
+    const sc=el.querySelector('.tk')?.scrollTop||0;
+    el.innerHTML=part;el._h=part;
+    const tk=el.querySelector('.tk');if(tk&&sc)tk.scrollTop=sc;
+  });
+  _mlBorder(doc);
   // the time bar lives outside the re-drawn part, so it animates smoothly and a pulse can finish
   let tb=doc.getElementById('mltb');
   if(!tb){tb=doc.createElement('div');tb.id='mltb';tb.className='tb';tb.innerHTML='<div class="sgs"></div><div class="u"></div>';doc.body.appendChild(tb);}
@@ -39443,9 +39472,13 @@ async function mlOpen(){
     if(act==='cal'){_mlCalToggle();return;}
     if(act==='set'){_mlOpenPanel('set');return;}
     if(act==='close'){_mlClosePanel();return;}
-    if(act==='calp'||act==='caln'){_mlCalOff+=act==='caln'?1:-1;_mlCalPaint(true);return;}
+    if(act==='calp'||act==='caln'){_mlCalOff+=act==='caln'?1:-1;_mlCalPaint(true);
+      // drifted away from this month: come back on its own after 30 s
+      clearTimeout(window._mlCalBack);if(_mlCalOff)window._mlCalBack=setTimeout(()=>{_mlCalOff=0;_mlCalPaint(true);},30000);return;}
+    if(act==='caltoday'){if(_mlCalOff){_mlCalOff=0;_mlCalPaint(true);}return;}
     if(act==='snd'){const c=_mlCfg();c.sound=!c.sound;_mlSaveCfg(c);a.classList.toggle('on',c.sound);if(c.sound)_mlChime(2);return;}
     if(act==='test'){_mlChime(3);return;}
+    if(act==='bdr'){const c=_mlCfg();c.border=!c.border;_mlSaveCfg(c);a.classList.toggle('on',c.border);return;}
     if(a.dataset.act==='all'){window._mlAll=!window._mlAll;_mlTasksAt=0;_mlRender();}
     if(a.dataset.act==='reg'){try{window.focus();}catch(x){}brSheetOpen(a.dataset.sess,a.dataset.type);}
   });
@@ -42205,7 +42238,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v309';
+const APP_BUILD='v310';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
