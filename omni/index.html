@@ -1120,6 +1120,14 @@ body.chd-on #toast{z-index:8200}
 .ocap .ocap-btn.sec{background:var(--cchip);color:var(--tx2)}
 .ocap .ocap-tgt{font-size:12px;color:var(--cmut)}
 .ocap .ocap-k{font-size:11px;color:var(--cmut);margin-top:10px}
+
+.ocap .ocap-chips{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin:0 0 7px;padding-bottom:1px}
+.ocap .ocap-chips::-webkit-scrollbar{display:none}
+.ocap .ocap-ch{flex-shrink:0;min-height:32px;padding:0 11px;border-radius:16px;border:1.5px solid var(--cc);background:transparent;color:var(--tx2);font:700 12px/1 system-ui,sans-serif;cursor:pointer}
+.ocap .ocap-ch.aw{font-size:11.5px;letter-spacing:.02em}
+.ocap .ocap-ch.on{background:var(--cc);color:#fff}
+.ocap .ocap-inw{display:flex;align-items:center;gap:6px}
+.ocap .ocap-pre{flex-shrink:0;font:800 15px/1 system-ui,sans-serif;color:var(--acc)}
 #oiq-badge{position:fixed;left:10px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:9000;border:none;border-radius:16px;min-height:32px;padding:0 12px;background:#b45309;color:#fff;font:700 12px/1 system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer}
 </style>
 </head>
@@ -9597,8 +9605,7 @@ function _ocSteps(){
   if(c.kind==='note')return['kind','text'];
   if(c.kind==='idea')return['kind','icat','text','link'];
   const s=['kind','area'];
-  if(c.area==='work'){if(_ocWorkCats().length)s.push('cat');s.push('verb','text','when');}
-  else if(c.area==='personal'){if(_otCats().length)s.push('pcat');s.push('verb','text','when');}
+  if(c.area)s.push('text','when');
   return s;
 }
 function _ocStep(){const s=_ocSteps();return s[Math.min(_ocap.i,s.length-1)];}
@@ -9625,7 +9632,8 @@ function _ocCrumbs(){
   const c=_ocap,s=_ocSteps(),out=[];
   const name={kind:{task:'Task',note:'Note',idea:'Idea'}[c.kind],area:{work:'Work',personal:'Personal'}[c.area],
     cat:c.cat&&((_ocWorkCats().find(x=>x.id===c.cat)||{}).name),pcat:c.pcat&&((_otCat(c.pcat)||{}).name),icat:c.icat,
-    verb:c.verb==='—'?'No word':c.verb,text:c.text?(c.text.length>18?c.text.slice(0,17)+'…':c.text):''};
+    verb:c.verb==='—'?'No word':c.verb,text:c.text?(()=>{const f=_ocFull(c);const cn=c.area==='work'?(_ocWorkCats().find(x=>x.id===c.cat)||{}).name:c.area==='personal'?(_otCat(c.pcat)||{}).name:'';
+      return(cn?cn+' · ':'')+(f.length>22?f.slice(0,21)+'…':f);})():''};
   s.forEach((st,k)=>{if(k<c.i&&name[st])out.push(`<button class="ocap-cr" data-back="${k}">${_ocE(name[st])}</button>`);});
   return out.join('');
 }
@@ -9635,7 +9643,14 @@ function _ocRender(){
   let h=`<div class="ocap-h">${_ocCrumbs()}<span class="ocap-cr cur">${_ocQ(step)}</span><button class="ocap-x" data-act="close" title="Close (Esc)">Close</button></div>`;
   if(step==='text'||step==='link'){
     const ph=step==='link'?'https://… (Enter to save, or leave empty)':c.kind==='idea'?'Write the idea…':c.kind==='note'?'Write the note…':(c.verb&&c.verb!=='—'?c.verb+': ':'')+'what…';
-    h+=`<input class="ocap-in" autocomplete="off" placeholder="${_ocE(ph)}" value="${_ocE(step==='link'?c.link||'':c.text||'')}">`;
+    if(step==='text'&&c.kind==='task'){
+      // optional chips on the typing screen: category, then action word (tap again to clear)
+      const cats=c.area==='work'?_ocWorkCats().map(x=>({v:x.id,l:x.name,col:x.color})):_otCats().map(x=>({v:x.id,l:x.name,col:x.color}));
+      const cur=c.area==='work'?c.cat:c.pcat;
+      if(cats.length)h+=`<div class="ocap-chips" aria-label="Category (optional)">${cats.map(x=>`<button class="ocap-ch${cur===x.v?' on':''}" data-chip="cat" data-cv="${_ocE(x.v)}" style="--cc:${x.col||'#868e96'}">${_ocE(x.l)}</button>`).join('')}</div>`;
+      h+=`<div class="ocap-chips" aria-label="Action word (optional)">${_ocOpts('verb').filter(x=>x.v!=='—').map(x=>`<button class="ocap-ch aw${c.verb===x.v?' on':''}" data-chip="verb" data-cv="${_ocE(x.v)}" style="--cc:${x.col||'#868e96'}">${_ocE(x.l)}</button>`).join('')}</div>`;
+    }
+    h+=`<div class="ocap-inw">${step==='text'&&c.kind==='task'&&c.verb&&c.verb!=='—'?`<span class="ocap-pre">${_ocE(c.verb)}:</span>`:''}<input class="ocap-in" autocomplete="off" placeholder="${_ocE(step==='text'&&c.kind==='task'?'What… (Enter for the day)':ph)}" value="${_ocE(step==='link'?c.link||'':c.text||'')}"></div>`;
     if(c.kind==='note')h+=`<div class="ocap-row ocap-tgt">→ Today’s day note (Planner 📝)</div>`;
     const last=step==='link'||c.kind==='note';
     h+=`<div class="ocap-row"><button class="ocap-btn" data-act="next">${last?'Save':'Next'} ⏎</button><button class="ocap-btn sec" data-act="back">Back</button></div>`;
@@ -9742,6 +9757,11 @@ function _ocKey(e){
 }
 function _ocClick(e){
   const c=_ocap;if(!c)return;
+  const ch=e.target.closest('[data-chip]');
+  if(ch){const v=ch.dataset.cv;
+    if(ch.dataset.chip==='verb')c.verb=c.verb===v?null:v;
+    else if(c.area==='work')c.cat=c.cat===v?null:v;else c.pcat=c.pcat===v?null:v;
+    _ocRender();return;}
   const t=e.target.closest('[data-v],[data-back],[data-act]');if(!t||!el('ocap-root').contains(t))return;
   if(t.dataset.back!=null){_ocBack(+t.dataset.back);return;}
   const a=t.dataset.act;
@@ -9755,7 +9775,9 @@ function openOmniCapture(pre){
   pre=pre||{};
   const root=el('ocap-root');if(!root)return;
   _ocap={i:0,kind:null,area:null,cat:null,pcat:null,icat:null,verb:null,text:'',when:null,date:pre.date||null,preDate:!!pre.date,link:'',filter:''};
-  if(!root._wired){root.addEventListener('click',_ocClick);root.addEventListener('keydown',_ocKey);root._wired=1;}
+  if(!root._wired){root.addEventListener('click',_ocClick);root.addEventListener('keydown',_ocKey);
+    root.addEventListener('pointerdown',e=>{if(e.target.closest('[data-chip]'))e.preventDefault();});   // keep the keyboard up
+    root._wired=1;}
   el('oqc-bd').classList.add('on');el('oqc-sheet').classList.add('on');
   _oslLoad();_ocRender();
 }
