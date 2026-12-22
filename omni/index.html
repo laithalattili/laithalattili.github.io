@@ -10281,11 +10281,18 @@ function chPlay(id){
   _chLast=id;const sp=(_chS().speed||{})[id];if(sp)chBpm(sp);
   _chGo({id:key,kind:'prog',seq:_chSeq(p),loop:true,bar:-1});
 }
-// last two bars of one progression into the first two of the next, once
-function chJoin(a,b){
-  const key='j'+a+'>'+b;if(_ch.play&&_ch.play.id===key){chStop();return;}chStop();
+// Two progressions that go well together: the whole of one, then the whole of the other, on a loop
+function chBoth(a,b){
+  const key='b'+a+'>'+b;if(_ch.play&&_ch.play.id===key){chPause();return;}chStop();
   const A=_chProgs().find(x=>x.id===a),B=_chProgs().find(x=>x.id===b);if(!A||!B)return;
-  _chGo({id:key,kind:'join',seq:_chSeq(A).slice(-2).concat(_chSeq(B).slice(0,2)),loop:false,bar:-1,a,b});
+  const song={name:'Together',pair:[a,b],secs:[{l:'Progression '+a,p:a,x:1},{l:'Progression '+b,p:b,x:1}]};
+  _chGo({id:key,kind:'song',seq:_chSeq(A,{sec:0,rep:0}).concat(_chSeq(B,{sec:1,rep:0})),loop:true,bar:-1,song});
+}
+// Save the pair as a song (verse = this one ×2, chorus = the other ×2) to rename or extend in Songs
+function chPairSong(a,b){
+  const songs=(_chS().songs||[]).slice(),id='g'+Date.now().toString(36);
+  songs.push({id,name:a+' → '+b,secs:[{l:'Verse',p:a,x:2},{l:'Chorus',p:b,x:2}]});
+  _chSave({songs});_chFold.songs=true;chRender();showToast('Saved as a song · rename or add sections in Songs',2800);
 }
 // Pause keeps the player (and where you were); resume gives one bar of count-in, then carries on from that chord
 function chPause(){
@@ -10327,7 +10334,8 @@ function _chShowBar(bar,ci){
   let row,idx,head;
   if(P.kind==='join'){row=P.seq.map(x=>x.ch);idx=k;head=`The join · ${_chEsc(P.a)} → ${_chEsc(P.b)}`;}
   else{const p=_chProgs().find(x=>x.id===en.pid);row=p?p.c:[en.ch];idx=en.i;
-    if(P.kind==='song'){const sec=P.song.secs[en.sec];head=`${_chEsc(P.song.name||'Song')} · ${_chEsc(sec.l)} · ${_chEsc(en.pid)}${sec.x>1?` · ${en.rep+1} of ${sec.x}`:''}`;}
+    if(P.kind==='song'&&P.song.pair)head=`Together · ${_chEsc(P.song.pair[0])} then ${_chEsc(P.song.pair[1])} · now ${_chEsc(en.pid)}`;
+    else if(P.kind==='song'){const sec=P.song.secs[en.sec];head=`${_chEsc(P.song.name||'Song')} · ${_chEsc(sec.l)} · ${_chEsc(en.pid)}${sec.x>1?` · ${en.rep+1} of ${sec.x}`:''}`;}
     else head=`Progression ${_chEsc(en.pid)} · looping`;}
   let next=nx?`Next: <b>${_chEsc(nx.ch)}</b>`:'Last bar';
   if(P.kind==='song'&&nx&&nx.sec!==en.sec)next=`<span class="chd-secn">${_chEsc(P.song.secs[nx.sec].l)} next ▸ <b>${_chEsc(nx.ch)}</b></span>`;
@@ -10453,8 +10461,8 @@ function _chCardHTML(p,s,learn){
     <div class="chd-cr3">${_chFavBtn(p.id)}<button class="chd-st st-${st||'none'}" onclick="chStatus('${p.id}')" title="Not started → Learning → Okay → Solid">${_chStLbl(st)}</button></div>
     <div class="chd-meta"><span class="chd-spd" data-p="${p.id}">${sp?`Your speed: <b>${sp}</b> BPM`:'Your speed: not set yet'}</span>${p.sc?` · Freestyle over it: ${_chEsc(p.sc)}`:''}</div>
     ${(()=>{const sg=_chSongsFor(p);return sg.length?`<div class="chd-sg"><div class="chd-nxh">♫ In songs</div>${sg.map(x=>`<div class="chd-sgr"><b>${_chEsc(x.t)}</b> <span class="chd-sga">${_chEsc(x.a)}</span><span class="chd-sgk k-${x.k}">${CHD_SONG_K[x.k]||''}</span><div class="chd-sgn">${_chEsc(x.n||'')}</div></div>`).join('')}</div>`:'';})()}
-    ${nx.length?`<div class="chd-nx"><div class="chd-nxh">Goes well next</div>${nx.map(n=>{const q=all.find(x=>x.id===n.id);if(!q)return'';const jk='j'+p.id+'>'+n.id,jp=P&&P.id===jk;
-      return`<div class="chd-nxr"><button class="chd-nxp" onclick="chOpenCard('${n.id}')"><b>${q.own?'✎':n.id}</b> ${q.c.map(_chEsc).join(' – ')}</button><span class="chd-nxw">${_chEsc(n.why)}</span><button class="chd-join${jp?' on':''}" onclick="chJoin('${p.id}','${n.id}')">${jp?'■':'▶'} Hear the join</button></div>`;}).join('')}</div>`:''}
+    ${nx.length?`<div class="chd-nx"><div class="chd-nxh">Goes well next</div>${nx.map(n=>{const q=all.find(x=>x.id===n.id);if(!q)return'';const jk='b'+p.id+'>'+n.id,jp=P&&P.id===jk;
+      return`<div class="chd-nxr"><button class="chd-nxp" onclick="chOpenCard('${n.id}')"><b>${q.own?'✎':n.id}</b> ${q.c.map(_chEsc).join(' – ')}</button><span class="chd-nxw">${_chEsc(n.why)}</span><button class="chd-join${jp&&!P.paused?' on':''}" onclick="chBoth('${p.id}','${n.id}')" aria-label="Play ${_chEsc(p.id)} then ${_chEsc(n.id)} on a loop">${jp&&!P.paused?'❚❚':'▶'} Play both</button><button class="chd-tg chd-pairs" onclick="chPairSong('${p.id}','${n.id}')" aria-label="Save as a song">＋ Song</button></div>`;}).join('')}</div>`:''}
     ${p.own?`<button class="chd-tg chd-delown" onclick="chDelOwn('${p.id}')">Delete this progression</button>`:''}
   </div>`;
 }
