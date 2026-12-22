@@ -39372,6 +39372,13 @@ function _mlRender(){
   let h=`<div class="top"><span class="clk">${p(now.getHours())}:${p(now.getMinutes())}</span><span class="sep">·</span><span class="dt">${now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</span></div>`;
   h+='\x01';
   let ctx=null,next=null;try{ctx=amGetCtx();}catch(e){}try{next=amGetNext();}catch(e){}
+  // same rule as Live mode: a meal / personal / free slot is not a commitment, so count to the
+  // next commitment instead (it used to show the time left in lunch, e.g. 27 min, not 1h 27)
+  let _soft='';
+  if(ctx&&!(ctx.cat&&ctx.cat.commit)){
+    let reg=false;try{const c=getCustomForWeek(ctx.offset,ctx.slotIdx,ctx.dayName)||getBaseCell(ctx.slotIdx,ctx.dayName);reg=!!(c&&(c.boarding_register||c.house_register));}catch(e){}
+    if(!reg){_soft=ctx.label||'';ctx=null;}
+  }
   if(ctx){
     // the countdown is the one big number; the clock above is just a reference
     const c=ctx.cat&&ctx.cat.color||'#868e96',cf=_mlCfg(),cls=ctx.rem<=cf.urg?'hot':ctx.rem<=cf.warn?'warn':'';
@@ -39385,7 +39392,7 @@ function _mlRender(){
     _mlAlerts('next|'+next.label+'|'+next.st,next.minUntil);
     _mlZone=cls;
     _mlBar={rem:next.minUntil,col:cls==='hot'?'#fa5252':cls==='warn'?'#fd7e14':c};
-    h+=`<div class="now" style="--c:${c}"><div class="lb">Next: ${_mlEsc(next.label||'')}</div><div class="cdr"><div class="cd ${cls}">${_mlFmt(next.minUntil)}</div><div class="cdm">until ${next.st}</div></div></div>`;
+    h+=`<div class="now" style="--c:${c}"><div class="lb">Next: ${_mlEsc(next.label||'')}${_soft?`<span style="font-weight:400;color:#868e96"> · now ${_mlEsc(_soft)}</span>`:''}</div><div class="cdr"><div class="cd ${cls}">${_mlFmt(next.minUntil)}</div><div class="cdm">until ${next.st}</div></div></div>`;
     next=null;
   }else{
     // nothing else today: the time itself becomes the main thing
@@ -42238,7 +42245,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v310';
+const APP_BUILD='v311';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
