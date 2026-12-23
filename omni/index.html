@@ -1158,6 +1158,47 @@ body.chd-on #toast{z-index:8200}
 .ocap .ocap-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px;margin-top:6px}
 .ocap .ocap-tile{min-height:46px;border-radius:11px;border:none;background:var(--tc);color:#fff;font:700 14px/1.15 system-ui,sans-serif;cursor:pointer;padding:6px 8px}
 .ocap .ocap-tile.add{background:var(--bg3,#2b2b2b);color:var(--tx2)}
+
+.ocap .ocap-pjl{font-size:11px;color:var(--tx4);margin:9px 0 2px}
+.ocap .ocap-tile.pj{background:transparent;color:var(--tx);border:2px solid var(--tc);min-height:42px}
+.opl-pj{display:inline-block;font-size:11px;font-weight:700;padding:0 6px;border-radius:8px;border:1.5px solid var(--pc);color:var(--tx2,var(--tx))}
+.opl-pjd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:middle}
+.pj{padding:.5rem .6rem 2rem}
+.pj-new input,.pj-add input{width:100%;box-sizing:border-box;min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--sur);color:var(--tx);font:14px system-ui,sans-serif;outline:none}
+.pj-new{margin-bottom:10px}
+.pj-empty{font-size:13px;color:var(--tx3);line-height:1.5;padding:.6rem .2rem}
+.pj-card{display:block;width:100%;text-align:left;margin:0 0 8px;padding:11px 12px;border-radius:12px;border:1px solid var(--bd);border-left:5px solid var(--pc);background:var(--sur);color:var(--tx);cursor:pointer;font-family:inherit}
+.pj-card b{display:block;font-size:15px}
+.pj-sum{display:block;font-size:12px;color:var(--tx3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pj-fold{display:block;min-height:34px;margin:6px 0;border:none;background:none;color:var(--tx3);font:700 12px system-ui,sans-serif;cursor:pointer;padding:0}
+.pj-dh{display:flex;align-items:center;gap:6px;border-bottom:3px solid var(--pc);padding-bottom:6px}
+.pj-back{min-width:36px;min-height:36px;border:none;background:none;color:var(--tx2,var(--tx));font-size:22px;cursor:pointer}
+.pj-name{flex:1;min-width:0;border:none;background:none;color:var(--tx);font:800 19px system-ui,sans-serif;outline:none;padding:4px 0}
+.pj-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 4px}
+.pj-seg{display:flex;border:1px solid var(--bd);border-radius:9px;overflow:hidden}
+.pj-seg button{min-height:32px;padding:0 11px;border:none;background:none;color:var(--tx3);font:700 12px system-ui,sans-serif;cursor:pointer}
+.pj-seg button.on{background:var(--pc);color:#fff}
+.pj-sw{display:flex;gap:4px}
+.pj-sw button{width:22px;height:32px;border-radius:6px;border:2px solid transparent;cursor:pointer;padding:0}
+.pj-sw button.on{border-color:var(--tx)}
+.pj-list{border:1px solid var(--bd);border-radius:10px;overflow:hidden;margin:2px 0 6px}
+.pj-list:empty{display:none}
+.pj-t{display:flex;align-items:center;gap:9px;padding:6px 10px;background:var(--sur);border-bottom:.5px solid var(--bd);min-height:34px}
+.pj-t:last-child{border-bottom:none}
+.pj-t input{width:18px;height:18px;accent-color:var(--pc);flex-shrink:0}
+.pj-rep{width:18px;text-align:center;color:var(--tx4);font-size:12px}
+.pj-tt{flex:1;font-size:14px;color:var(--tx);cursor:pointer}
+.pj-t.done .pj-tt{text-decoration:line-through;opacity:.55}
+.pj-when{display:block;font-size:11px;color:var(--tx4);margin-top:1px}
+.pj-none{padding:9px 10px;font-size:12px;color:var(--tx4);background:var(--sur)}
+.pj-add{display:flex;gap:6px;align-items:center;margin:4px 0 6px}
+.pj-when-b{flex-shrink:0;min-height:40px;padding:0 12px;border-radius:20px;border:none;background:#f59f00;color:#fff;font:700 12px system-ui,sans-serif;cursor:pointer}
+.pj-when-b.td{background:var(--tx);color:var(--bg)}
+.pj-n{display:flex;gap:8px;align-items:flex-start;padding:7px 2px;border-bottom:.5px solid var(--bd)}
+.pj-nd{flex-shrink:0;width:82px;font-size:11px;color:var(--tx4);padding-top:2px}
+.pj-nt{flex:1;font-size:14px;color:var(--tx);white-space:pre-wrap;line-height:1.4}
+.pj-n button{min-width:32px;min-height:32px;border:none;background:none;color:var(--tx4);font-size:16px;cursor:pointer}
+.pj-del{margin-top:22px;min-height:34px;border:none;background:none;color:#c92a2a;font:700 12px system-ui,sans-serif;cursor:pointer;padding:0}
 #oiq-badge{position:fixed;left:10px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:9000;border:none;border-radius:16px;min-height:32px;padding:0 12px;background:#b45309;color:#fff;font:700 12px/1 system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer}
 </style>
 </head>
@@ -1380,11 +1421,13 @@ body.chd-on #toast{z-index:8200}
       <div class="stabs">
         <button class="stab on" data-cv="rhythms" onclick="switchCV('rhythms')">Rhythms</button>
         <button class="stab" data-cv="tasks" onclick="switchCV('tasks')">My Tasks</button>
+        <button class="stab" data-cv="projects" onclick="switchCV('projects')">Projects</button>
         <button class="stab" data-cv="packing" onclick="switchCV('packing')">Packing</button>
         <button class="stab" data-cv="templates" onclick="switchCV('templates')">Templates</button>
       </div>
       <div id="cv-rhythms"></div>
       <div id="cv-tasks" style="display:none"></div>
+      <div id="cv-projects" style="display:none"></div>
       <div id="cv-packing" style="display:none">
         <!-- Sub-tabs -->
         <div id="pk-subtabs" style="display:flex;gap:0;border-bottom:1px solid var(--bd);background:var(--sur)">
@@ -6176,9 +6219,9 @@ async function loadChecklists(){
 async function switchCV(v){
   _cv=v;
   document.querySelectorAll('[data-cv]').forEach(b=>b.classList.toggle('on',b.dataset.cv===v));
-  ['rhythms','tasks','packing','templates'].forEach(x=>{const e=el('cv-'+x);if(e)e.style.display=x===v?'':'none';});
+  ['rhythms','tasks','projects','packing','templates'].forEach(x=>{const e=el('cv-'+x);if(e)e.style.display=x===v?'':'none';});
   if(!_cLoaded)await loadChecklists();
-  if(v==='rhythms')renderCVRhythms();if(v==='tasks')renderCVTasks();
+  if(v==='rhythms')renderCVRhythms();if(v==='tasks')renderCVTasks();if(v==='projects')renderProjects();
   if(v==='packing'){
     // Always refresh from Supabase so ticks from other devices appear
     const wasLoaded=_pkLoaded;
@@ -9624,6 +9667,97 @@ async function sendToWork(text,catHint,sticky){
     when_kind:sticky?'sticky':'day',for_date:sticky?null:_ld(new Date())});
 }
 // ── the panel ──
+// ═══ PROJECTS ═══ S.projects=[{id,name,color,status:'active'|'paused'|'done',notes:[{id,t,ts}],created}]
+// A task joins a project with t.proj (the project takes the place of its category).
+const OPJ_COL=['#0ca678','#d6336c','#3b5bdb','#f08c00','#7950f2','#1098ad','#5c940d','#c2255c'];
+let _pjOpen=null,_pjFold={paused:true,done:true},_pjDoneOpen=false,_pjAddWhen='sticky';
+function _pjAll(){return Array.isArray(S.projects)?S.projects.filter(p=>p&&p.id):[];}
+function _pj(id){return id?_pjAll().find(p=>p.id===id)||null:null;}
+function _pjActive(){return _pjAll().filter(p=>(p.status||'active')==='active');}
+function _pjSave(list){return saveSetting('projects',list);}
+function _pjUpd(id,fn){const l=_pjAll().map(p=>p.id===id?Object.assign({},p,{notes:(p.notes||[]).slice()}):p);const p=l.find(x=>x.id===id);if(!p)return;fn(p);_pjSave(l);}
+function pjNew(name){
+  name=(name||'').trim();if(!name)return null;const l=_pjAll(),used=l.filter(p=>p.status!=='done').map(p=>p.color);
+  const p={id:'pj'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),name,color:OPJ_COL.find(c=>!used.includes(c))||OPJ_COL[l.length%OPJ_COL.length],status:'active',notes:[],created:todayStr()};
+  l.push(p);_pjSave(l);return p;
+}
+function pjAddNote(id,text){text=(text||'').trim();if(!text)return;_pjUpd(id,p=>p.notes.push({id:'n'+Date.now().toString(36),t:text,ts:new Date().toISOString()}));}
+function _pjTasks(id){return(OTASKS||[]).filter(t=>t&&t.proj===id);}
+function _pjKey(t){const tier=t.tier||1;if(tier===3)return'omni_td_'+t.id;if(tier===2)return t.from&&t.to?_oplWinKey(t):null;return!t.recurring&&t.date?'omni_td_'+t.id+'_'+t.date:null;}
+function _pjDone(t){const tier=t.tier||1;if(tier===2)return!!(t.from&&t.to)&&_oplWinDone(t);const k=_pjKey(t);return!!k&&_oplDone(k);}
+function _pjWhen(t){const tier=t.tier||1,td=todayStr();
+  if(tier===3)return'Sticky';if(tier===2)return t.to&&t.to<td?'week ended '+_oplDayLbl(t.to):'This week';
+  if(t.recurring)return'↻ every '+(t.day||'');if(!t.date)return t.day||'';
+  return t.date===td?'Today':t.date===_addDays(td,1)?'Tomorrow':(t.date<td?'was ':'')+_oplDayLbl(t.date);}
+function pjTick(id){
+  const t=(OTASKS||[]).find(x=>x.id===id);if(!t)return;const k=_pjKey(t);if(!k)return;const was=_pjDone(t);
+  if((t.tier||1)===2&&was){for(let d=t.from;d&&d<=t.to;d=_addDays(d,1)){const kk='omni_td_'+t.id+'_'+d;if(_oplDone(kk))setDone(kk,false);}}
+  else setDone(k,!was);
+  if((t.tier||1)===3){if(!was)t.doneAt=todayStr();else delete t.doneAt;saveOmniTasks();}
+  setTimeout(renderProjects,350);
+}
+function pjAddTask(id,text){
+  text=(text||'').trim();if(!text)return;
+  const w=_pjAddWhen==='today'?{kind:'day',ds:todayStr()}:{kind:'sticky'};
+  const t=_ocTask(text,w,null,'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5));t.proj=id;
+  OTASKS.push(t);saveOmniTasks();renderProjects();
+  setTimeout(()=>{const i=document.querySelector('#cv-projects .pj-addt');if(i)i.focus();},30);
+}
+function pjSetStatus(id,s){_pjUpd(id,p=>p.status=s);renderProjects();}
+function pjRename(id,v){v=(v||'').trim();if(v)_pjUpd(id,p=>p.name=v);}
+function pjColor(id,c){_pjUpd(id,p=>p.color=c);renderProjects();}
+function pjDelNote(id,nid){_pjUpd(id,p=>p.notes=p.notes.filter(n=>n.id!==nid));renderProjects();}
+function pjDelete(id){
+  const p=_pj(id);if(!p)return;const n=_pjTasks(id).length;
+  if(!confirm('Delete project "'+p.name+'"?'+(n?' Its '+n+' task'+(n>1?'s stay':' stays')+' in your list, without a project.':'')))return;
+  (OTASKS||[]).forEach(t=>{if(t.proj===id)delete t.proj;});if(n)saveOmniTasks();
+  _pjSave(_pjAll().filter(x=>x.id!==id));_pjOpen=null;renderProjects();
+}
+function pjOpen(id){_pjOpen=id;_pjDoneOpen=false;renderProjects();el('scr').scrollTop=0;}
+function _pjE(x){return _ocE(x);}
+function renderProjects(){
+  const w=el('cv-projects');if(!w)return;
+  const p=_pj(_pjOpen);
+  if(!p){_pjOpen=null;
+    const all=_pjAll(),card=x=>{const ts=_pjTasks(x.id),open=ts.filter(t=>!_pjDone(t)),nx=open[0];
+      return`<button class="pj-card" style="--pc:${x.color}" onclick="pjOpen('${x.id}')"><b>${_pjE(x.name)}</b>
+        <span class="pj-sum">${open.length?open.length+' to do'+(nx?' · next: '+_pjE(nx.text):''):ts.length?'all done ✓':'no tasks yet'}${(x.notes||[]).length?' · 📝 '+x.notes.length:''}</span></button>`;};
+    const sec=(k,l)=>{const L=all.filter(x=>(x.status||'active')===k);if(!L.length)return'';
+      if(k==='active')return L.map(card).join('');
+      return`<button class="pj-fold" onclick="_pjFold.${k}=!_pjFold.${k};renderProjects()">${_pjFold[k]?'▸':'▾'} ${l} · ${L.length}</button>${_pjFold[k]?'':L.map(card).join('')}`;};
+    w.innerHTML=`<div class="pj"><div class="pj-new"><input id="pj-newin" autocomplete="off" placeholder="＋ New project — type a name, Enter" onkeydown="if(event.key==='Enter'&&this.value.trim()){const p=pjNew(this.value);this.value='';if(p)pjOpen(p.id);}"></div>
+      ${all.length?'':'<div class="pj-empty">No projects yet. A project groups tasks and notes for one goal: a trip, a course, a room to sort. Its tasks still show in the Planner on their day.</div>'}
+      ${sec('active')}${sec('paused','Paused')}${sec('done','Done')}</div>`;
+    return;
+  }
+  const ts=_pjTasks(p.id),open=ts.filter(t=>!_pjDone(t)),dn=ts.filter(t=>_pjDone(t)),st=p.status||'active';
+  const row=t=>{const k=_pjKey(t),d=_pjDone(t);
+    return`<div class="pj-t${d?' done':''}">${k?`<input type="checkbox" ${d?'checked':''} onchange="pjTick('${t.id}')" aria-label="Done">`:'<span class="pj-rep">↻</span>'}
+      <div class="pj-tt" onclick="openEditTask('${t.id}')">${_oplTextHtml(t.text)}<span class="pj-when">${_pjE(_pjWhen(t))}</span></div></div>`;};
+  const notes=(p.notes||[]).slice().reverse();
+  w.innerHTML=`<div class="pj pj-d" style="--pc:${p.color}">
+    <div class="pj-dh"><button class="pj-back" onclick="pjOpen(null)" aria-label="All projects">‹</button>
+      <input class="pj-name" value="${_pjE(p.name)}" aria-label="Project name" onchange="pjRename('${p.id}',this.value)" onkeydown="if(event.key==='Enter')this.blur()"></div>
+    <div class="pj-row"><div class="pj-seg">${[['active','Active'],['paused','Paused'],['done','Done']].map(([k,l])=>`<button class="${st===k?'on':''}" onclick="pjSetStatus('${p.id}','${k}')">${l}</button>`).join('')}</div>
+      <div class="pj-sw">${OPJ_COL.map(c=>`<button style="background:${c}" class="${p.color===c?'on':''}" onclick="pjColor('${p.id}','${c}')" aria-label="Colour"></button>`).join('')}</div></div>
+    <div class="sec-lbl">Tasks${open.length?' · '+open.length:''}</div>
+    <div class="pj-list">${open.map(row).join('')||'<div class="pj-none">Nothing to do.</div>'}</div>
+    <div class="pj-add"><input class="pj-addt" autocomplete="off" placeholder="＋ Add a task" onkeydown="if(event.key==='Enter')pjAddTask('${p.id}',this.value)">
+      <button class="pj-when-b${_pjAddWhen==='today'?' td':''}" onclick="_pjAddWhen=_pjAddWhen==='today'?'sticky':'today';renderProjects()" title="Tap to switch Today / Sticky">${_pjAddWhen==='today'?'Today':'📌 Sticky'}</button></div>
+    ${dn.length?`<button class="pj-fold" onclick="_pjDoneOpen=!_pjDoneOpen;renderProjects()">${_pjDoneOpen?'▾':'▸'} Done · ${dn.length}</button>${_pjDoneOpen?`<div class="pj-list">${dn.map(row).join('')}</div>`:''}`:''}
+    <div class="sec-lbl">Notes${notes.length?' · '+notes.length:''}</div>
+    <div class="pj-add"><input class="pj-addn" autocomplete="off" placeholder="＋ Add a note" onkeydown="if(event.key==='Enter'&&this.value.trim()){pjAddNote('${p.id}',this.value);renderProjects();setTimeout(()=>document.querySelector('#cv-projects .pj-addn')?.focus(),30);}"></div>
+    <div class="pj-notes">${notes.map(n=>{const d=new Date(n.ts);return`<div class="pj-n"><span class="pj-nd">${d.getDate()} ${MN[d.getMonth()]} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</span><div class="pj-nt">${_pjE(n.t)}</div><button onclick="pjDelNote('${p.id}','${n.id}')" aria-label="Delete note">×</button></div>`;}).join('')}</div>
+    <button class="pj-del" onclick="pjDelete('${p.id}')">Delete project</button></div>`;
+}
+// ⋯ menu in the Planner: put a task in a project, or take it out
+function oplProjMenu(id){
+  const m=el('opl-menu');const t=_oplTask(id);if(!m||!t)return;
+  const L=_pjActive();
+  m.innerHTML=`<div class="opl-mh">Project</div>${L.map(p=>`<button onclick="oplSetProj('${id}','${p.id}')"><i class="opl-pjd" style="background:${p.color}"></i>${t.proj===p.id?'✓ ':''}${_pjE(p.name)}</button>`).join('')||'<div class="opl-mh">No active projects</div>'}
+    ${t.proj?`<button onclick="oplSetProj('${id}','')">No project</button>`:''}`;
+}
+function oplSetProj(id,pid){const t=_oplTask(id);if(!t)return;if(pid){t.proj=pid;delete t.cat;}else delete t.proj;el('opl-menu')?.remove();_oplSaved();showToast(pid?'In '+((_pj(pid)||{}).name||'project'):'Out of the project');}
 var _ocap=null;
 function _ocLast(){try{return JSON.parse(localStorage.getItem('omni_cap_last')||'{}')||{};}catch(e){return{};}}
 function _ocRemember(o){const l=_ocLast();Object.assign(l,o);try{localStorage.setItem('omni_cap_last',JSON.stringify(l));}catch(e){}}
@@ -9645,8 +9779,10 @@ function _ocTilesHTML(c){
   let t=[];
   if(c.tab==='task')t=(c.area==='work'?_ocWorkCats():_otCats()).map(x=>({v:x.id,l:x.name,col:x.color}));
   else if(c.tab==='idea')t=_oslIdeaCats().map(x=>({v:x,l:x,col:null}));
-  const add=c.tab==='idea'?'':`<button class="ocap-tile add" data-tile="">${c.tab==='note'?'Save':'Add'} ⏎</button>`;
-  return`<div class="ocap-tiles">${t.map(x=>`<button class="ocap-tile" data-tile="${_ocE(x.v)}" style="--tc:${x.col||'#868e96'}">${_ocE(x.l)}</button>`).join('')}${add}</div>`;
+  const add=c.tab==='idea'?'':`<button class="ocap-tile add" data-tile="">${c.tab==='note'?'Today ⏎':'Add ⏎'}</button>`;
+  const pj=(c.tab==='note'||(c.tab==='task'&&c.area!=='work'))?_pjActive():[];
+  const pjH=pj.length?`<div class="ocap-pjl">${c.tab==='note'?'Or to a project':'Projects'}</div><div class="ocap-tiles pj">${pj.map(x=>`<button class="ocap-tile pj" data-tile="pj:${x.id}" style="--tc:${x.color}">${_ocE(x.name)}</button>`).join('')}</div>`:'';
+  return`<div class="ocap-tiles">${t.map(x=>`<button class="ocap-tile" data-tile="${_ocE(x.v)}" style="--tc:${x.col||'#868e96'}">${_ocE(x.l)}</button>`).join('')}${add}</div>${pjH}`;
 }
 function _ocRender(focus){
   const c=_ocap;if(!c)return;const root=el('ocap-root');if(!root)return;
@@ -9667,7 +9803,7 @@ function _ocRender(focus){
       <button class="ocap-wk${c.when==='week'?' on':''}" data-act="week">This week</button></div>`;
   }
   if(c.tab==='idea')h+=`<input class="ocap-link" autocomplete="off" placeholder="Link (optional)" value="${_ocE(c.link||'')}">`;
-  if(c.tab==='note')h+=`<div class="ocap-tgt">→ Today’s day note (Planner 📝), with the time</div>`;
+  if(c.tab==='note')h+=`<div class="ocap-tgt">Enter → today’s day note (Planner 📝), with the time</div>`;
   h+=_ocTilesHTML(c);
   root.innerHTML=h;
   const inp=root.querySelector('.ocap-in');
@@ -9698,7 +9834,12 @@ function _ocSave(tile){
   c.text=(root.querySelector('.ocap-in')?.value||'').trim();const lk=root.querySelector('.ocap-link');if(lk)c.link=lk.value;
   if(!c.text){const i=root.querySelector('.ocap-in');i.focus();i.classList.remove('shake');void i.offsetWidth;i.classList.add('shake');return;}
   let msg='',sub='',sent=null;
-  if(c.tab==='task'&&c.area!=='work'){
+  const pjId=tile&&tile.indexOf('pj:')===0?tile.slice(3):null,pjo=_pj(pjId);
+  if(pjId&&!pjo){showToast('That project is gone');return;}
+  if(pjo&&c.tab==='note'){pjAddNote(pjId,c.text);msg='✓ Note → '+pjo.name;}
+  else if(pjo){const w=_ocWhen(c),t=_ocTask(_ocFull(c),w,null);t.proj=pjId;OTASKS.push(t);
+    try{_awRemember(_ocFull(c));}catch(e){}saveOmniTasks();msg='✓ Task → '+pjo.name;sub=_ocWhenLbl(c);}
+  else if(c.tab==='task'&&c.area!=='work'){
     const w=_ocWhen(c),cat=tile||null;OTASKS.push(_ocTask(_ocFull(c),w,cat));
     try{_awRemember(_ocFull(c));}catch(e){}
     saveOmniTasks();msg='✓ Task'+(cat?' · '+((_otCat(cat)||{}).name||''):'');sub=_ocWhenLbl(c);
@@ -9721,7 +9862,8 @@ function _ocSave(tile){
   const finish=queued=>{const s=sub+(queued?(sub?' · ':'')+'will send when online':'');closeOmniCapture();showToast(msg+(s?' · '+s:''),queued?3200:2200);
     try{if(_curTab==='planner')(_pv==='week'?renderWeek:renderDay)();}catch(e){}
     try{if(oplIsOpen())oplRender();}catch(e){}
-    try{if(_curTab==='checklists'&&typeof renderCVTasks==='function')renderCVTasks();}catch(e){}};
+    try{if(_curTab==='checklists'&&typeof renderCVTasks==='function')renderCVTasks();}catch(e){}
+    try{if(_curTab==='checklists'&&_cv==='projects')renderProjects();}catch(e){}};
   if(sent)sent.then(ok=>finish(!ok));else finish(false);
 }
 function _ocClick(e){
@@ -9906,7 +10048,11 @@ function _oplColumns(){
   if(_opl.by==='prio'){
     _OPL_P.forEach(p=>cols.push(Object.assign({id:'p'+p.n,title:p.l,kind:'prio',prio:p.n,items:items.filter(x=>_oplPrioCol(x)===p.n)},base)));
   }else{
-    if(_opl.src!=='work')cols.push(Object.assign({id:'aP',title:'Personal',color:'var(--acc)',kind:'area',area:'p',items:items.filter(x=>x.src==='p')},base));
+    if(_opl.src!=='work'){
+      const act=_pjActive(),ids=new Set(act.map(p=>p.id));
+      cols.push(Object.assign({id:'aP',title:'Personal',color:'var(--acc)',kind:'area',area:'p',items:items.filter(x=>x.src==='p'&&!ids.has(x.t.proj))},base));
+      act.forEach(p=>{const its=items.filter(x=>x.src==='p'&&x.t.proj===p.id);if(its.length)cols.push(Object.assign({id:'j'+p.id,title:p.name,color:p.color,kind:'area',area:'p',proj:p.id,items:its},base));});
+    }
     if(_opl.src!=='personal'){
       const ids=new Set((WCATS||[]).map(c=>c.id));
       (WCATS||[]).forEach(c=>{const its=items.filter(x=>x.src==='w'&&x.t.cat===c.id);if(its.length)cols.push(Object.assign({id:'a'+c.id,title:c.name,color:c.color,kind:'area',area:'w',work:true,items:its},base));});
@@ -9938,6 +10084,7 @@ function _oplCard(x,col){
   if(x.ov)meta.push(`<span class="opl-late">${x.ov}</span>`);
   else if(col.kind==='area'||col.kind==='prio'){if(x.wk)meta.push('this week');else if(x.ds&&_opl.show==='week')meta.push(DS[new Date(x.ds+'T12:00:00').getDay()]);}
   if(x.src==='p'&&t.recurring)meta.push('↻');
+  if(x.src==='p'&&t.proj&&col.proj!==t.proj){const pj=_pj(t.proj);if(pj)meta.push(`<span class="opl-pj" style="--pc:${pj.color}">${_wkEsc(pj.name)}</span>`);}
   if(x.src==='w'&&t.scope==='recurring')meta.push('↻');
   if(x.src==='w'&&t.due)meta.push('due '+_oplDayLbl(t.due));
   const metaH=meta.length?` <span class="opl-meta">${meta.join(' · ')}</span>`:'';
@@ -10068,7 +10215,8 @@ function _oplApply(t,col){
   else if(col.kind==='week'){const m=col.mon||_oplMon(0);Object.assign(t,{tier:2,from:m,to:_addDays(m,6),date:null,day:null,recurring:false});}
   else if(col.kind==='sticky'){Object.assign(t,clear,{tier:3,date:null,day:null,recurring:false});delete t.doneAt;}
   else if(col.kind==='prio')_prioSet(t,col.ds||col.refDs||todayStr(),col.prio);
-  else if(col.kind==='area'){if(col.area==='w'){showToast('Personal tasks stay in Personal');return false;}}
+  else if(col.kind==='area'){if(col.area==='w'){showToast('Personal tasks stay in Personal');return false;}
+    if(col.proj){t.proj=col.proj;delete t.cat;}else if(col.id==='aP')delete t.proj;}
   else return false;
   return true;
 }
@@ -10097,6 +10245,7 @@ function oplAdd(colId,text){
     if(_opl.show==='today')_oplApply(t,{kind:'day',ds:c.ds||_oplDay()});else _oplApply(t,{kind:'week',mon:_oplMon(_opl.wOff)});
     if(c.kind==='prio')_oplApply(t,c);
   }
+  if(c.proj)t.proj=c.proj;
   OTASKS.push(t);_oplSaved();
   setTimeout(()=>{const i=document.querySelector(`#oplc-${colId} .opl-add`);if(i)i.focus();},30);
 }
@@ -10112,7 +10261,8 @@ function oplMenu(id,btn,isOv){
     <button onclick="oplMoveTo('${id}','sticky')">Sticky</button>
     <div class="opl-mh"></div>
     <button onclick="el('opl-menu').remove();openEditTask('${id}')">✎ Edit</button>
-    <button onclick="el('opl-menu').remove();openTaskNotes('${id}')">📝 Notes</button>`;
+    <button onclick="el('opl-menu').remove();openTaskNotes('${id}')">📝 Notes</button>
+    <button onclick="event.stopPropagation();oplProjMenu('${id}')">▢ Project${t.proj&&_pj(t.proj)?' · '+_wkEsc(_pj(t.proj).name):''}…</button>`;
   document.body.appendChild(m);
   setTimeout(()=>document.addEventListener('click',function h(e){if(!m.contains(e.target)){m.remove();document.removeEventListener('click',h,true);}},true),0);
 }
