@@ -355,6 +355,40 @@ input:focus,select:focus{border-color:var(--ink)}
 .hol-name-past{text-decoration:line-through;color:var(--ink3)}
 .hol-body{display:none;padding:13px 15px;border-top:.5px solid var(--brd)}
 .hol-body.open{display:block}
+.hol-head{align-items:flex-start;gap:10px}
+.hol-name-row{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap}
+.hol-name{font-size:15px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.hol-past .hol-name{text-decoration:line-through;color:var(--ink3)}
+.hol-dates{font-size:12px;color:var(--ink2);margin-top:3px}
+.hol-dest{font-size:12px;color:var(--ink3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hol-head-r{display:flex;align-items:flex-start;gap:8px;flex-shrink:0}
+.hol-total{text-align:right;font-family:var(--mono);font-size:13px;font-weight:700;line-height:1.4;padding-top:1px}
+.hol-total span{font-size:11px;color:var(--ink3);font-weight:600}
+.hol-nobud{font-family:var(--sans,inherit);font-size:12px;color:var(--ink4);font-weight:500}
+.hol-rename{border:.5px solid var(--brd2);background:var(--surf);border-radius:8px;min-width:34px;min-height:34px;font-size:14px;color:var(--ink2);cursor:pointer;padding:0}
+.hol-sec{font-size:11px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 6px}
+.hol-sec:first-child{margin-top:0}
+.hitem-list{border:.5px solid var(--brd);border-radius:var(--r);overflow:hidden;margin-bottom:10px;background:var(--surf)}
+.hitem-list:empty{display:none}
+.hitem{border-top:.5px solid var(--brd)}
+.hitem:first-child{border-top:none}
+.hitem-sum{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;min-height:50px;-webkit-tap-highlight-color:transparent}
+.hitem-ic{width:24px;text-align:center;font-size:17px;flex-shrink:0}
+.hitem-main{flex:1;min-width:0}
+.hitem-lbl{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hitem-meta{font-size:11.5px;color:var(--ink3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hitem-amt{font-family:var(--mono);font-size:13px;font-weight:700;flex-shrink:0;text-align:right}
+.hitem-amt.zero{color:var(--ink4);font-weight:500}
+.hitem-chev{color:var(--ink4);font-size:16px;flex-shrink:0;transition:transform .15s}
+.hitem.open .hitem-chev{transform:rotate(90deg)}
+.hitem.open .hitem-sum{background:var(--bg)}
+.hitem-ed{display:none;padding:6px 12px 12px;background:var(--bg);border-top:.5px dashed var(--brd)}
+.hitem.open .hitem-ed{display:block}
+.hitem-ed .hitem-total{visibility:hidden}
+.hol-add{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.hol-add-l{font-size:12px;color:var(--ink3);margin-right:2px}
+.hol-actions{display:flex;align-items:center;gap:8px;padding:12px 0 4px}
+.hol-actions .sp{flex:1}
 
 /* INLINE BALANCE UPDATE */
 .bal-update-card{background:var(--surf);border:.5px solid var(--brd);border-radius:var(--rlg);padding:13px 15px;margin-bottom:10px;box-shadow:var(--sh)}
@@ -4917,6 +4951,21 @@ function deleteMotelEntry(sid,pid){if(!confirm('Remove?'))return;var s=settlemen
 var holOpenState={};
 function addHoliday(){var id='h'+Date.now();holidays.push({id:id,label:'New holiday',start:'2027-06-01',end:'2027-06-14',items:[],destinations:'',account:'boc',userAdded:true});holOpenState[id]=true;holidays.sort(function(a,b){return new Date(a.start)-new Date(b.start);});autosave();renderHolidays();}
 function removeHoliday(id){if(!confirm('Remove this holiday?'))return;tomb('hol:'+id);holidays=holidays.filter(function(h){return h.id!==id;});delete holOpenState[id];autosave();sbPushNow();renderHolidays();}
+var _holItemOpen={};
+function holNiceRange(h){
+  var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var a=parseLocalDate(h.start),b=parseLocalDate(h.end);if(!a||!b)return (h.start||'')+' \u2013 '+(h.end||'');
+  var ny=today().getFullYear();
+  var fa=a.getDate()+' '+M[a.getMonth()]+(a.getFullYear()!==b.getFullYear()?' '+a.getFullYear():'');
+  var fb=b.getDate()+' '+M[b.getMonth()]+(b.getFullYear()!==ny||a.getFullYear()!==b.getFullYear()?' '+b.getFullYear():'');
+  return fa+' \u2013 '+fb;
+}
+function holStartRename(id){
+  holOpenState[id]=true;
+  var body=document.getElementById('hbody-'+id);if(body)body.classList.add('open');
+  var inp=document.getElementById('hname-'+id);
+  if(inp){inp.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(function(){try{inp.focus();inp.select();}catch(e){}},250);}
+}
 function holDays(h){return Math.round((new Date(h.end)-new Date(h.start))/86400000)+1;}
 function holItemTotal(item){if(item.type==='daily'||item.type==='hotel')return n2(item.amount*(item.nights||1));return n2(item.amount);}
 function holTotalByCur(h){var t={};safeArr(h.items).forEach(function(item){var c=item.currency||'RMB';t[c]=(t[c]||0)+holItemTotal(item);});return t;}
@@ -5406,28 +5455,42 @@ function renderHolidays(){
     var block=document.createElement('div');block.className='hol-block'+(isPast?' hol-past':'');
     var head=document.createElement('div');head.className='hol-head';
     var hl=document.createElement('div');hl.style.flex='1';hl.style.minWidth='0';
-    // Name — editable for ALL holidays
-    var nameRow=document.createElement('div');nameRow.style.cssText='display:flex;align-items:center;gap:6px';
-    var nI=document.createElement('input');nI.type='text';nI.value=h.label;
-    nI.style.cssText='font-size:14px;font-weight:700;border:none;background:transparent;padding:0;width:200px'+(isPast?';text-decoration:line-through;color:var(--ink3)':'');
-    nI.onclick=function(e){e.stopPropagation();};
-    nI.onchange=(function(hobj){return function(){hobj.label=this.value;autosave();};})(h);
-    nameRow.appendChild(nI);
+    // Header: name (read-only here; rename via ✎ or long-press), dates, destinations, total
+    var nameRow=document.createElement('div');nameRow.className='hol-name-row';
+    var nT=document.createElement('div');nT.className='hol-name';nT.id='hname-t-'+h.id;nT.textContent=h.label||'Untitled holiday';
+    nameRow.appendChild(nT);
     if(isPast){var pastLbl=document.createElement('span');pastLbl.className='hol-past-label';pastLbl.textContent='Past';nameRow.appendChild(pastLbl);}
     hl.appendChild(nameRow);
-    var dd=document.createElement('div');dd.style.cssText='font-size:11px;color:var(--ink3);margin-top:2px';
-    dd.textContent=h.start+' to '+h.end+' - '+holDays(h)+' days'+(h.destinations?' - '+h.destinations:'');
-    hl.appendChild(dd);
-    var hr2=document.createElement('div');hr2.style.cssText='display:flex;align-items:center;gap:7px;flex-shrink:0';
-    var td2=document.createElement('div');td2.style.cssText='font-size:13px;font-weight:700;font-family:var(--mono)';td2.textContent=totalStr;hr2.appendChild(td2);
-    // Delete button on ALL holidays
-    var db=document.createElement('button');db.className='btn btn-xs btn-d';db.textContent='Del';
-    db.onclick=(function(hid){return function(e){e.stopPropagation();removeHoliday(hid);};})(h.id);hr2.appendChild(db);
+    var dd=document.createElement('div');dd.className='hol-dates';dd.textContent=holNiceRange(h)+' \u00b7 '+holDays(h)+' days';hl.appendChild(dd);
+    if(h.destinations){var dsd=document.createElement('div');dsd.className='hol-dest';dsd.textContent=h.destinations;hl.appendChild(dsd);}
+    var hr2=document.createElement('div');hr2.className='hol-head-r';
+    var td2=document.createElement('div');td2.className='hol-total';
+    var totEnt=Object.entries(totals).filter(function(e){return e[1]>0;});
+    td2.innerHTML=totEnt.length?totEnt.map(function(e){return '<div>'+e[1].toLocaleString()+' <span>'+escHtml(e[0])+'</span></div>';}).join(''):'<div class="hol-nobud">No budget</div>';
+    hr2.appendChild(td2);
+    var rnB=document.createElement('button');rnB.className='hol-rename';rnB.textContent='\u270E';rnB.title='Rename';rnB.setAttribute('aria-label','Rename holiday');
+    rnB.onclick=(function(hid){return function(e){e.stopPropagation();holStartRename(hid);};})(h.id);
+    hr2.appendChild(rnB);
+    (function(hd,hid){ // long-press the card header to rename
+      var t=null,sx=0,sy=0;
+      hd.addEventListener('pointerdown',function(e){if(e.target.closest('button'))return;sx=e.clientX;sy=e.clientY;t=setTimeout(function(){t=null;hd._lp=true;if(navigator.vibrate)try{navigator.vibrate(15);}catch(_){}holStartRename(hid);},550);});
+      ['pointerup','pointercancel','pointerleave'].forEach(function(ev){hd.addEventListener(ev,function(){if(t){clearTimeout(t);t=null;}});});
+      hd.addEventListener('pointermove',function(e){if(t&&(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10)){clearTimeout(t);t=null;}});
+      hd.addEventListener('click',function(e){if(hd._lp){hd._lp=false;e.stopImmediatePropagation();e.preventDefault();}},true);
+      hd.addEventListener('contextmenu',function(e){e.preventDefault();});
+    })(head,h.id);
     head.appendChild(hl);head.appendChild(hr2);
     head.onclick=(function(hid){return function(e){if(e.target.tagName==='INPUT'||e.target.tagName==='BUTTON'||e.target.tagName==='SELECT')return;holOpenState[hid]=!holOpenState[hid];var body=document.getElementById('hbody-'+hid);if(body)body.classList.toggle('open',!!holOpenState[hid]);var anyO=holidays.some(function(h){return holOpenState[h.id];});var tb=document.getElementById('hol-toggle-btn');if(tb)tb.textContent=anyO?'\u21C5 Collapse all':'\u21C5 Expand all';};})(h.id);
     head.id='hhead-'+h.id;
     block.appendChild(head);
     var body=document.createElement('div');body.className='hol-body'+(isOpen?' open':'');body.id='hbody-'+h.id;
+    var secD=document.createElement('div');secD.className='hol-sec';secD.textContent='Trip details';body.appendChild(secD);
+    var nmRow=document.createElement('div');nmRow.className='ig-row';nmRow.style.marginBottom='10px';
+    var nmIg=document.createElement('div');nmIg.className='ig';var nmL=document.createElement('label');nmL.textContent='Holiday name';nmIg.appendChild(nmL);
+    var nmI=document.createElement('input');nmI.type='text';nmI.id='hname-'+h.id;nmI.value=h.label||'';nmI.placeholder='e.g. February - CNY';
+    nmI.onchange=(function(hobj){return function(){hobj.label=this.value.trim()||hobj.label;autosave();var t=document.getElementById('hname-t-'+hobj.id);if(t)t.textContent=hobj.label;};})(h);
+    (function(inp){var tm=null;inp.addEventListener('input',function(){clearTimeout(tm);tm=setTimeout(function(){inp.onchange();},500);});inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();inp.blur();}});})(nmI);
+    nmIg.appendChild(nmI);nmRow.appendChild(nmIg);body.appendChild(nmRow);
     // Destinations field
     var destRow=document.createElement('div');destRow.className='ig-row';destRow.style.marginBottom='10px';
     var destIg=document.createElement('div');destIg.className='ig';var destLbl=document.createElement('label');destLbl.textContent='Destinations';destIg.appendChild(destLbl);
@@ -5457,7 +5520,7 @@ function renderHolidays(){
         e.stopPropagation();
         var defCur=holDefaultCurrency(hobj.account||'boc');
         var newItem={id:Date.now(),type:t,label:t.charAt(0).toUpperCase()+t.slice(1),amount:0,currency:defCur,account:hobj.account||'boc',nights:t==='hotel'||t==='daily'?holDays(hobj):0};
-        safeArr(hobj.items).push(newItem);
+        safeArr(hobj.items).push(newItem);_holItemOpen[newItem.id]=true;
         holOpenState[hobj.id]=true;
         autosave();
         var ic=document.getElementById('hitems-'+hobj.id);
@@ -5466,9 +5529,13 @@ function renderHolidays(){
       };})(h,type);
       addBtns.appendChild(b);
     });
-    body.appendChild(addBtns);
+    var secE=document.createElement('div');secE.className='hol-sec';secE.textContent='Expenses';body.appendChild(secE);
+    itemsContainer.className='hitem-list';
     safeArr(h.items).forEach(function(item){itemsContainer.appendChild(buildHolItemDiv(h,item));});
     body.appendChild(itemsContainer);
+    addBtns.className='hol-add';addBtns.style.cssText='';
+    var addL=document.createElement('span');addL.className='hol-add-l';addL.textContent='Add';addBtns.insertBefore(addL,addBtns.firstChild);
+    body.appendChild(addBtns);
     var sumDiv=document.createElement('div');sumDiv.id='hsum-'+h.id;sumDiv.style.cssText='background:var(--bg);border-radius:var(--r);padding:9px;margin-top:5px';
     Object.entries(holTotalByCur(h)).forEach(function(e){sumDiv.innerHTML+='<div class="m-tr"><span class="m-tr-l">Total '+e[0]+'</span><span class="m-tr-v pos">'+e[1].toLocaleString()+' '+e[0]+'</span></div>';});
     body.appendChild(sumDiv);
@@ -5477,6 +5544,10 @@ function renderHolidays(){
     var archBtn=document.createElement('button');archBtn.className='btn btn-sm';archBtn.textContent='\uD83D\uDCE6 Archive';
     archBtn.title='Hide from all views and calculations';
     archBtn.onclick=(function(hobj){return function(){if(!confirm('Archive "'+hobj.label+'"? It will be hidden from projection, commitments, and budgets. Its budget result (over/under) is posted to Variance.'))return;hobj.archived=true;try{settleEndedHolidays();}catch(e){}autosave();sbPushNow();renderHolidays();};})(h);
+    holSaveBar.className='hol-actions';holSaveBar.style.cssText='';
+    var delH=document.createElement('button');delH.className='btn btn-sm btn-d';delH.textContent='Delete';
+    delH.onclick=(function(hid){return function(e){e.stopPropagation();removeHoliday(hid);};})(h.id);
+    holSaveBar.appendChild(delH);var spc=document.createElement('span');spc.className='sp';holSaveBar.appendChild(spc);
     holSaveBar.appendChild(archBtn);
     holSaveBar.appendChild(makeSaveBtn('Save holiday'));
     body.appendChild(holSaveBar);
@@ -5501,7 +5572,7 @@ function renderHolidays(){
 }
 function buildHolItemDiv(h,item){
   var CURRENCIES=['RMB','JOD','GBP','USD','EUR','THB','Other'];
-  var iDiv=document.createElement('div');iDiv.id='hitem-'+item.id;iDiv.style.cssText='border:.5px solid var(--brd);border-radius:var(--r);padding:9px;margin-bottom:6px';
+  var iDiv=document.createElement('div');iDiv.id='hitem-'+item.id;
   var row=document.createElement('div');row.className='ig-row';
   function mkI(lbl,el){var ig=document.createElement('div');ig.className='ig';var l=document.createElement('label');l.textContent=lbl;ig.appendChild(l);ig.appendChild(el);return ig;}
   var lI=document.createElement('input');lI.type='text';lI.value=item.label;lI.onchange=function(){item.label=this.value;autosave();};
@@ -5544,9 +5615,31 @@ function buildHolItemDiv(h,item){
   };
   foot.appendChild(typeTag);
   var totalSpan=document.createElement('span');totalSpan.className='hitem-total';totalSpan.style.cssText='font-size:13px;font-weight:700;font-family:var(--mono)';totalSpan.textContent=holItemTotal(item)>0?holItemTotal(item).toLocaleString()+' '+item.currency:'-';foot.appendChild(totalSpan);
-  var db=document.createElement('button');db.className='btn btn-xs btn-d';db.textContent='Del';
+  var db=document.createElement('button');db.className='btn btn-xs btn-d';db.textContent='Delete expense';
   db.onclick=(function(hobj,iid){return function(){hobj.items=safeArr(hobj.items).filter(function(x){return x.id!==iid;});autosave();var el=document.getElementById('hitem-'+iid);if(el)el.remove();var sumEl=document.getElementById('hsum-'+hobj.id);if(sumEl){sumEl.innerHTML='';Object.entries(holTotalByCur(hobj)).forEach(function(e){sumEl.innerHTML+='<div class="m-tr"><span class="m-tr-l">Total '+e[0]+'</span><span class="m-tr-v pos">'+e[1].toLocaleString()+' '+e[0]+'</span></div>';});};}})(h,item.id);
   foot.appendChild(db);iDiv.appendChild(foot);
+  // Compact summary row on top; the fields above become its editor
+  var ed=document.createElement('div');ed.className='hitem-ed';
+  while(iDiv.firstChild)ed.appendChild(iDiv.firstChild);
+  var sm=document.createElement('div');sm.className='hitem-sum';
+  iDiv.className='hitem'+(_holItemOpen[item.id]?' open':'');
+  iDiv.appendChild(sm);iDiv.appendChild(ed);
+  function paintSum(){
+    var ic={flight:'\u2708\uFE0F',hotel:'\uD83C\uDFE8',daily:'\uD83D\uDCB5',other:'\uD83E\uDDFE'}[item.type]||'\u2022';
+    var acc={boc:'BOC','arab':'Arab Bank','cash-rmb':'Cash RMB','cash-jod':'Cash JOD'}[item.account||h.account||'boc']||'';
+    var meta=[];
+    if(item.type==='daily')meta.push((item.nights||1)+' days \u00d7 '+n2(item.amount).toLocaleString()+' '+item.currency);
+    if(item.type==='hotel')meta.push((item.nights||1)+' nights \u00d7 '+n2(item.amount).toLocaleString()+' '+item.currency);
+    if(acc)meta.push(acc);
+    if(item.type!=='daily'){var dbf=item.daysBefore!=null?item.daysBefore:30;meta.push(dbf>0?'pay '+dbf+' days before':'pay on start day');}
+    var tot=holItemTotal(item);
+    sm.innerHTML='<span class="hitem-ic">'+ic+'</span><div class="hitem-main"><div class="hitem-lbl">'+escHtml(item.label||'Untitled')+'</div><div class="hitem-meta">'+escHtml(meta.join(' \u00b7 '))+'</div></div>'+
+      '<span class="hitem-amt'+(tot>0?'':' zero')+'">'+(tot>0?tot.toLocaleString()+' '+escHtml(item.currency):'\u2014')+'</span><span class="hitem-chev">\u203A</span>';
+  }
+  paintSum();
+  sm.onclick=function(e){e.stopPropagation();_holItemOpen[item.id]=!_holItemOpen[item.id];iDiv.classList.toggle('open',!!_holItemOpen[item.id]);};
+  ed.addEventListener('change',function(){setTimeout(paintSum,0);});
+  ed.addEventListener('input',function(){clearTimeout(iDiv._pt);iDiv._pt=setTimeout(paintSum,550);});
   // Save as you type (short pause), not only when leaving the box
   [].forEach.call(iDiv.querySelectorAll('input'),function(inp){
     if(typeof inp.onchange!=='function')return;var t=null;
