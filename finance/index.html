@@ -5526,11 +5526,33 @@ function buildHolItemDiv(h,item){
   }
   iDiv.appendChild(row);
   var foot=document.createElement('div');foot.id='hfoot-'+item.id;foot.style.cssText='display:flex;justify-content:space-between;align-items:center;margin-top:5px';
-  var typeTag=document.createElement('span');typeTag.className='tag tg-n';typeTag.textContent=item.type;foot.appendChild(typeTag);
+  // Type can be changed in place (e.g. an 'Other' that should be 'Daily')
+  var typeTag=document.createElement('select');typeTag.style.cssText='font-size:12px;padding:3px 6px;max-width:110px';
+  [['flight','Flight'],['hotel','Hotel'],['daily','Daily'],['other','Other']].forEach(function(t){var o=document.createElement('option');o.value=t[0];o.textContent=t[1];if(item.type===t[0])o.selected=true;typeTag.appendChild(o);});
+  typeTag.onchange=function(){
+    var old=item.type,nt=this.value;if(nt===old)return;
+    var oldDefault=old.charAt(0).toUpperCase()+old.slice(1);
+    item.type=nt;
+    if(!item.label||item.label===oldDefault)item.label=nt.charAt(0).toUpperCase()+nt.slice(1);
+    if((nt==='daily'||nt==='hotel')&&!(item.nights>0))item.nights=holDays(h);
+    if(nt==='daily'||nt==='hotel'){/* per-day amount: keep the trip total the same */
+      if(old!=='daily'&&old!=='hotel'&&item.nights>0)item.amount=n2(item.amount/item.nights);}
+    else if(old==='daily'||old==='hotel'){item.amount=n2(item.amount*(item.nights||1));}
+    autosave();
+    var fresh=buildHolItemDiv(h,item);iDiv.parentNode&&iDiv.parentNode.replaceChild(fresh,iDiv);
+    var sumEl=document.getElementById('hsum-'+h.id);if(sumEl){sumEl.innerHTML='';Object.entries(holTotalByCur(h)).forEach(function(e){sumEl.innerHTML+='<div class="m-tr"><span class="m-tr-l">Total '+e[0]+'</span><span class="m-tr-v pos">'+e[1].toLocaleString()+' '+e[0]+'</span></div>';});}
+  };
+  foot.appendChild(typeTag);
   var totalSpan=document.createElement('span');totalSpan.className='hitem-total';totalSpan.style.cssText='font-size:13px;font-weight:700;font-family:var(--mono)';totalSpan.textContent=holItemTotal(item)>0?holItemTotal(item).toLocaleString()+' '+item.currency:'-';foot.appendChild(totalSpan);
   var db=document.createElement('button');db.className='btn btn-xs btn-d';db.textContent='Del';
   db.onclick=(function(hobj,iid){return function(){hobj.items=safeArr(hobj.items).filter(function(x){return x.id!==iid;});autosave();var el=document.getElementById('hitem-'+iid);if(el)el.remove();var sumEl=document.getElementById('hsum-'+hobj.id);if(sumEl){sumEl.innerHTML='';Object.entries(holTotalByCur(hobj)).forEach(function(e){sumEl.innerHTML+='<div class="m-tr"><span class="m-tr-l">Total '+e[0]+'</span><span class="m-tr-v pos">'+e[1].toLocaleString()+' '+e[0]+'</span></div>';});};}})(h,item.id);
   foot.appendChild(db);iDiv.appendChild(foot);
+  // Save as you type (short pause), not only when leaving the box
+  [].forEach.call(iDiv.querySelectorAll('input'),function(inp){
+    if(typeof inp.onchange!=='function')return;var t=null;
+    inp.addEventListener('input',function(){clearTimeout(t);t=setTimeout(function(){inp.onchange();},500);});
+    inp.addEventListener('blur',function(){if(t){clearTimeout(t);t=null;inp.onchange();}});
+  });
   return iDiv;
 }
 
