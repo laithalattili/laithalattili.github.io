@@ -1128,6 +1128,36 @@ body.chd-on #toast{z-index:8200}
 .ocap .ocap-ch.on{background:var(--cc);color:#fff}
 .ocap .ocap-inw{display:flex;align-items:center;gap:6px}
 .ocap .ocap-pre{flex-shrink:0;font:800 15px/1 system-ui,sans-serif;color:var(--acc)}
+
+.ocap .ocap-tabs{display:flex;gap:5px;align-items:center;margin-bottom:10px}
+.ocap .ocap-tab{min-height:36px;padding:0 14px;border-radius:18px;border:1.5px solid var(--bd2);background:transparent;color:var(--tx3);font:700 13px/1 system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.ocap .ocap-tab.on{border-color:var(--acc);background:var(--acc);color:#fff}
+.ocap .ocap-tab.flip.on.work{border-color:#64748b;background:#64748b}
+.ocap .ocap-tab .ocap-sw{font-size:12px;opacity:.75}
+.ocap .ocap-tab:not(.on) .ocap-sw{display:none}
+.ocap .ocap-wb{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;background:#fff;color:#64748b;font-size:11px;font-weight:800}
+.ocap .ocap-x{margin-left:auto;min-width:36px;min-height:36px;border:none;background:none;color:var(--tx4);font-size:16px;cursor:pointer}
+.ocap .ocap-inw.work .ocap-in{border-color:#94a3b8}
+.ocap .ocap-in.shake{animation:ocShake .3s}
+@keyframes ocShake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.ocap .ocap-words{margin:9px 0 4px;display:flex;flex-direction:column;gap:3px}
+.ocap .ocap-wg{display:flex;align-items:flex-start}
+.ocap .ocap-wl{display:flex;flex-wrap:wrap;gap:0 2px;flex:1}
+.ocap .ocap-wn{width:54px;flex-shrink:0;font-size:11px;color:var(--tx4);line-height:32px}
+.ocap .ocap-w{min-height:32px;padding:0 6px;border:none;border-radius:6px;background:none;color:var(--tx3);font:600 11.5px/1 system-ui,sans-serif;letter-spacing:.03em;cursor:pointer}
+.ocap .ocap-w.on{background:var(--acc);color:#fff}
+.ocap .ocap-when{display:flex;align-items:center;gap:6px;margin:8px 0 10px}
+.ocap .ocap-day{min-height:34px;padding:0 14px;border-radius:17px;border:none;background:var(--tx);color:var(--bg);font:700 13px/1 system-ui,sans-serif;cursor:pointer}
+.ocap .ocap-day.sticky{background:#f59f00;color:#fff}
+.ocap .ocap-cal{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:34px;border-radius:17px;border:1px solid var(--bd2);cursor:pointer;font-size:15px;overflow:hidden}
+.ocap .ocap-cal input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.ocap .ocap-wk{min-height:34px;padding:0 11px;border-radius:17px;border:1px solid var(--bd2);background:none;color:var(--tx3);font:600 12px/1 system-ui,sans-serif;cursor:pointer}
+.ocap .ocap-wk.on{border-color:var(--acc);color:var(--acc)}
+.ocap .ocap-link{width:100%;box-sizing:border-box;margin-top:8px;font:14px/1.3 system-ui,sans-serif;padding:9px 12px;border-radius:10px;border:1px solid var(--bd2);background:var(--bg);color:var(--tx);outline:none}
+.ocap .ocap-tgt{font-size:12px;color:var(--tx4);margin:8px 0 10px}
+.ocap .ocap-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px;margin-top:6px}
+.ocap .ocap-tile{min-height:46px;border-radius:11px;border:none;background:var(--tc);color:#fff;font:700 14px/1.15 system-ui,sans-serif;cursor:pointer;padding:6px 8px}
+.ocap .ocap-tile.add{background:var(--bg3,#2b2b2b);color:var(--tx2)}
 #oiq-badge{position:fixed;left:10px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:9000;border:none;border-radius:16px;min-height:32px;padding:0 12px;background:#b45309;color:#fff;font:700 12px/1 system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer}
 </style>
 </head>
@@ -3391,7 +3421,7 @@ async function drainOmniInbox(){
       const tid='in_'+row.id;                 // one inbox row = one task id, so redelivery cannot duplicate
       ids.push(row.id);
       if(OTASKS.some(t=>t&&t.id===tid))return;
-      // when_kind + for_date: day = that date, week = that week (for_date is its Monday), sticky = Someday.
+      // when_kind + for_date: day = that date, week = that week (for_date is its Monday), sticky = Sticky.
       // Older rows have neither: sticky, or today.
       const wk=row.when_kind||(row.sticky?'sticky':'day');
       const w=wk==='sticky'?{kind:'sticky'}:wk==='week'?{kind:'week',ds:row.for_date||_ocMonday(dateStr)}:{kind:'day',ds:row.for_date||dateStr};
@@ -9599,110 +9629,61 @@ function _ocLast(){try{return JSON.parse(localStorage.getItem('omni_cap_last')||
 function _ocRemember(o){const l=_ocLast();Object.assign(l,o);try{localStorage.setItem('omni_cap_last',JSON.stringify(l));}catch(e){}}
 function _ocE(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function _ocWorkCats(){return(WCATS||[]).filter(x=>x&&x.id&&x.name);}
-function _ocSteps(){
-  const c=_ocap;
-  if(!c.kind)return['kind'];
-  if(c.kind==='note')return['kind','text'];
-  if(c.kind==='idea')return['kind','icat','text','link'];
-  const s=['kind','area'];
-  if(c.area)s.push('text','when');
-  return s;
-}
-function _ocStep(){const s=_ocSteps();return s[Math.min(_ocap.i,s.length-1)];}
+// One screen. Tabs: [Personal ⇄ Work] (one button that flips) · Note · Idea. Type, then one tap:
+// a category tile saves it there (or sends it to Work / Writer); Enter or "Add" saves with no category.
+// The day assumes Today; tapping it gives Sticky; 📅 picks a day (or This week).
+const OCAP_GROUPS=[['Talk',['EMAIL','TEXT','CALL','MEET','ASK','INFORM']],['Out',['OUT','IN','BUY','PAY']],['Work on',['MAKE','PREP','PLAN','CHECK','UPDATE','CHANGE','PRINT','MARK','PROOFREAD']]];
 function _ocDateLbl(d){return new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});}
-function _ocOpts(step){
-  const c=_ocap,L=_ocLast();
-  if(step==='kind')return[{v:'task',l:'Task',d:'something to do'},{v:'note',l:'Note',d:'today’s day note'},{v:'idea',l:'Idea',d:'to Writer'}].map(o=>Object.assign(o,{big:1,last:L.kind===o.v}));
-  if(step==='area'){const a=L.area||'personal';return[{v:'personal',l:'Personal',d:'in Omni'},{v:'work',l:'Work',d:'to the Work app'}].map(o=>Object.assign(o,{big:1,last:a===o.v}));}
-  if(step==='cat')return _ocWorkCats().map(x=>({v:x.id,l:x.name,col:x.color,last:L.cat===x.id}));
-  if(step==='pcat')return _otCats().map(x=>({v:x.id,l:x.name,col:x.color,last:L.pcat===x.id}));
-  if(step==='icat')return _oslIdeaCats().map(x=>({v:x,l:x,last:L.icat===x}));
-  if(step==='verb'){
-    // the 19 words, plus any extra word from your synced action-word list (in its colour), plus "No word"
-    const aw=(typeof _awList==='function'?_awList():[]).filter(x=>x&&x.w),col={};aw.forEach(x=>{col[x.w]=x.c;});
-    const words=OCAP_VERBS.concat(aw.map(x=>x.w).filter(w=>OCAP_VERBS.indexOf(w)<0)).concat(['—']);
-    const f=(c.filter||'').toUpperCase();
-    return words.map(x=>({v:x,l:x==='—'?'No word':x,col:col[x]||null,last:L.verb===x,dim:f&&!(x.indexOf(f)===0)}));}
-  if(step==='when'){const o=[{v:'today',l:'Today'},{v:'tomorrow',l:'Tomorrow'},{v:'week',l:'This week'},{v:'sticky',l:'Someday'},{v:'date',l:c.date?_ocDateLbl(c.date):'Date…'}];
-    o.forEach(x=>x.last=(c.preDate?x.v==='date':(L.when||'today')===x.v));return o;}
-  return[];
+function _ocWhenLbl(c){return c.when==='sticky'?'Sticky':c.when==='week'?'This week':c.when==='date'&&c.date?_ocDateLbl(c.date):'Today';}
+function _ocVerbsHTML(c){
+  const aw=(typeof _awList==='function'?_awList():[]).filter(x=>x&&x.w),known=OCAP_GROUPS.flatMap(g=>g[1]);
+  const extra=aw.map(x=>x.w).filter(w=>known.indexOf(w)<0);
+  const groups=OCAP_GROUPS.map(g=>[g[0],g[1].slice()]);if(extra.length)groups[2][1]=groups[2][1].concat(extra);
+  return`<div class="ocap-words">${groups.map(([n,ws])=>`<div class="ocap-wg"><span class="ocap-wn">${n}</span><span class="ocap-wl">${ws.map(w=>`<button class="ocap-w${c.verb===w?' on':''}" data-verb="${_ocE(w)}">${_ocE(w)}</button>`).join('')}</span></div>`).join('')}</div>`;
 }
-function _ocQ(step){return{kind:'New…',area:'Task for…',cat:'Work category',pcat:'Category',icat:'Idea about…',verb:'Action',text:_ocap.kind==='idea'?'The idea':_ocap.kind==='note'?'Note':'What',when:'When',link:'Link (optional)'}[step]||'';}
-function _ocCrumbs(){
-  const c=_ocap,s=_ocSteps(),out=[];
-  const name={kind:{task:'Task',note:'Note',idea:'Idea'}[c.kind],area:{work:'Work',personal:'Personal'}[c.area],
-    cat:c.cat&&((_ocWorkCats().find(x=>x.id===c.cat)||{}).name),pcat:c.pcat&&((_otCat(c.pcat)||{}).name),icat:c.icat,
-    verb:c.verb==='—'?'No word':c.verb,text:c.text?(()=>{const f=_ocFull(c);const cn=c.area==='work'?(_ocWorkCats().find(x=>x.id===c.cat)||{}).name:c.area==='personal'?(_otCat(c.pcat)||{}).name:'';
-      return(cn?cn+' · ':'')+(f.length>22?f.slice(0,21)+'…':f);})():''};
-  s.forEach((st,k)=>{if(k<c.i&&name[st])out.push(`<button class="ocap-cr" data-back="${k}">${_ocE(name[st])}</button>`);});
-  return out.join('');
+function _ocTilesHTML(c){
+  let t=[];
+  if(c.tab==='task')t=(c.area==='work'?_ocWorkCats():_otCats()).map(x=>({v:x.id,l:x.name,col:x.color}));
+  else if(c.tab==='idea')t=_oslIdeaCats().map(x=>({v:x,l:x,col:null}));
+  const add=c.tab==='idea'?'':`<button class="ocap-tile add" data-tile="">${c.tab==='note'?'Save':'Add'} ⏎</button>`;
+  return`<div class="ocap-tiles">${t.map(x=>`<button class="ocap-tile" data-tile="${_ocE(x.v)}" style="--tc:${x.col||'#868e96'}">${_ocE(x.l)}</button>`).join('')}${add}</div>`;
 }
-function _ocRender(){
+function _ocRender(focus){
   const c=_ocap;if(!c)return;const root=el('ocap-root');if(!root)return;
-  const step=_ocStep();
-  let h=`<div class="ocap-h">${_ocCrumbs()}<span class="ocap-cr cur">${_ocQ(step)}</span><button class="ocap-x" data-act="close" title="Close (Esc)">Close</button></div>`;
-  if(step==='text'||step==='link'){
-    const ph=step==='link'?'https://… (Enter to save, or leave empty)':c.kind==='idea'?'Write the idea…':c.kind==='note'?'Write the note…':(c.verb&&c.verb!=='—'?c.verb+': ':'')+'what…';
-    if(step==='text'&&c.kind==='task'){
-      // optional chips on the typing screen: category, then action word (tap again to clear)
-      const cats=c.area==='work'?_ocWorkCats().map(x=>({v:x.id,l:x.name,col:x.color})):_otCats().map(x=>({v:x.id,l:x.name,col:x.color}));
-      const cur=c.area==='work'?c.cat:c.pcat;
-      if(cats.length)h+=`<div class="ocap-chips" aria-label="Category (optional)">${cats.map(x=>`<button class="ocap-ch${cur===x.v?' on':''}" data-chip="cat" data-cv="${_ocE(x.v)}" style="--cc:${x.col||'#868e96'}">${_ocE(x.l)}</button>`).join('')}</div>`;
-      h+=`<div class="ocap-chips" aria-label="Action word (optional)">${_ocOpts('verb').filter(x=>x.v!=='—').map(x=>`<button class="ocap-ch aw${c.verb===x.v?' on':''}" data-chip="verb" data-cv="${_ocE(x.v)}" style="--cc:${x.col||'#868e96'}">${_ocE(x.l)}</button>`).join('')}</div>`;
-    }
-    h+=`<div class="ocap-inw">${step==='text'&&c.kind==='task'&&c.verb&&c.verb!=='—'?`<span class="ocap-pre">${_ocE(c.verb)}:</span>`:''}<input class="ocap-in" autocomplete="off" placeholder="${_ocE(step==='text'&&c.kind==='task'?'What… (Enter for the day)':ph)}" value="${_ocE(step==='link'?c.link||'':c.text||'')}"></div>`;
-    if(c.kind==='note')h+=`<div class="ocap-row ocap-tgt">→ Today’s day note (Planner 📝)</div>`;
-    const last=step==='link'||c.kind==='note';
-    h+=`<div class="ocap-row"><button class="ocap-btn" data-act="next">${last?'Save':'Next'} ⏎</button><button class="ocap-btn sec" data-act="back">Back</button></div>`;
-  }else{
-    const o=_ocOpts(step),min=step==='verb'?'92px':step==='when'?'96px':(step==='kind'||step==='area')?'110px':'118px';
-    h+=`<div class="ocap-g" style="--min:${min}">${o.map((x,k)=>`<button class="ocap-o${x.big?' big':''}${x.col?' col':''}${x.last?' last':''}${x.dim?' dim':''}" data-v="${_ocE(x.v)}"${x.col?` style="background:${x.col}"`:''}><b>${k<9?k+1:k===9?0:''}</b><span>${_ocE(x.l)}${x.d?`<small>${_ocE(x.d)}</small>`:''}</span></button>`).join('')}</div>`;
-    if(step==='when')h+=`<input type="date" id="ocap-date" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px" value="${c.date||''}">`;
-    h+=`<div class="ocap-k">${step==='verb'?`Type to filter${c.filter?` · <b>${_ocE(c.filter)}</b>`:''} · Enter picks the first match · `:'Number keys pick · Enter = highlighted · '}Esc closes · Backspace goes back</div>`;
+  const old=root.querySelector('.ocap-in');if(old)c.text=old.value;const ol=root.querySelector('.ocap-link');if(ol)c.link=ol.value;
+  const work=c.area==='work';
+  const tabs=`<div class="ocap-tabs" role="tablist">
+    <button class="ocap-tab flip${c.tab==='task'?' on':''}${work?' work':''}" data-tab="task" aria-label="${c.tab==='task'?'Task for '+(work?'Work':'Personal')+'; tap to switch':'Task'}">${work?'<i class="ocap-wb">W</i>Work':'Personal'}<span class="ocap-sw">⇄</span></button>
+    <button class="ocap-tab${c.tab==='note'?' on':''}" data-tab="note">Note</button>
+    <button class="ocap-tab${c.tab==='idea'?' on':''}" data-tab="idea">Idea</button>
+    <button class="ocap-x" data-act="close" aria-label="Close">✕</button></div>`;
+  const ph=c.tab==='note'?'Note for today…':c.tab==='idea'?'The idea…':work?'Work task…':'What needs doing?';
+  const pre=c.tab==='task'&&c.verb?`<span class="ocap-pre">${_ocE(c.verb)}:</span>`:'';
+  let h=tabs+`<div class="ocap-inw${work&&c.tab==='task'?' work':''}">${pre}<input class="ocap-in" autocomplete="off" enterkeyhint="done" placeholder="${_ocE(ph)}" value="${_ocE(c.text||'')}"></div>`;
+  if(c.tab==='task'){
+    h+=_ocVerbsHTML(c);
+    h+=`<div class="ocap-when"><button class="ocap-day${c.when==='sticky'?' sticky':''}" data-act="day" title="Tap to switch Today / Sticky">${c.when==='sticky'?'📌 Sticky':c.when==='today'?'Today':_ocWhenLbl(c)}</button>
+      <label class="ocap-cal" title="Pick a day">📅<input type="date" id="ocap-date" value="${c.date||''}" aria-label="Pick a day"></label>
+      <button class="ocap-wk${c.when==='week'?' on':''}" data-act="week">This week</button></div>`;
   }
+  if(c.tab==='idea')h+=`<input class="ocap-link" autocomplete="off" placeholder="Link (optional)" value="${_ocE(c.link||'')}">`;
+  if(c.tab==='note')h+=`<div class="ocap-tgt">→ Today’s day note (Planner 📝), with the time</div>`;
+  h+=_ocTilesHTML(c);
   root.innerHTML=h;
   const inp=root.querySelector('.ocap-in');
-  if(inp){inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(e){}
-    setTimeout(()=>{if(_ocap&&inp.isConnected&&document.activeElement!==inp)inp.focus();},250);
-    inp.addEventListener('input',()=>{if(step==='link')c.link=inp.value;else c.text=inp.value;});}
-  else{try{root.focus({preventScroll:true});}catch(e){root.focus();}}
+  if(focus!==false){inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(e){}
+    setTimeout(()=>{if(_ocap&&inp.isConnected&&document.activeElement!==inp&&!document.activeElement.closest?.('.ocap-link,#ocap-date'))inp.focus();},250);}
+  const d=root.querySelector('#ocap-date');if(d)d.onchange=()=>{if(d.value){c.when=d.value===_ld(new Date())?'today':'date';c.date=d.value;_ocRender();}};
 }
-function _ocPick(step,v){
-  const c=_ocap;
-  if(step==='kind'){c.kind=v;if(v!=='task')c.area=null;}
-  else if(step==='area')c.area=v;
-  else if(step==='cat')c.cat=v;
-  else if(step==='pcat')c.pcat=v;
-  else if(step==='icat')c.icat=v;
-  else if(step==='verb'){c.verb=v;c.filter='';}
-  else if(step==='when'){
-    if(v==='date'){const d=el('ocap-date');if(d){d.onchange=()=>{if(d.value){c.when='date';c.date=d.value;_ocSave();}};try{d.showPicker();}catch(e){d.style.cssText='display:block;margin-top:8px';d.focus();}}return;}
-    c.when=v;_ocSave();return;
-  }
-  c.i=_ocSteps().indexOf(step)+1;_ocRender();
-}
-function _ocNext(){
-  const c=_ocap,step=_ocStep();
-  if(step==='text'){const t=(c.text||'').trim();if(!t){el('ocap-root').querySelector('.ocap-in')?.focus();return;}c.text=t;
-    const s=_ocSteps();if(s.indexOf('text')===s.length-1){_ocSave();return;}c.i++;_ocRender();return;}
-  if(step==='link'){_ocSave();return;}
-  const o=_ocOpts(step);let pick=null;
-  if(step==='verb'&&c.filter)pick=o.find(x=>!x.dim);
-  if(!pick)pick=o.find(x=>x.last)||o[0];
-  if(pick)_ocPick(step,pick.v);
-}
-function _ocBack(k){const c=_ocap;c.i=k!=null?k:Math.max(0,c.i-1);c.filter='';_ocRender();}
 function _ocMonday(ds){const d=new Date(ds+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return _ld(d);}
 function _ocWhen(c){
   const t=_ld(new Date());
-  if(c.when==='tomorrow')return{kind:'day',ds:_addDays(t,1)};
   if(c.when==='week')return{kind:'week',ds:_ocMonday(t)};
   if(c.when==='sticky')return{kind:'sticky'};
   if(c.when==='date'&&c.date)return{kind:'day',ds:c.date};
   return{kind:'day',ds:t};
 }
-function _ocWhenLbl(c){return{today:'Today',tomorrow:'Tomorrow',week:'This week',sticky:'Someday'}[c.when]||(c.date?_ocDateLbl(c.date):'');}
-function _ocFull(c){return c.verb&&c.verb!=='—'?c.verb+': '+c.text:c.text;}
+function _ocFull(c){return c.verb?c.verb+': '+c.text:c.text;}
 // a Personal task in Omni from {kind, ds}
 function _ocTask(text,w,cat,id){
   const t={id:id||('t_'+Date.now()),text,tier:1,day:null,recurring:false,date:null,from:null,to:null,taskTime:null};
@@ -9712,74 +9693,66 @@ function _ocTask(text,w,cat,id){
   else{t.date=w.ds;t.day=DS[new Date(w.ds+'T12:00:00').getDay()];}
   return t;
 }
-async function _ocSave(){
-  const c=_ocap;if(!c)return;
+function _ocSave(tile){
+  const c=_ocap;if(!c)return;const root=el('ocap-root');
+  c.text=(root.querySelector('.ocap-in')?.value||'').trim();const lk=root.querySelector('.ocap-link');if(lk)c.link=lk.value;
+  if(!c.text){const i=root.querySelector('.ocap-in');i.focus();i.classList.remove('shake');void i.offsetWidth;i.classList.add('shake');return;}
   let msg='',sub='',sent=null;
-  if(c.kind==='task'&&c.area==='personal'){
-    const w=_ocWhen(c);OTASKS.push(_ocTask(_ocFull(c),w,c.pcat));
+  if(c.tab==='task'&&c.area!=='work'){
+    const w=_ocWhen(c),cat=tile||null;OTASKS.push(_ocTask(_ocFull(c),w,cat));
     try{_awRemember(_ocFull(c));}catch(e){}
-    saveOmniTasks();msg='✓ Task'+(c.pcat?' · '+((_otCat(c.pcat)||{}).name||''):'');sub=_ocWhenLbl(c);
-  }else if(c.kind==='task'){
-    const w=_ocWhen(c);
-    sent=inboxSend({target_app:'work',text:_ocFull(c),category_hint:c.cat||null,sticky:w.kind==='sticky',source:'omni',
-      when_kind:w.kind,for_date:w.kind==='sticky'?null:w.ds});
-    msg='Task → Work'+(c.cat?' · '+((_ocWorkCats().find(x=>x.id===c.cat)||{}).name||''):'');sub=_ocWhenLbl(c);
-  }else if(c.kind==='idea'){
-    sent=inboxSend({target_app:'writer',text:c.text,category_hint:c.icat||null,link:(c.link||'').trim()||null,source:'omni'});
-    msg='Idea → Writer · '+c.icat;
-  }else if(c.kind==='note'){
+    saveOmniTasks();msg='✓ Task'+(cat?' · '+((_otCat(cat)||{}).name||''):'');sub=_ocWhenLbl(c);
+  }else if(c.tab==='task'){
+    const w=_ocWhen(c),cat=tile||null;
+    sent=inboxSend({target_app:'work',text:_ocFull(c),category_hint:cat,sticky:w.kind==='sticky',source:'omni',when_kind:w.kind,for_date:w.kind==='sticky'?null:w.ds});
+    msg='✓ Task → Work'+(cat?' · '+((_ocWorkCats().find(x=>x.id===cat)||{}).name||''):'');sub=_ocWhenLbl(c);
+  }else if(c.tab==='idea'){
+    if(!tile){showToast('Tap a category to send the idea');return;}
+    sent=inboxSend({target_app:'writer',text:c.text,category_hint:tile,link:(c.link||'').trim()||null,source:'omni'});
+    msg='✓ Idea → Writer · '+tile;
+  }else{
     const d=_ld(new Date()),n=new Date(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
     const all={...(S.day_notes&&typeof S.day_notes==='object'?S.day_notes:{})},cur=(all[d]||'').replace(/\s+$/,'');
     all[d]=(cur?cur+'\n':'')+'• '+hm+' '+c.text;S.day_notes=all;saveSetting('day_notes',all);
     try{const ta=el('opl-nt');if(ta&&ta.closest('#opl-notes'))ta.value=all[d];}catch(e){}
-    msg='Note → Today’s day note';
+    msg='✓ Note → Today’s day note';
   }
-  _ocRemember({kind:c.kind,area:c.area||_ocLast().area,cat:c.cat||_ocLast().cat,pcat:c.pcat||_ocLast().pcat,icat:c.icat||_ocLast().icat,verb:c.verb||_ocLast().verb,when:c.when&&c.when!=='date'?c.when:_ocLast().when});
+  _ocRemember({tab:c.tab==='task'?'task':_ocLast().tab||'task'});
   const finish=queued=>{const s=sub+(queued?(sub?' · ':'')+'will send when online':'');closeOmniCapture();showToast(msg+(s?' · '+s:''),queued?3200:2200);
     try{if(_curTab==='planner')(_pv==='week'?renderWeek:renderDay)();}catch(e){}
     try{if(oplIsOpen())oplRender();}catch(e){}
     try{if(_curTab==='checklists'&&typeof renderCVTasks==='function')renderCVTasks();}catch(e){}};
   if(sent)sent.then(ok=>finish(!ok));else finish(false);
 }
-function _ocKey(e){
-  const c=_ocap;if(!c)return;
-  const step=_ocStep(),inInput=e.target&&e.target.classList&&e.target.classList.contains('ocap-in');
-  if(e.key==='Escape'){e.preventDefault();closeOmniCapture();return;}
-  if(inInput){
-    if(e.key==='Enter'){e.preventDefault();_ocNext();}
-    else if(e.key==='Backspace'&&!e.target.value){e.preventDefault();_ocBack();}
-    return;
-  }
-  if(e.key==='Enter'){e.preventDefault();_ocNext();return;}
-  if(e.key==='Backspace'){e.preventDefault();if(step==='verb'&&c.filter){c.filter=c.filter.slice(0,-1);_ocRender();}else _ocBack();return;}
-  if(step==='verb'&&/^[a-z]$/i.test(e.key)){e.preventDefault();c.filter=(c.filter||'')+e.key.toUpperCase();_ocRender();return;}
-  if(/^[0-9]$/.test(e.key)){const k=e.key==='0'?9:+e.key-1;const o=_ocOpts(step)[k];if(o){e.preventDefault();_ocPick(step,o.v);}}
-}
 function _ocClick(e){
-  const c=_ocap;if(!c)return;
-  const ch=e.target.closest('[data-chip]');
-  if(ch){const v=ch.dataset.cv;
-    if(ch.dataset.chip==='verb')c.verb=c.verb===v?null:v;
-    else if(c.area==='work')c.cat=c.cat===v?null:v;else c.pcat=c.pcat===v?null:v;
-    _ocRender();return;}
-  const t=e.target.closest('[data-v],[data-back],[data-act]');if(!t||!el('ocap-root').contains(t))return;
-  if(t.dataset.back!=null){_ocBack(+t.dataset.back);return;}
+  const c=_ocap;if(!c)return;const root=el('ocap-root');
+  const t=e.target.closest('[data-tab],[data-verb],[data-tile],[data-act]');if(!t||!root.contains(t))return;
+  if(t.dataset.tab){const v=t.dataset.tab;
+    if(v==='task'&&c.tab==='task')c.area=c.area==='work'?'personal':'work';   // the Personal / Work button flips
+    c.tab=v;_ocRender();return;}
+  if(t.dataset.verb){c.verb=c.verb===t.dataset.verb?null:t.dataset.verb;_ocRender();return;}
+  if(t.dataset.tile!=null){_ocSave(t.dataset.tile||null);return;}
   const a=t.dataset.act;
   if(a==='close'){closeOmniCapture();return;}
-  if(a==='next'){_ocNext();return;}
-  if(a==='back'){_ocBack();return;}
-  if(t.dataset.v!=null)_ocPick(_ocStep(),t.dataset.v);
+  if(a==='day'){c.when=c.when==='sticky'?'today':'sticky';c.date=null;_ocRender();return;}
+  if(a==='week'){c.when=c.when==='week'?'today':'week';c.date=null;_ocRender();return;}
+}
+function _ocKey(e){
+  if(!_ocap)return;
+  if(e.key==='Escape'){e.preventDefault();closeOmniCapture();return;}
+  if(e.key==='Enter'&&e.target.closest&&e.target.closest('.ocap-in,.ocap-link')){e.preventDefault();
+    if(_ocap.tab==='idea'){showToast('Tap a category to send the idea');return;}_ocSave(null);}
 }
 // pre = {date} presets the day (e.g. a ＋ in the Planner on another day)
 function openOmniCapture(pre){
   pre=pre||{};
   const root=el('ocap-root');if(!root)return;
-  _ocap={i:0,kind:null,area:null,cat:null,pcat:null,icat:null,verb:null,text:'',when:null,date:pre.date||null,preDate:!!pre.date,link:'',filter:''};
+  _ocap={tab:'task',area:'personal',verb:null,text:'',when:pre.date&&pre.date!==_ld(new Date())?'date':'today',date:pre.date||null,link:''};
   if(!root._wired){root.addEventListener('click',_ocClick);root.addEventListener('keydown',_ocKey);
-    root.addEventListener('pointerdown',e=>{if(e.target.closest('[data-chip]'))e.preventDefault();});   // keep the keyboard up
+    root.addEventListener('pointerdown',e=>{if(e.target.closest('[data-verb],[data-tab],[data-act=day],[data-act=week]'))e.preventDefault();});   // keep the keyboard up
     root._wired=1;}
   el('oqc-bd').classList.add('on');el('oqc-sheet').classList.add('on');
-  _oslLoad();_ocRender();
+  root.innerHTML='';_oslLoad();_ocRender();
 }
 function closeOmniCapture(){
   _ocap=null;el('oqc-bd')?.classList.remove('on');el('oqc-sheet')?.classList.remove('on');
@@ -9925,7 +9898,7 @@ function _oplColumns(){
     const secs=[];
     if(ov.length)secs.push({id:'ov',title:'Overdue',sub:'not ticked in time',kind:'ov',items:ov});
     secs.push({id:'wk',title:'This week',sub:'no set day',kind:'week',mon,items:items.filter(x=>x.wk)});
-    secs.push({id:'st',title:'Someday',sub:'no date',kind:'sticky',items:items.filter(x=>x.st)});
+    secs.push({id:'st',title:'Sticky',sub:'no date',kind:'sticky',items:items.filter(x=>x.st)});
     cols.push({id:'side',title:'No day',kind:'side',sections:secs,items:[].concat(...secs.map(x=>x.items))});
     return cols;
   }
@@ -9981,7 +9954,7 @@ function _oplCard(x,col){
   </div>`;
 }
 // Inside a column: Personal first, then a thin WORK line and the Work tasks. In area and priority
-// columns the day's tasks come first, then the column's undated ones under "📌 Someday".
+// columns the day's tasks come first, then the column's undated ones under "📌 Sticky".
 function _oplListHtml(list,c){
   const block=arr=>{
     const P=arr.filter(x=>x.src==='p'),W=arr.filter(x=>x.src==='w');
@@ -9989,7 +9962,7 @@ function _oplListHtml(list,c){
   };
   if(c.kind!=='area'&&c.kind!=='prio')return block(list);
   const a=list.filter(x=>!x.st),b=list.filter(x=>x.st);
-  return block(a)+(b.length?'<div class="opl-stlbl">📌 Someday</div>'+block(b):'');
+  return block(a)+(b.length?'<div class="opl-stlbl">📌 Sticky</div>'+block(b):'');
 }
 function _oplSecHtml(c,isSec){
   const live=_oplSort(c.items.filter(x=>!x.done)),dn=c.items.filter(x=>x.done);
@@ -10110,7 +10083,7 @@ function _oplIsOv(t){return _oplOverdue(todayStr()).some(x=>x.t===t);}
 function oplMoveTo(id,where){
   const t=_oplTask(id);if(!t)return;el('opl-menu')?.remove();
   const wasOv=_oplIsOv(t);let c,msg;
-  if(where==='sticky'){c={kind:'sticky'};msg='Someday';}
+  if(where==='sticky'){c={kind:'sticky'};msg='Sticky';}
   else if(where==='next'){c={kind:'week',mon:_oplMon(1)};msg='next week';}
   else{c={kind:'day',ds:where};msg=_oplDayLbl(where,true);}
   if(_oplApply(t,c)){_oplSaved();showToast('Moved to '+msg);}
@@ -10136,7 +10109,7 @@ function oplMenu(id,btn,isOv){
     <button onclick="oplMoveTo('${id}','${td}')">Today</button>
     <button onclick="oplMoveTo('${id}','${_addDays(td,1)}')">Tomorrow</button>
     <button onclick="oplMoveTo('${id}','next')">Next week</button>
-    <button onclick="oplMoveTo('${id}','sticky')">Someday</button>
+    <button onclick="oplMoveTo('${id}','sticky')">Sticky</button>
     <div class="opl-mh"></div>
     <button onclick="el('opl-menu').remove();openEditTask('${id}')">✎ Edit</button>
     <button onclick="el('opl-menu').remove();openTaskNotes('${id}')">📝 Notes</button>`;
@@ -10197,7 +10170,7 @@ function _oplDropBar(){
   const mon=_opl.show==='week'?_oplMon(_opl.wOff):_oplMonOf(_oplDay()),td=todayStr();
   const zs=[0,1,2,3,4,5,6].map(k=>{const ds=_addDays(mon,k);return{k:'day',ds,l:DS[new Date(ds+'T12:00:00').getDay()],sub:String(new Date(ds+'T12:00:00').getDate()),cur:(t.tier||1)===1&&t.date===ds,today:ds===td};});
   zs.push({k:'week',mon,l:'This week',sub:'no day',cur:(t.tier||1)===2&&t.from===mon});
-  zs.push({k:'sticky',l:'Someday',sub:'no date',cur:(t.tier||1)===3});
+  zs.push({k:'sticky',l:'Sticky',sub:'no date',cur:(t.tier||1)===3});
   const bar=document.createElement('div');bar.id='opl-dropbar';
   bar.innerHTML=zs.map((z,n)=>`<div class="opl-dz${z.cur?' cur':''}${z.today?' today':''}" data-n="${n}">${z.l}<small>${z.sub}</small></div>`).join('');
   document.body.appendChild(bar);
