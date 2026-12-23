@@ -42264,7 +42264,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v314';
+const APP_BUILD='v315';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
@@ -42476,6 +42476,31 @@ var _CAP_CSS=`.cap{--bg:#fff;--fg:#212529;--mut:#868e96;--ln:#e9ecef;--chip:#f1f
 .cap .cap-btn.sec{background:var(--chip);color:var(--chipfg)}
 .cap .cap-tgt{font-size:12px;color:var(--mut)}.cap .cap-tgt button{border:none;background:none;color:var(--acc);font:600 12px/1 system-ui,sans-serif;cursor:pointer;padding:2px 4px}
 .cap .cap-k{font-size:11px;color:var(--mut);margin-top:10px}
+.cap .cap-tabs{display:flex;gap:4px;align-items:center;margin-bottom:9px}
+.cap .cap-tab{border:none;background:var(--chip);color:var(--chipfg);font:700 13px/1 system-ui,sans-serif;padding:0 13px;min-height:34px;border-radius:17px;cursor:pointer}
+.cap .cap-tab.on{background:var(--on);color:var(--onfg)}
+.cap .cap-tabs.nudge .cap-tab{animation:capnudge .35s ease 2}
+@keyframes capnudge{0%,100%{transform:none}50%{transform:translateY(-3px);box-shadow:0 0 0 2px var(--acc)}}
+.cap .cap-tabs .cap-x{margin-left:auto}
+.cap .cap-link{margin-top:6px;font-size:14px;padding:8px 12px}
+.cap .cap-aw{display:flex;flex-wrap:wrap;gap:2px 12px;margin:9px 0 2px;line-height:1.2}
+.cap .cap-awg{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 1px}
+.cap .cap-awg i{font:600 10px/1 system-ui,sans-serif;font-style:normal;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin-right:4px}
+.cap .cap-w{border:none;background:none;padding:4px 4px;font:700 11.5px/1 system-ui,sans-serif;letter-spacing:.02em;color:var(--chipfg);cursor:pointer;border-radius:5px}
+.cap .cap-w:hover{background:var(--chip)}.cap .cap-w.on{background:var(--on);color:var(--onfg)}
+.cap .cap-day{display:flex;align-items:center;gap:6px;margin:8px 0 2px;position:relative;flex-wrap:wrap}
+.cap .cap-dp{border:1.5px solid var(--ln);background:var(--bg);color:var(--chipfg);font:700 12px/1 system-ui,sans-serif;padding:0 12px;min-height:30px;border-radius:15px;cursor:pointer}
+.cap .cap-dp.on{border-color:var(--on)}
+.cap .cap-dsel{display:inline-flex;align-items:center;gap:4px;font:700 12px/1 system-ui,sans-serif;background:var(--on);color:var(--onfg);padding:0 4px 0 11px;min-height:30px;border-radius:15px}
+.cap .cap-dsel button{border:none;background:none;color:inherit;font-size:15px;cursor:pointer;padding:0 5px}
+.cap .cap-cal{border:1.5px solid var(--ln);background:var(--bg);color:var(--chipfg);width:32px;min-height:30px;border-radius:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.cap .cap-menu{display:inline-flex;gap:4px}.cap .cap-menu button{border:none;background:var(--chip);color:var(--chipfg);font:600 12px/1 system-ui,sans-serif;padding:0 10px;min-height:30px;border-radius:15px;cursor:pointer}
+.cap .cap-hid{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;left:0;bottom:0}
+.cap .cap-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:7px;margin-top:12px}
+.cap .cap-tile{position:relative;min-height:46px;border:none;border-radius:11px;background:var(--chip);color:var(--chipfg);font:700 13.5px/1.15 system-ui,sans-serif;cursor:pointer;padding:8px 10px 8px 24px;text-align:left}
+.cap .cap-tile b{position:absolute;left:8px;top:50%;transform:translateY(-50%);font:600 10px/1 system-ui,sans-serif;opacity:.6}
+.cap .cap-tile.col{color:#fff}.cap .cap-tile.sel{outline:2px solid var(--acc)}.cap .cap-tile.off{opacity:.35}
+.cap .cap-tile:active{transform:scale(.97)}
 .cap .cap-vw{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
 .cap .cap-v{border:1.5px solid var(--ln);background:var(--bg);color:var(--chipfg);border-radius:12px;padding:5px 9px;font:700 11.5px/1 system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
 .cap .cap-v[style]::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--vc)}
@@ -42533,7 +42558,10 @@ setInterval(()=>{if(_iqGet().length)_iqFlush();},30000);
 setTimeout(()=>{_iqBadge();_iqFlush();_slLoad();},3000);
 
 // ── the panel ──
-var _cap=null;   // {host, kind, area, cat, sub, verb, text, when, date, pcat, icat, link, noteTo, grades, filter, i}
+// ── the panel ── opens straight on the typing box; tabs pick where it goes.
+// Work · Personal · Note · Idea. Category tiles save straight away; Enter saves with no category.
+var _CAP_GROUPS=[['Talk',['EMAIL','TEXT','CALL','MEET','ASK','INFORM']],['Out',['OUT','IN','BUY','PAY']],['Work on',['MAKE','PREP','PLAN','CHECK','UPDATE','CHANGE','PRINT','MARK','PROOFREAD']]];
+var _cap=null;   // {host, tab, text, link, when, date, noteTo, mode, pend, grades, tag, menu, nudge}
 function _capLast(){try{return JSON.parse(localStorage.getItem('cap_last')||'{}')||{};}catch(e){return{};}}
 function _capRemember(o){const l=_capLast();Object.assign(l,o);try{localStorage.setItem('cap_last',JSON.stringify(l));}catch(e){}}
 function _capE(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -42542,130 +42570,93 @@ function _capMeetingNow(){
     if(_mpIsMeeting(cell))return{key:_mpKey(c.offset,c.slotIdx,c.dayName),title:c.label||'Meeting',date:_mpDate(c.offset,c.dayName)};}catch(e){}
   return null;
 }
-function _capSteps(){
-  const c=_cap;
-  if(!c.kind)return['kind'];
-  if(c.kind==='note')return['kind','text'];
-  if(c.kind==='idea')return['kind','icat','text','link'];
-  const s=['kind','area'];
-  if(!c.area)return s;
-  s.push('text');   // typing straight away: action word and category are optional chips on the same screen
-  if(c.area==='work'&&c.verb==='SAY'){const ctx=c.cat&&getContext(c.cat);if(ctx&&ctx.deliver==='tutor_email'&&!c.tag)s.push('grades');}
-  else s.push('when');
-  return s;
+function _capWords(){
+  let aw=[];try{aw=(ACTION_WORDS||[]).filter(x=>x&&x.w);}catch(e){}
+  const all=[].concat(..._CAP_GROUPS.map(g=>g[1])),extra=aw.map(x=>x.w).filter(w=>all.indexOf(w)<0&&w!=='SAY');
+  const g=_CAP_GROUPS.map(x=>[x[0],x[1].slice()]);
+  if(_cap&&_cap.tab==='work')g[0][1].unshift('SAY');
+  if(extra.length)g.push(['More',extra]);
+  return g;
 }
-function _capStep(){const s=_capSteps();return s[Math.min(_cap.i,s.length-1)];}
-// options for the choice steps
-function _capOpts(step){
-  const c=_cap,L=_capLast();
-  if(step==='kind')return[{v:'task',l:'Task',d:'something to do'},{v:'note',l:'Note',d:_capMeetingNow()?'meeting points / day notes':'today\'s notes'},{v:'idea',l:'Idea',d:'to Writer'}].map(o=>Object.assign(o,{big:1,last:L.kind===o.v}));
-  if(step==='area')return[{v:'work',l:'Work'},{v:'personal',l:'Personal',d:'to Omni'}].map(o=>Object.assign(o,{big:1,last:L.area===o.v}));
-  if(step==='cat')return getContexts().map(x=>({v:x.id,l:x.name,col:x.color,last:L.cat===x.id}));
-  if(step==='pcat')return _slOmniCats().map(x=>({v:x.id,l:x.name,col:x.color,last:L.pcat===x.id}));
-  if(step==='icat')return _slIdeaCats().map(x=>({v:x,l:x,last:L.icat===x}));
-  if(step==='sub'){const o=[];try{const gn=g=>parseInt(String(g).replace(/\D/g,''))||0;
-      classesForContext().slice().sort((a,b)=>gn(a.grade)-gn(b.grade)||String(a.name).localeCompare(String(b.name))).forEach(cl=>o.push({v:cl.id,l:cl.name}));
-      getGrades().forEach(g=>o.push({v:g,l:g+' prep'}));}catch(e){}
-    o.push({v:'general',l:'General'});const ls=localStorage.getItem('qcLastSub_'+c.cat)||'general';o.forEach(x=>x.last=x.v===ls);return o;}
-  if(step==='verb'){
-    // the fixed list, plus any extra word from your synced action-word list, in its colour
-    let aw=[];try{aw=(ACTION_WORDS||[]).filter(x=>x&&x.w);}catch(e){}
-    const col={};aw.forEach(x=>{col[x.w]=x.c;});
-    const words=CAP_VERBS.concat(aw.map(x=>x.w).filter(w=>CAP_VERBS.indexOf(w)<0));
-    let v=(c.area==='work'?['SAY'].concat(words):words).concat(['—']);
-    const f=(c.filter||'').toUpperCase();
-    return v.map(x=>({v:x,l:x==='SAY'?'SAY':x==='—'?'No word':x,d:x==='SAY'?'a point to deliver':'',col:col[x]||null,last:L.verb===x,dim:f&&!(x.indexOf(f)===0)}));}
-  if(step==='when'){const o=[{v:'today',l:'Today'},{v:'tomorrow',l:'Tomorrow'},{v:'week',l:'This week'},{v:'sticky',l:'Sticky'},{v:'date',l:c.date?new Date(c.date+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'Date…'}];
-    o.forEach(x=>x.last=(c.preDate?x.v==='date':L.when===x.v));return o;}
-  if(step==='grades')return getGrades().map(g=>({v:g,l:g,on:!c.grades||c.grades.indexOf(g)>=0}));
+function _capAllWords(){return['SAY'].concat(..._CAP_GROUPS.map(g=>g[1]),(function(){try{return(ACTION_WORDS||[]).map(x=>x.w);}catch(e){return[];}})());}
+// "WORD: rest" → {verb, rest}
+function _capSplit(t){const m=/^\s*([A-Z]{2,12}):\s*/.exec(t||'');if(m&&_capAllWords().indexOf(m[1])>=0)return{verb:m[1],rest:(t||'').slice(m[0].length)};return{verb:null,rest:t||''};}
+function _capTiles(){
+  const c=_cap;
+  if(c.tab==='work')return getContexts().map(x=>({v:x.id,l:x.name,col:x.color}));
+  if(c.tab==='personal')return _slOmniCats().map(x=>({v:x.id,l:x.name,col:x.color}));
+  if(c.tab==='idea')return _slIdeaCats().map(x=>({v:x,l:x}));
   return[];
 }
-function _capQ(step){return{kind:'New…',area:'Task for…',cat:'Category',pcat:'Category',icat:'Idea about…',sub:'Class',verb:'Action',text:_cap.kind==='idea'?'The idea':_cap.kind==='note'?'Note':'What',when:'When',link:'Link (optional)',grades:'Grades'}[step]||'';}
-function _capCrumbs(){
-  const c=_cap,s=_capSteps(),out=[];
-  const name={kind:{task:'Task',note:'Note',idea:'Idea'}[c.kind],area:{work:'Work',personal:'Personal'}[c.area],
-    icat:c.icat,verb:c.verb==='—'?'No word':c.verb,
-    text:c.text?(c.text.length>18?c.text.slice(0,17)+'…':c.text)+(c.cat?' · '+((getContext(c.cat)||{}).name||''):c.pcat?' · '+((_slOmniCats().find(x=>x.id===c.pcat)||{}).name||''):''):''};
-  s.forEach((st,k)=>{if(k<c.i&&name[st])out.push(`<button class="cap-cr" data-back="${k}">${_capE(name[st])}</button>`);});
-  return out.join('');
-}
+function _capWhenLbl(c){return{today:'Today',tomorrow:'Tomorrow',week:'This week',sticky:'Sticky'}[c.when]||(c.date?new Date(c.date+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'Today');}
+var _CAP_CAL='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
 function _capRender(){
-  const c=_cap;if(!c)return;
-  const root=c.host.root;if(!root)return;
+  const c=_cap;if(!c)return;const root=c.host.root;if(!root)return;
   if(c.done){root.innerHTML=`<div class="cap-ok">${_capE(c.done)}${c.doneSub?`<small>${_capE(c.doneSub)}</small>`:''}</div>`;return;}
-  const step=_capStep();
-  let h=`<div class="cap-h">${_capCrumbs()}<span class="cap-cr cur">${_capQ(step)}</span><button class="cap-x" data-act="close" title="Close (Esc)">Close</button></div>`;
-  if(step==='text'||step==='link'){
-    const main=!c.host.pip&&step==='text'&&c.kind==='task'&&c.area==='work';
-    const ph=step==='link'?'https://… (Enter to save, or leave empty)':c.kind==='idea'?'Write the idea…':c.kind==='note'?'Write the note…':(c.verb&&c.verb!=='—'&&c.verb!=='SAY'?c.verb+': ':'')+'what…'+(main?' (@ tags a student)':'');
-    h+=`<input class="cap-in" id="${main?'qc-input':'cap-in'}" autocomplete="off" placeholder="${_capE(ph)}" value="${_capE(step==='link'?c.link||'':c.text||'')}">`;
-    if(main)h+=`<div id="qc-at-sug" class="at-sug in-flow" style="display:none"></div><div id="cap-stu"></div>`;
-    if(step==='text'&&c.kind==='task'){
-      const vo=_capOpts('verb');c.filter='';
-      h=h.replace('<input class="cap-in"',`<div class="cap-q">Action <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional)</span></div><div class="cap-vw">${vo.filter(x=>x.v!=='—').map(x=>`<button class="cap-v${x.v===c.verb?' on':''}" data-verb="${_capE(x.v)}"${x.col?` style="--vc:${x.col}"`:''}>${_capE(x.l)}</button>`).join('')}</div><input class="cap-in"`);
-      const cats=c.area==='work'?getContexts().map(x=>({v:x.id,l:x.name,col:x.color})):_slOmniCats().map(x=>({v:x.id,l:x.name,col:x.color}));
-      const cur=c.area==='work'?c.cat:c.pcat;
-      if(cats.length)h+=`<div class="cap-q" style="margin-top:12px">Category <span style="text-transform:none;letter-spacing:0;font-weight:500">(optional${c.host.pip?'':' · Alt+number'})</span></div>
-        <div class="cap-g" style="--min:104px">${cats.map((x,k)=>`<button class="cap-o${x.v===cur?' col last':''}${cur&&x.v!==cur?' dim':''}" data-cat="${_capE(x.v)}"${x.v===cur&&x.col?` style="background:${x.col}"`:''}><b>${k<9?k+1:''}</b>${x.col&&x.v!==cur?`<i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${x.col};margin-right:6px;flex-shrink:0"></i>`:''}${_capE(x.l)}</button>`).join('')}</div>`;
-      const ctx=c.area==='work'&&c.cat&&getContext(c.cat);
-      if(ctx&&ctx.kind==='teaching'){const o=_capOpts('sub');
-        h+=`<div class="cap-q" style="margin-top:10px">Class</div><div class="cap-g" style="--min:84px">${o.map(x=>`<button class="cap-o${x.v===(c.sub||'general')?' last':''}" data-sub="${_capE(x.v)}">${_capE(x.l)}</button>`).join('')}</div>`;}
-    }
-    if(c.kind==='note'){const m=_capMeetingNow();if(!c.noteTo)c.noteTo=m?'meeting':'day';
-      h+=`<div class="cap-row cap-tgt">→ ${c.noteTo==='meeting'&&m?'Meeting points · <b>'+_capE(m.title)+'</b>':'Today\'s notes'}${m?` <button data-act="noteto">Switch to ${c.noteTo==='meeting'?'today\'s notes':'meeting points'}</button>`:''}</div>`;}
-    h+=`<div class="cap-row"><button class="cap-btn" data-act="next">${step==='link'||c.kind==='note'||(c.kind==='task'&&c.verb==='SAY'&&_capSteps().indexOf('grades')<0)?'Save':'Next'} ⏎</button><button class="cap-btn sec" data-act="back">Back</button></div>`;
-  }else if(step==='grades'){
-    h+=`<div class="cap-g" style="--min:70px">${_capOpts('grades').map((o,k)=>`<button class="cap-o${o.on?' last':' dim'}" data-g="${_capE(o.v)}"><b>${k+1}</b>${_capE(o.l)}</button>`).join('')}</div>
-      <div class="cap-row"><button class="cap-btn" data-act="save">Save for tutors ⏎</button></div>`;
-  }else{
-    const o=_capOpts(step),min=step==='verb'?'92px':step==='when'?'96px':(step==='kind'||step==='area')?'110px':'118px';
-    h+=`<div class="cap-g" style="--min:${min}">${o.map((x,k)=>`<button class="cap-o${x.big?' big':''}${x.col?' col':''}${x.last?' last':''}${x.dim?' dim':''}" data-v="${_capE(x.v)}"${x.col?` style="background:${x.col}"`:''}><b>${k<9?k+1:k===9?0:''}</b><span>${_capE(x.l)}${x.d?`<small>${_capE(x.d)}</small>`:''}</span></button>`).join('')}</div>`;
-    if(step==='when')h+=`<input type="date" id="cap-date" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px" value="${c.date||''}">`;
-    if(step==='verb')h+=`<div class="cap-k">Type to filter${c.filter?` · <b>${_capE(c.filter)}</b>`:''} · Enter picks the first match</div>`;
+  const doc=root.ownerDocument,had=doc.activeElement&&doc.activeElement.classList&&doc.activeElement.classList.contains('cap-in')?doc.activeElement:null;
+  const caret=had?had.selectionStart:null,which=had?had.dataset.f:null;
+  const tabs=[['work','Work'],['personal','Personal'],['note','Note'],['idea','Idea']];
+  let h=`<div class="cap-tabs${c.nudge?' nudge':''}">${tabs.map(([v,l])=>`<button class="cap-tab${c.tab===v?' on':''}" data-tab="${v}">${l}</button>`).join('')}<button class="cap-x" data-act="close" title="Close (Esc)">Close</button></div>`;
+  const main=!c.host.pip&&c.tab==='work';
+  const ph=!c.tab?'Pick Work, Personal, Note or Idea, then type…':c.tab==='idea'?'Write the idea…':c.tab==='note'?'Write the note…':'What… '+(main?'(@ tags a student)':'');
+  h+=`<input class="cap-in" data-f="text" id="${main?'qc-input':'cap-in'}" autocomplete="off" placeholder="${_capE(ph)}" value="${_capE(c.text)}">`;
+  if(main)h+=`<div id="qc-at-sug" class="at-sug in-flow" style="display:none"></div><div id="cap-stu"></div>`;
+  if(c.tab==='idea')h+=`<input class="cap-in cap-link" data-f="link" autocomplete="off" placeholder="Link (optional)" value="${_capE(c.link)}">`;
+  if(c.tab==='note'){const m=_capMeetingNow();if(!c.noteTo)c.noteTo=m?'meeting':'day';
+    h+=`<div class="cap-row cap-tgt">→ ${c.noteTo==='meeting'&&m?'Meeting points · <b>'+_capE(m.title)+'</b>':'Today\'s notes'}${m?` <button data-act="noteto">Switch to ${c.noteTo==='meeting'?'today\'s notes':'meeting points'}</button>`:''}</div>`;}
+  if(c.tab==='work'||c.tab==='personal'){
+    const cur=_capSplit(c.text).verb;
+    h+=`<div class="cap-aw">${_capWords().map(([g,ws])=>`<span class="cap-awg"><i>${g}</i>${ws.map(w=>`<button class="cap-w${w===cur?' on':''}" data-verb="${w}">${w}</button>`).join('')}</span>`).join('')}</div>`;
+    const wl=c.when==='sticky'?'Sticky':'Today',other=c.when!=='today'&&c.when!=='sticky';
+    h+=`<div class="cap-day"><button class="cap-dp${other?'':' on'}" data-act="tsw" title="Tap: Today / Sticky">${other?'Today':wl}</button>${other?`<span class="cap-dsel">${_capE(_capWhenLbl(c))}<button data-act="dclr" title="Back to Today">×</button></span>`:''}<button class="cap-cal" data-act="cal" title="Another day">${_CAP_CAL}</button>${c.menu?`<span class="cap-menu"><button data-when="tomorrow">Tomorrow</button><button data-when="week">This week</button><button data-act="pick">Pick a date…</button></span>`:''}<input type="date" id="cap-date" class="cap-hid" value="${c.date||''}"></div>`;
   }
-  if(step!=='text'&&step!=='link')h+=`<div class="cap-k">${step==='verb'?'':'Number keys pick · '}Enter = highlighted · Esc closes · Backspace goes back</div>`;
+  // bottom: tiles (save on tap), or the extra Work steps
+  if(c.mode==='sub'){
+    const o=[];try{const gn=g=>parseInt(String(g).replace(/\D/g,''))||0;
+      classesForContext().slice().sort((a,b)=>gn(a.grade)-gn(b.grade)||String(a.name).localeCompare(String(b.name))).forEach(cl=>o.push({v:cl.id,l:cl.name}));
+      getGrades().forEach(g=>o.push({v:g,l:g+' prep'}));}catch(e){}
+    o.push({v:'general',l:'General'});
+    h+=`<div class="cap-q">${_capE((getContext(c.pend)||{}).name||'')} · which class?</div><div class="cap-tiles">${o.map((x,k)=>`<button class="cap-tile" data-sub="${_capE(x.v)}"><b>${k<9?k+1:''}</b>${_capE(x.l)}</button>`).join('')}</div>`;
+  }else if(c.mode==='grades'){
+    const all=getGrades();
+    h+=`<div class="cap-q">Tutors · which grades?</div><div class="cap-tiles">${all.map((g,k)=>`<button class="cap-tile${!c.grades||c.grades.indexOf(g)>=0?' sel':' off'}" data-g="${_capE(g)}"><b>${k+1}</b>${_capE(g)}</button>`).join('')}</div><div class="cap-row"><button class="cap-btn" data-act="gsave">Save for tutors ⏎</button></div>`;
+  }else{
+    const t=_capTiles();
+    if(t.length)h+=`<div class="cap-tiles">${t.map((x,k)=>`<button class="cap-tile${x.col?' col':''}" data-cat="${_capE(x.v)}"${x.col?` style="background:${x.col}"`:''}><b>${k<9?k+1:''}</b>${_capE(x.l)}</button>`).join('')}</div>`;
+    if(c.tab)h+=`<div class="cap-k">${t.length?'Tap a category to save'+(!c.host.pip&&matchMedia('(pointer:fine)').matches?' (Alt+number)':'')+' · ':''}Enter saves${t.length?' with no category':''}${matchMedia('(pointer:fine)').matches?' · Esc closes':''}</div>`;
+  }
   root.innerHTML=h;
-  const inp=root.querySelector('.cap-in');
-  if(inp){inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(e){}
-    setTimeout(()=>{if(_cap&&inp.isConnected&&inp.ownerDocument.activeElement!==inp)inp.focus();},250);   // after the sheet slides in
-    if(inp.id==='qc-input'){inp.addEventListener('input',()=>{c.text=inp.value;try{_atRender('qc-input','qc-at-sug');}catch(e){}_capStudent();});_capStudent();}
-    else inp.addEventListener('input',()=>{if(step==='link')c.link=inp.value;else c.text=inp.value;});}
-  else{try{root.focus({preventScroll:true});}catch(e){root.focus();}}
+  const tgt=root.querySelector(`.cap-in[data-f="${which||'text'}"]`)||root.querySelector('.cap-in');
+  if(tgt){tgt.focus();try{const p=caret!=null&&which===tgt.dataset.f?caret:tgt.value.length;tgt.setSelectionRange(p,p);}catch(e){}
+    setTimeout(()=>{if(_cap&&tgt.isConnected&&tgt.ownerDocument.activeElement!==tgt&&!_cap.mode)tgt.focus();},250);}
+  root.querySelectorAll('.cap-in').forEach(inp=>inp.addEventListener('input',()=>{
+    if(inp.dataset.f==='link'){c.link=inp.value;return;}
+    c.text=inp.value;
+    if(inp.id==='qc-input'){try{_atRender('qc-input','qc-at-sug');}catch(e){}_capStudent();}
+    const v=_capSplit(c.text).verb;root.querySelectorAll('.cap-w').forEach(b=>b.classList.toggle('on',b.dataset.verb===v));
+  }));
+  if(main)_capStudent();
 }
-// @student in a Work task: offer "Note on <student>" (saved to the student's notes, as before)
 function _capStudent(){
   const c=_cap,box=c&&c.host.root.querySelector('#cap-stu');if(!box)return;
   let hit=null;try{hit=detectStudentInText(c.text||'');}catch(e){}
   c.tag=hit||null;
   box.innerHTML=hit?`<button class="cap-stu" data-act="stunote">Note on ${_capE(hit.student)}${hit.tutor?' · tutor '+_capE(hit.tutor):''}</button>`:'';
 }
-function _capPick(step,v){
-  const c=_cap;
-  if(step==='kind'){c.kind=v;if(v!=='task'){c.area=null;}}
-  else if(step==='area')c.area=v;
-  else if(step==='cat')c.cat=v;
-  else if(step==='pcat')c.pcat=v;
-  else if(step==='icat')c.icat=v;
-  else if(step==='sub')c.sub=v;
-  else if(step==='verb'){c.verb=v;c.filter='';}
-  else if(step==='when'){
-    if(v==='date'){const d=c.host.root.querySelector('#cap-date');if(d){d.onchange=()=>{if(d.value){c.when='date';c.date=d.value;_capSave();}};try{d.showPicker();}catch(e){d.style.cssText='display:block;margin-top:8px';d.focus();}}return;}
-    c.when=v;_capSave();return;
-  }
-  c.i=_capSteps().indexOf(step)+1;_capRender();
+function _capVerb(w){const c=_cap,sp=_capSplit(c.text);c.text=(sp.verb===w?'':w+': ')+sp.rest;_capRender();
+  const i=c.host.root.querySelector('.cap-in[data-f="text"]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}}
+function _capTab(v){const c=_cap;c.tab=v;c.nudge=false;c.mode=null;c.menu=false;if(v!=='work')c.tag=null;_capRender();}
+function _capNudge(){const c=_cap;c.nudge=true;_capRender();setTimeout(()=>{if(_cap===c){c.nudge=false;_capRender();}},700);}
+// tapping a tile: save with that category (Work teaching categories ask for the class first; SAY to tutors asks for grades)
+function _capTile(v){
+  const c=_cap;if(!c.tab){_capNudge();return;}
+  if(!(c.text||'').trim()&&c.tab!=='note'){c.host.root.querySelector('.cap-in')?.focus();return;}
+  if(c.tab==='work'){const ctx=getContext(v),say=_capSplit(c.text).verb==='SAY';
+    if(say&&ctx&&ctx.deliver==='tutor_email'&&!c.tag){c.pend=v;c.mode='grades';c.grades=null;_capRender();return;}
+    if(!say&&ctx&&ctx.kind==='teaching'){c.pend=v;c.mode='sub';_capRender();return;}
+    _capSave(v,null);return;}
+  _capSave(v,null);
 }
-function _capNext(){
-  const c=_cap,step=_capStep();
-  if(step==='text'){const t=(c.text||'').trim();if(!t){c.host.root.querySelector('.cap-in')?.focus();return;}c.text=t;
-    const s=_capSteps();if(s.indexOf('text')===s.length-1){_capSave();return;}c.i++;_capRender();return;}
-  if(step==='link'){_capSave();return;}
-  if(step==='grades'){_capSave();return;}
-  const o=_capOpts(step);let pick=null;
-  if(step==='verb'&&c.filter)pick=o.find(x=>!x.dim);
-  if(!pick)pick=o.find(x=>x.last)||o[0];
-  if(pick)_capPick(step,pick.v);
-}
-function _capBack(k){const c=_cap;c.i=k!=null?k:Math.max(0,c.i-1);c.filter='';_capRender();}
 function _capWhenOf(c){
   const t=_todayStr();
   if(c.when==='tomorrow'){const d=new Date(t+'T00:00:00');d.setDate(d.getDate()+1);return{kind:'day',ds:_dateToStr(d)};}
@@ -42674,105 +42665,109 @@ function _capWhenOf(c){
   if(c.when==='date'&&c.date)return{kind:'day',ds:c.date,due:true};
   return{kind:'day',ds:t};
 }
-function _capFull(c){return c.verb&&c.verb!=='—'&&c.verb!=='SAY'?c.verb+': '+c.text:c.text;}
-function _capSave(){
+function _capSave(cat,sub){
   const c=_cap;if(!c)return;
-  const src=c.host.pip?'work-mini':'work-app';
-  let msg='',sub='',sent=null;
-  if(c.kind==='task'&&c.area==='work'){
-    const ctx=c.cat?getContext(c.cat):null;S.planData=S.planData||[];
-    const item={id:'qc'+Date.now(),text:_capFull(c),cat:c.cat||'',recur:null,recurDay:null,weekNum:null,time:null};
-    if(c.sub)item.sub=c.sub;
+  if(!c.tab){_capNudge();return;}
+  const text=(c.text||'').trim();if(!text){c.host.root.querySelector('.cap-in')?.focus();return;}
+  const src=c.host.pip?'work-mini':'work-app',sp=_capSplit(text);
+  let msg='',sub2='',sent=null;
+  if(c.tab==='work'){
+    const ctx=cat?getContext(cat):null,say=sp.verb==='SAY';S.planData=S.planData||[];
+    const item={id:'qc'+Date.now(),text:say?sp.rest.trim():text,cat:cat||'',recur:null,recurDay:null,weekNum:null,time:null};
+    if(sub)item.sub=sub;
     if(c.tag){item.student=c.tag.student;item.tutor=c.tag.tutor;if(c.tag.grade)item.grades=[c.tag.grade];}
-    if(c.verb==='SAY'){Object.assign(item,{say:true,scope:'sticky',date:null,day:null,archived:false});if(c.grades&&c.grades.length<getGrades().length)item.grades=c.grades;}
+    if(say){Object.assign(item,{say:true,scope:'sticky',date:null,day:null,archived:false});if(c.grades&&c.grades.length<getGrades().length)item.grades=c.grades;}
     else{const w=_capWhenOf(c);item.scope='day';
       if(w.kind==='week')_plApply(item,{kind:'week',wn:_ovWeekNumOf(_todayStr())});else if(w.kind==='sticky')_plApply(item,{kind:'sticky'});else _plApply(item,{kind:'day',ds:w.ds});
       if(w.due)item.due=w.ds;}
     S.planData.push(item);_savePlanNow();
-    try{if(c.cat){localStorage.setItem('qcLastCat',c.cat);if(c.sub)localStorage.setItem('qcLastSub_'+c.cat,c.sub);}}catch(e){}
-    msg=(c.verb==='SAY'?'Point':'Task')+' → Work'+(ctx?' · '+ctx.name:'');sub=c.verb==='SAY'?'to deliver':_capWhenLbl(c);
+    try{if(cat){localStorage.setItem('qcLastCat',cat);if(sub)localStorage.setItem('qcLastSub_'+cat,sub);}}catch(e){}
+    msg=(say?'Point':'Task')+' → Work'+(ctx?' · '+ctx.name:'');sub2=say?'to deliver':_capWhenLbl(c);
     try{if(_activeMainTab==='plan')renderWeekTasksView();}catch(e){}try{renderTimetable();}catch(e){}try{if(plIsOpen())plRender();}catch(e){}
-  }else if(c.kind==='task'){
+  }else if(c.tab==='personal'){
     const w=_capWhenOf(c);
-    sent=inboxSend({target_app:'omni',text:_capFull(c),category_hint:c.pcat||null,sticky:w.kind==='sticky',source:src,
+    sent=inboxSend({target_app:'omni',text,category_hint:cat||null,sticky:w.kind==='sticky',source:src,
       when_kind:w.kind,for_date:w.kind==='day'?w.ds:w.kind==='week'?_dateToStr(_mondayOf(new Date(_todayStr()+'T00:00:00'))):null});
-    msg='Task → Omni'+(c.pcat?' · '+((_slOmniCats().find(x=>x.id===c.pcat)||{}).name||''):'');sub=_capWhenLbl(c);
-  }else if(c.kind==='idea'){
-    sent=inboxSend({target_app:'writer',text:c.text,category_hint:c.icat||null,link:(c.link||'').trim()||null,source:src});
-    msg='Idea → Writer · '+c.icat;
-  }else if(c.kind==='note'){
+    msg='Task → Omni'+(cat?' · '+((_slOmniCats().find(x=>x.id===cat)||{}).name||''):'');sub2=_capWhenLbl(c);
+  }else if(c.tab==='idea'){
+    sent=inboxSend({target_app:'writer',text,category_hint:cat||null,link:(c.link||'').trim()||null,source:src});
+    msg='Idea → Writer'+(cat?' · '+cat:'');
+  }else if(c.tab==='note'){
     const m=_capMeetingNow();
     if(c.noteTo==='meeting'&&m){
       try{if(typeof _mpTimer!=='undefined'&&_mpTimer)_mpFlush();}catch(e){}
       const all=_mpAll(),e=all[m.key]||{title:m.title,date:m.date,items:[]};
-      e.items=(e.items||[]).concat([{id:_mpId(),t:c.text,type:null,who:[],at:Date.now()}]);all[m.key]=e;_mpSaveAll(all);
+      e.items=(e.items||[]).concat([{id:_mpId(),t:text,type:null,who:[],at:Date.now()}]);all[m.key]=e;_mpSaveAll(all);
       try{if(_mpCur&&_mpCur.key===m.key){_mpCur.items.push(e.items[e.items.length-1]);_mpRender();}}catch(x){}
-      msg='Note → '+m.title;sub='meeting points';
+      msg='Note → '+m.title;sub2='meeting points';
     }else{
-      const a=_dnAll(),d=_todayStr();a[d]=(a[d]||[]).concat([{id:'dn'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:c.text}]);_dnSave(a);
+      const a=_dnAll(),d=_todayStr();a[d]=(a[d]||[]).concat([{id:'dn'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:text}]);_dnSave(a);
       try{if(_dnDay===d)_dnRender();}catch(x){}
       msg='Note → Today\'s notes';
     }
   }
-  _capRemember({kind:c.kind,area:c.area||_capLast().area,cat:c.cat||_capLast().cat,pcat:c.pcat||_capLast().pcat,icat:c.icat||_capLast().icat,verb:c.verb||_capLast().verb,when:c.when&&c.when!=='date'?c.when:_capLast().when});
+  if(!c.host.pip)_capRemember({tab:c.tab});
   const finish=(queued)=>{
-    const s=sub+(queued?(sub?' · ':'')+'will send when online':'');
+    const s=sub2+(queued?(sub2?' · ':'')+'will send when online':'');
     if(c.host.pip){c.done=msg;c.doneSub=s;_capRender();setTimeout(()=>{if(_cap===c)capClose();},1300);}
     else{capClose();showToastMsg(msg+(s?' · '+s:''),queued?'#b45309':'#16a34a');}
   };
   if(sent)sent.then(ok=>finish(!ok));else finish(false);
 }
-function _capWhenLbl(c){return{today:'Today',tomorrow:'Tomorrow',week:'This week',sticky:'Sticky'}[c.when]||(c.date?new Date(c.date+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'');}
 function _capKey(e){
   const c=_cap;if(!c)return;
-  const step=_capStep(),inInput=e.target&&e.target.classList&&e.target.classList.contains('cap-in');
-  if(e.key==='Escape'){e.preventDefault();try{if(_atOpen('qc-at-sug')){_atHide('qc-at-sug');return;}}catch(x){}capClose();return;}
-  if(inInput){
-    if(e.altKey&&/^Digit[1-9]$/.test(e.code||'')&&step==='text'&&c.kind==='task'){e.preventDefault();
-      const cats=c.area==='work'?getContexts():_slOmniCats(),x=cats[+e.code.slice(5)-1];if(x)_capSetCat(x.id);return;}
-    if(e.key==='Enter'){try{if(_atOpen('qc-at-sug')){_atPickFirst('qc-input','qc-at-sug');e.preventDefault();return;}}catch(x){}e.preventDefault();_capNext();}
-    else if(e.key==='Backspace'&&!e.target.value){e.preventDefault();_capBack();}
-    return;
+  if(e.key==='Escape'){e.preventDefault();try{if(_atOpen('qc-at-sug')){_atHide('qc-at-sug');return;}}catch(x){}
+    if(c.menu){c.menu=false;_capRender();return;}if(c.mode){c.mode=null;_capRender();return;}capClose();return;}
+  if(e.altKey&&!e.ctrlKey&&!e.metaKey){
+    const tk={KeyW:'work',KeyP:'personal',KeyN:'note',KeyI:'idea'}[e.code];
+    if(tk){e.preventDefault();_capTab(tk);return;}
+    if(/^Digit[1-9]$/.test(e.code||'')){e.preventDefault();const k=+e.code.slice(5)-1;
+      if(c.mode==='sub'){const b=c.host.root.querySelectorAll('[data-sub]')[k];if(b)_capSave(c.pend,b.dataset.sub);return;}
+      const x=_capTiles()[k];if(x)_capTile(x.v);return;}
   }
-  if(e.key==='Enter'){e.preventDefault();_capNext();return;}
-  if(e.key==='Backspace'){e.preventDefault();if(step==='verb'&&c.filter){c.filter=c.filter.slice(0,-1);_capRender();}else _capBack();return;}
-  if(step==='verb'&&/^[a-z]$/i.test(e.key)){e.preventDefault();c.filter=(c.filter||'')+e.key.toUpperCase();
-    _capRender();return;}   // no auto-pick: the rest of the word would land in the text box
-  if(/^[0-9]$/.test(e.key)){
-    const k=e.key==='0'?9:+e.key-1;
-    if(step==='grades'){const g=_capOpts('grades')[k];if(g){_capToggleGrade(g.v);}e.preventDefault();return;}
-    const o=_capOpts(step)[k];if(o){e.preventDefault();_capPick(step,o.v);}
+  if(e.key==='Enter'){
+    try{if(_atOpen('qc-at-sug')){_atPickFirst('qc-input','qc-at-sug');e.preventDefault();return;}}catch(x){}
+    e.preventDefault();
+    if(c.mode==='grades'){_capSave(c.pend,null);return;}
+    if(c.mode==='sub'){_capSave(c.pend,'general');return;}
+    _capSave(null,null);return;
+  }
+  if(c.mode&&/^[1-9]$/.test(e.key)&&!(e.target.classList&&e.target.classList.contains('cap-in'))){
+    const k=+e.key-1;
+    if(c.mode==='sub'){const b=c.host.root.querySelectorAll('[data-sub]')[k];if(b)_capSave(c.pend,b.dataset.sub);}
+    else{const g=getGrades()[k];if(g)_capToggleGrade(g);}
+    e.preventDefault();
   }
 }
-function _capSetCat(v){const c=_cap;
-  if(c.area==='work'){c.cat=c.cat===v?null:v;const ctx=c.cat&&getContext(c.cat);c.sub=ctx&&ctx.kind==='teaching'?(localStorage.getItem('qcLastSub_'+c.cat)||'general'):null;}
-  else c.pcat=c.pcat===v?null:v;
-  _capRender();}
 function _capToggleGrade(g){const c=_cap,all=getGrades();let sel=c.grades?c.grades.slice():all.slice();
   if(sel.length===all.length)sel=[g];else{const i=sel.indexOf(g);if(i>=0)sel.splice(i,1);else sel.push(g);}
   if(!sel.length)sel=all.slice();c.grades=sel;_capRender();}
 function _capClick(e){
   const c=_cap;if(!c)return;
-  const t=e.target.closest('[data-v],[data-back],[data-act],[data-g],[data-cat],[data-sub],[data-verb]');if(!t||!c.host.root.contains(t))return;
-  if(t.dataset.back!=null){_capBack(+t.dataset.back);return;}
+  const t=e.target.closest('[data-tab],[data-verb],[data-cat],[data-sub],[data-g],[data-when],[data-act]');if(!t||!c.host.root.contains(t))return;
+  if(t.dataset.tab){_capTab(t.dataset.tab);return;}
+  if(t.dataset.verb){_capVerb(t.dataset.verb);return;}
+  if(t.dataset.cat!=null){_capTile(t.dataset.cat);return;}
+  if(t.dataset.sub!=null){_capSave(c.pend,t.dataset.sub);return;}
   if(t.dataset.g!=null){_capToggleGrade(t.dataset.g);return;}
-  if(t.dataset.cat!=null){_capSetCat(t.dataset.cat);return;}
-  if(t.dataset.verb!=null){c.verb=c.verb===t.dataset.verb?null:t.dataset.verb;_capRender();return;}
-  if(t.dataset.sub!=null){c.sub=t.dataset.sub;_capRender();return;}
+  if(t.dataset.when){c.when=t.dataset.when;c.date=null;c.menu=false;_capRender();return;}
   const a=t.dataset.act;
   if(a==='close'){capClose();return;}
-  if(a==='next'){_capNext();return;}
-  if(a==='back'){_capBack();return;}
-  if(a==='save'){_capSave();return;}
+  if(a==='tsw'){c.when=c.when==='today'?'sticky':'today';c.date=null;c.menu=false;_capRender();return;}
+  if(a==='dclr'){c.when='today';c.date=null;_capRender();return;}
+  if(a==='cal'){c.menu=!c.menu;_capRender();return;}
+  if(a==='pick'){const d=c.host.root.querySelector('#cap-date');if(d){d.onchange=()=>{if(d.value){c.when='date';c.date=d.value;c.menu=false;_capRender();}};
+    try{d.showPicker();}catch(x){d.classList.remove('cap-hid');d.focus();}}return;}
+  if(a==='gsave'){_capSave(c.pend,null);return;}
   if(a==='noteto'){c.noteTo=c.noteTo==='meeting'?'day':'meeting';_capRender();return;}
-  if(a==='stunote'){const name=c.tag.student,ctx=(typeof _liveClassName==='function')?_liveClassName():'';capClose();
-    addStudentNote(name,(c.text||'').trim(),ctx).then(ok=>showToastMsg(ok?('Noted · '+name):('Saved offline · '+name),ok?'#0f766e':'#b45309'));return;}
-  if(t.dataset.v!=null)_capPick(_capStep(),t.dataset.v);
+  if(a==='stunote'){const name=c.tag.student,ctx=(typeof _liveClassName==='function')?_liveClassName():'';const tx=(c.text||'').trim();capClose();
+    addStudentNote(name,tx,ctx).then(ok=>showToastMsg(ok?('Noted · '+name):('Saved offline · '+name),ok?'#0f766e':'#b45309'));return;}
 }
-// host = {root, pip, onClose}
+// host = {root, pip, onClose}; the app opens on Work, the mini window opens with nothing picked
 function capOpen(host,pre){
   pre=pre||{};
-  _cap={host,i:0,kind:null,area:null,cat:null,sub:null,verb:null,text:'',when:null,date:pre.date||null,preDate:!!pre.date,pcat:null,icat:null,link:'',noteTo:null,grades:null,filter:'',tag:null};
+  _cap={host,tab:host.pip?null:'work',text:'',link:'',when:pre.date&&pre.date!==_todayStr()?'date':'today',date:pre.date&&pre.date!==_todayStr()?pre.date:null,
+    noteTo:null,mode:null,pend:null,grades:null,tag:null,menu:false,nudge:false};
   const r=host.root;r.classList.add('cap');r.classList.toggle('dark',!!host.pip);r.tabIndex=-1;
   if(!r._capWired){r.addEventListener('click',e=>_capClick(e));r.addEventListener('keydown',e=>_capKey(e));r._capWired=1;}
   _slLoad();
@@ -42787,8 +42782,7 @@ function openQuickCapture(pre){
   capOpen({root,pip:false,onClose:()=>{document.getElementById('qc-backdrop').classList.remove('open');sh.classList.remove('open');}},pre);
 }
 function closeQuickCapture(){if(_cap&&!_cap.host.pip)capClose();else{document.getElementById('qc-backdrop')?.classList.remove('open');document.getElementById('qc-sheet')?.classList.remove('open');}}
-// older callers (planner ＋ on another day) preset the date
-function qcPickDate(v){if(_cap&&v&&v!==_todayStr()){_cap.date=v;_cap.preDate=true;}}
+function qcPickDate(v){if(_cap&&v&&v!==_todayStr()){_cap.when='date';_cap.date=v;_capRender();}}
 </script>
 
 
