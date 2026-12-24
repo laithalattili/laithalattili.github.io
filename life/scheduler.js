@@ -499,6 +499,11 @@ const SCHEDULER = {
     return plans;
   },
 
+  // Finished = every page read (or closed by hand). Passing the planned dates is not finishing:
+  // a book you are behind on stays open until its pages are done.
+  readFinished(s) { return !!s && (!!s.closed || (!!s.pages && (s.furthest || 0) >= parseInt(s.pages))); },
+  isFinished(s, today) { return !!s && (!!s.closed || (s.reviewEnd < today && this.readFinished(s))); },
+
   // Open plan days from before this week (these are what a weekly re-plan clears).
   olderOpen(s) {
     const ws = this.weekStartOf(this.formatDate(new Date()));

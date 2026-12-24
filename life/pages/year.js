@@ -100,7 +100,7 @@ PAGES._yearRender = (container, app) => {
   const expectedPct = Math.round((daysElapsed / 365) * 100);
   const actualPct = totalPages > 0 ? Math.min(100, Math.round((pagesReadThisYear / totalPages) * 100)) : 0;
   const onTrack = actualPct >= expectedPct - 5;
-  const completed = curSched.filter(s => s.closed || s.reviewEnd < today).length;
+  const completed = curSched.filter(s => SCHEDULER.isFinished(s, today)).length;
 
   // Which years are open: remembered per year. This year starts open, the others closed.
   const collapseKey = 'llm_year_collapse';
@@ -116,7 +116,7 @@ PAGES._yearRender = (container, app) => {
   const renderYearSection = (year, schedule, isPast, isFuture) => {
     const open = isOpen(year);
     const yearTotal = schedule.reduce((s, b) => s + (b.pages || 0), 0);
-    const yearCompleted = schedule.filter(s => s.reviewEnd < today || s.closed).length;
+    const yearCompleted = schedule.filter(s => isPast || SCHEDULER.isFinished(s, today)).length;
     const lastEnd = schedule.length ? schedule.map(s => s.readEnd).sort().pop() : null;
     const kind = isPast ? 'past' : isFuture ? 'future' : 'current';
     const label = isPast ? 'Past' : isFuture ? (year === currentYear + 1 ? 'Next year' : 'Later') : 'This year';
@@ -191,9 +191,11 @@ PAGES._yearRender = (container, app) => {
     const runsInto = !isPast && !s.closed && s.reviewEnd && parseInt(s.reviewEnd.slice(0, 4)) > year ? parseInt(s.reviewEnd.slice(0, 4)) : null;
     // For past years, treat all books as done regardless of book.status
     const closedNoReview = !!s.closed && !(s.plan || []).length;
-    const isReading = !isPast && !s.closed && s.readStart <= today && s.readEnd >= today;
-    const isReview = !isPast && !closedNoReview && s.reviewStart <= today && s.reviewEnd >= today;
-    const isDone = isPast || closedNoReview || s.reviewEnd < today;
+    // Behind = its planned days have passed but pages are still unread: still open, not done.
+    const isBehind = !isPast && !SCHEDULER.readFinished(s) && s.reviewEnd < today;
+    const isReading = (!isPast && !s.closed && s.readStart <= today && s.readEnd >= today) || isBehind;
+    const isReview = !isPast && !closedNoReview && !isBehind && s.reviewStart <= today && s.reviewEnd >= today;
+    const isDone = isPast || closedNoReview || (s.reviewEnd < today && !isBehind);
     const isMain = !!s.isMain;
     const isActive = isReading || isReview;
     const bookLogs = app.readingLog.filter(l => l.book_id === s.bookId && !l.is_review);
@@ -239,7 +241,7 @@ PAGES._yearRender = (container, app) => {
               ${ownQ && !isDone ? `<div class="own-sum">${esc(SCHEDULER.ownScheduleSummary(ownQ, app.phases))}</div>` : ''}
             </div>
             <div style="display:flex;gap:0.3rem;flex-shrink:0;align-items:center;">
-              ${isReading ? '<div class="tag">Reading</div>' : ''}
+              ${isReading ? (isBehind ? '<div class="tag">Behind</div>' : '<div class="tag">Reading</div>') : ''}
               ${isReview ? '<div class="tag gray">Review</div>' : ''}
               ${isDone ? '<div class="tag green">Done</div>' : ''}
               ${!isDone ? `<button class="icon-btn" style="font-size:0.74rem;color:var(--green);" data-action="mark-complete" data-queue-id="${s.queueId}" data-book-id="${s.bookId}" data-pages="${s.pages||0}" title="Mark as complete">✓</button>` : ''}
@@ -256,7 +258,7 @@ PAGES._yearRender = (container, app) => {
             </div>
             <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.74rem;color:var(--text3);">
               <span>${pct}% · ${pagesRead}p read</span>
-              <span>${isDone ? 'Complete' : isReading ? `Finish ${SCHEDULER.formatDateShort(s.readEnd)}` : isFuture || !isReview ? `Start ${SCHEDULER.formatDateShort(s.readStart)}` : ''}</span>
+              <span>${isDone ? 'Complete' : isBehind ? 'Behind plan · moves forward at the weekly re-plan' : isReading ? `Finish ${SCHEDULER.formatDateShort(s.readEnd)}` : isFuture || !isReview ? `Start ${SCHEDULER.formatDateShort(s.readStart)}` : ''}</span>
             </div>
           </div>
 
@@ -699,7 +701,7 @@ function renderYearProgressBar(year, schedule, app) {
   if (!schedule.length) return '';
   const totalPages = schedule.reduce((s,b) => s+(b.pages||0), 0);
   const today = SCHEDULER.formatDate(new Date());
-  const done = schedule.filter(s => s.reviewEnd < today).length;
+  const done = schedule.filter(s => SCHEDULER.isFinished(s, today)).length;
   const pct = schedule.length > 0 ? Math.round((done/schedule.length)*100) : 0;
   return `
     <div style="margin-top:0.5rem;padding:0.875rem 1rem;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);">
