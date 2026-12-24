@@ -3440,7 +3440,8 @@ function getTasksFor(dayOffset){
   }
 
   // Gym is shown in Today's Habits only — not in the tasks section
-  res.sort((a,b)=>a.tier!==b.tier?a.tier-b.tier:a.urg&&!b.urg?-1:!a.urg&&b.urg?1:0);
+  // ticked tasks go to the bottom of every list, in the order they were ticked (latest last)
+  res.sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.done&&b.done?((+localStorage.getItem('omni_dt_'+a.dk)||0)-(+localStorage.getItem('omni_dt_'+b.dk)||0)):0)||(a.tier!==b.tier?a.tier-b.tier:a.urg&&!b.urg?-1:!a.urg&&b.urg?1:0));
   return res;
 }
 
@@ -4313,11 +4314,14 @@ function _prioSortRuns(parent){
   const kids=[...parent.children];let run=[];
   const flush=()=>{
     if(run.length>1){
-      const mov=run.filter(r=>!_prioRowDone(r));
-      const sorted=mov.map((r,i)=>({r,i,p:_prioRowPrio(r),k:_awRowRank(r)})).sort((a,b)=>(b.p-a.p)||(a.k-b.k)||(a.i-b.i)).map(x=>x.r);
-      if(sorted.some((r,i)=>r!==mov[i])){
-        const marks=mov.map(r=>{const c=document.createComment('p');parent.insertBefore(c,r);return c;});
-        mov.forEach(r=>r.remove());
+      // open tasks by priority, then every ticked task at the bottom in the order it was ticked (latest last)
+      const open=run.filter(r=>!_prioRowDone(r)),dn=run.filter(r=>_prioRowDone(r));
+      const tick=r=>{const i=_prioRowInfo(r);try{return +localStorage.getItem('omni_dt_'+(i&&i.dk))||0;}catch(e){return 0;}};
+      const sorted=open.map((r,i)=>({r,i,p:_prioRowPrio(r),k:_awRowRank(r)})).sort((a,b)=>(b.p-a.p)||(a.k-b.k)||(a.i-b.i)).map(x=>x.r)
+        .concat(dn.map((r,i)=>({r,i,t:tick(r)})).sort((a,b)=>(a.t-b.t)||(a.i-b.i)).map(x=>x.r));
+      if(sorted.some((r,i)=>r!==run[i])){
+        const marks=run.map(r=>{const c=document.createComment('p');parent.insertBefore(c,r);return c;});
+        run.forEach(r=>r.remove());
         marks.forEach((c,i)=>{parent.insertBefore(sorted[i],c);c.remove();});
       }
     }
