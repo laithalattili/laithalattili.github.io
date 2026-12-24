@@ -911,7 +911,8 @@ const APP = {
       const book = qItem.book;
       let correctStatus;
       if (s.closed && !(s.reviewStart <= today && s.reviewEnd >= today && s.plan.length)) correctStatus = 'completed';
-      else if (s.reviewEnd < today)                                                    correctStatus = 'completed';
+      else if (s.reviewEnd < today && SCHEDULER.readFinished(s))                       correctStatus = 'completed';
+      else if (s.reviewEnd < today)                                                    correctStatus = 'reading';   // behind, not finished
       else if (s.reviewStart <= today && s.reviewEnd >= today)                    correctStatus = 'review';
       else if (s.readStart <= today && s.readEnd >= today)                        correctStatus = 'reading';
       else                                                                        correctStatus = 'to-read';
