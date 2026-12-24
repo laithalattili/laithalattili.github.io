@@ -3523,7 +3523,7 @@ async function _doneFlushQueue(){
 }
 // Single entry point for every done-state write
 function setDone(key,val){
-  try{localStorage.setItem(key,val?'1':'0');}catch(e){}
+  try{localStorage.setItem(key,val?'1':'0');if(val)localStorage.setItem('omni_dt_'+key,String(Date.now()));else localStorage.removeItem('omni_dt_'+key);}catch(e){}
   _doneQueueAdd(key,val);
   supaFrom('task_done').upsert({key,done:!!val,updated_at:new Date().toISOString()},{onConflict:'key'})
     .then(({error})=>{if(!error)_doneQueueClear(key);},()=>{});
@@ -9730,7 +9730,7 @@ function renderProjects(){
       ${sec('active')}${sec('paused','Paused')}${sec('done','Done')}</div>`;
     return;
   }
-  const ts=_pjTasks(p.id),open=ts.filter(t=>!_pjDone(t)),dn=ts.filter(t=>_pjDone(t)),st=p.status||'active';
+  const ts=_pjTasks(p.id),open=ts.filter(t=>!_pjDone(t)),dn=_byTick(ts.filter(t=>_pjDone(t)),t=>_pjKey(t)||''),st=p.status||'active';
   const row=t=>{const k=_pjKey(t),d=_pjDone(t);
     return`<div class="pj-t${d?' done':''}">${k?`<input type="checkbox" ${d?'checked':''} onchange="pjTick('${t.id}')" aria-label="Done">`:'<span class="pj-rep">↻</span>'}
       <div class="pj-tt" onclick="openEditTask('${t.id}')">${_oplTextHtml(t.text)}<span class="pj-when">${_pjE(_pjWhen(t))}</span></div></div>`;};
@@ -9958,6 +9958,8 @@ function oplNav(dir){
 function _oplMon(off){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)+7*(off||0));return _ld(d);}
 function _oplDay(){return _addDays(todayStr(),_opl.dOff);}
 function _oplDayLbl(ds,long){const d=new Date(ds+'T12:00:00');return long?['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()]+' '+d.getDate()+' '+MN[d.getMonth()]:DS[d.getDay()]+' '+d.getDate();}
+function _doneAt(k){try{return +localStorage.getItem('omni_dt_'+k)||0;}catch(e){return 0;}}
+function _byTick(list,key){return list.map((x,n)=>({x,n,t:_doneAt(key(x))})).sort((a,b)=>a.t-b.t||a.n-b.n).map(o=>o.x);}
 function _oplDone(k){try{return localStorage.getItem(k)==='1';}catch(e){return false;}}
 // ── Personal tasks (same rules as the Day view) ──
 function _oplPOnDay(t,ds){
@@ -10112,7 +10114,7 @@ function _oplListHtml(list,c){
   return block(a)+(b.length?'<div class="opl-stlbl">📌 Sticky</div>'+block(b):'');
 }
 function _oplSecHtml(c,isSec){
-  const live=_oplSort(c.items.filter(x=>!x.done)),dn=c.items.filter(x=>x.done);
+  const live=_oplSort(c.items.filter(x=>!x.done)),dn=_byTick(c.items.filter(x=>x.done),x=>x.dk);
   const open=!!_oplDoneOpen[c.id],tag=isSec?'div':'section';
   const reclose=c.kind==='day'&&c.past&&_opl.wOff===0&&_oplPastOpen[c.ds]?` <button class="opl-fold" onclick="event.stopPropagation();delete _oplPastOpen['${c.ds}'];oplRender()" title="Fold this day">⇤</button>`:'';
   const canAdd=c.kind!=='ov'&&!c.work&&_opl.src!=='work';
@@ -10120,7 +10122,7 @@ function _oplSecHtml(c,isSec){
     <header><b>${c.title}</b>${reclose}<span class="opl-n">${live.length||''}</span>${c.sub?`<div class="opl-sub">${c.sub}</div>`:''}</header>
     ${c.kind==='day'?`<div class="opl-habw" data-hab="${c.ds}">${_oplHabHTML(c.ds)}</div>`:''}
     <div class="opl-list">${_oplListHtml(live,c)||(c.kind==='ov'?'':'<div class="opl-empty">—</div>')}</div>
-    ${dn.length?`<button class="opl-donebtn" onclick="_oplDoneOpen['${c.id}']=${!open};oplRender()">${open?'▾':'▸'} Done · ${dn.length}</button>${open?`<div class="opl-list opl-dlist">${_oplListHtml(dn,c)}</div>`:''}`:''}
+    ${dn.length?`<button class="opl-donebtn" onclick="_oplDoneOpen['${c.id}']=${!open};oplRender()">${open?'▾':'▸'} Done · ${dn.length}</button>${open?`<div class="opl-list opl-dlist">${dn.map(x=>_oplCard(x,c)).join('')}</div>`:''}`:''}
     ${canAdd?`<input class="opl-add" placeholder="＋ Add" aria-label="Add a personal task" onkeydown="if(event.key==='Enter'){oplAdd('${c.id}',this.value);this.value='';}">`:''}
   </${tag}>`;
 }
