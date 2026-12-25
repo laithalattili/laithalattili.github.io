@@ -42264,7 +42264,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v315';
+const APP_BUILD='v316';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
@@ -42483,10 +42483,13 @@ var _CAP_CSS=`.cap{--bg:#fff;--fg:#212529;--mut:#868e96;--ln:#e9ecef;--chip:#f1f
 @keyframes capnudge{0%,100%{transform:none}50%{transform:translateY(-3px);box-shadow:0 0 0 2px var(--acc)}}
 .cap .cap-tabs .cap-x{margin-left:auto}
 .cap .cap-link{margin-top:6px;font-size:14px;padding:8px 12px}
-.cap .cap-aw{display:flex;flex-wrap:wrap;gap:2px 12px;margin:9px 0 2px;line-height:1.2}
-.cap .cap-awg{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 1px}
-.cap .cap-awg i{font:600 10px/1 system-ui,sans-serif;font-style:normal;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin-right:4px}
-.cap .cap-w{border:none;background:none;padding:4px 4px;font:700 11.5px/1 system-ui,sans-serif;letter-spacing:.02em;color:var(--chipfg);cursor:pointer;border-radius:5px}
+.cap .cap-aw{display:flex;flex-direction:column;gap:3px;margin:10px 0 2px}
+.cap .cap-awr{display:grid;grid-template-columns:62px 1fr;align-items:start}
+.cap .cap-awr>i{font:600 10px/23px system-ui,sans-serif;font-style:normal;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.cap .cap-awc{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:1px 4px}
+.cap .cap-w{border:none;background:none;height:23px;padding:0 7px;text-align:left;font:600 11.5px/23px system-ui,sans-serif;letter-spacing:.03em;color:var(--mut);cursor:pointer;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap .cap-w.u1{color:var(--chipfg);font-weight:700}
+.cap .cap-w.u2{color:var(--chipfg);font-weight:800;background:var(--chip)}
 .cap .cap-w:hover{background:var(--chip)}.cap .cap-w.on{background:var(--on);color:var(--onfg)}
 .cap .cap-day{display:flex;align-items:center;gap:6px;margin:8px 0 2px;position:relative;flex-wrap:wrap}
 .cap .cap-dp{border:1.5px solid var(--ln);background:var(--bg);color:var(--chipfg);font:700 12px/1 system-ui,sans-serif;padding:0 12px;min-height:30px;border-radius:15px;cursor:pointer}
@@ -42576,7 +42579,25 @@ function _capWords(){
   const g=_CAP_GROUPS.map(x=>[x[0],x[1].slice()]);
   if(_cap&&_cap.tab==='work')g[0][1].unshift('SAY');
   if(extra.length)g.push(['More',extra]);
+  // most-used first inside each group (ties keep the usual order)
+  const n=_capUsage().all;
+  g.forEach(x=>{const base=x[1].slice();x[1].sort((a,b)=>(n[b]||0)-(n[a]||0)||base.indexOf(a)-base.indexOf(b));});
   return g;
+}
+// How often each action word is used: counted from your saved Work tasks (synced, so every
+// device agrees) plus Personal tasks sent from this device. Order = all-time use; the look =
+// use in the last 30 days (u2 = a favourite this month, u1 = used this month, plain = not lately).
+let _capUseCache=null;
+function _capUsage(){
+  if(_capUseCache&&Date.now()-_capUseCache.t<5000)return _capUseCache;
+  const all={},recent={},cut=Date.now()-30*864e5,words=_capAllWords();
+  const add=(w,ts)=>{if(words.indexOf(w)<0)return;all[w]=(all[w]||0)+1;if(ts&&ts>=cut)recent[w]=(recent[w]||0)+1;};
+  try{(S.planData||[]).forEach(t=>{const m=/^\s*([A-Z]{2,12}):/.exec(t&&t.text||'');if(!m&&!(t&&t.say))return;
+    const ts=+((/(\d{13})/.exec(t.id||'')||[])[1]||0);add(t.say?'SAY':m[1],ts);});}catch(e){}
+  try{(JSON.parse(localStorage.getItem('cap_use_p')||'[]')||[]).forEach(x=>add(x.w,x.t));}catch(e){}
+  const lvl={},rs=Object.values(recent).sort((a,b)=>b-a),top=rs.length?Math.max(4,rs[Math.min(2,rs.length-1)]):Infinity;
+  Object.keys(recent).forEach(w=>{lvl[w]=recent[w]>=top?'u2':'u1';});
+  _capUseCache={t:Date.now(),all,recent,lvl};return _capUseCache;
 }
 function _capAllWords(){return['SAY'].concat(..._CAP_GROUPS.map(g=>g[1]),(function(){try{return(ACTION_WORDS||[]).map(x=>x.w);}catch(e){return[];}})());}
 // "WORD: rest" → {verb, rest}
@@ -42606,7 +42627,8 @@ function _capRender(){
     h+=`<div class="cap-row cap-tgt">→ ${c.noteTo==='meeting'&&m?'Meeting points · <b>'+_capE(m.title)+'</b>':'Today\'s notes'}${m?` <button data-act="noteto">Switch to ${c.noteTo==='meeting'?'today\'s notes':'meeting points'}</button>`:''}</div>`;}
   if(c.tab==='work'||c.tab==='personal'){
     const cur=_capSplit(c.text).verb;
-    h+=`<div class="cap-aw">${_capWords().map(([g,ws])=>`<span class="cap-awg"><i>${g}</i>${ws.map(w=>`<button class="cap-w${w===cur?' on':''}" data-verb="${w}">${w}</button>`).join('')}</span>`).join('')}</div>`;
+    const U=_capUsage();
+    h+=`<div class="cap-aw">${_capWords().map(([g,ws])=>`<div class="cap-awr"><i>${g}</i><div class="cap-awc">${ws.map(w=>`<button class="cap-w ${U.lvl[w]||''}${w===cur?' on':''}" data-verb="${w}">${w}</button>`).join('')}</div></div>`).join('')}</div>`;
     const wl=c.when==='sticky'?'Sticky':'Today',other=c.when!=='today'&&c.when!=='sticky';
     h+=`<div class="cap-day"><button class="cap-dp${other?'':' on'}" data-act="tsw" title="Tap: Today / Sticky">${other?'Today':wl}</button>${other?`<span class="cap-dsel">${_capE(_capWhenLbl(c))}<button data-act="dclr" title="Back to Today">×</button></span>`:''}<button class="cap-cal" data-act="cal" title="Another day">${_CAP_CAL}</button>${c.menu?`<span class="cap-menu"><button data-when="tomorrow">Tomorrow</button><button data-when="week">This week</button><button data-act="pick">Pick a date…</button></span>`:''}<input type="date" id="cap-date" class="cap-hid" value="${c.date||''}"></div>`;
   }
@@ -42680,7 +42702,7 @@ function _capSave(cat,sub){
     else{const w=_capWhenOf(c);item.scope='day';
       if(w.kind==='week')_plApply(item,{kind:'week',wn:_ovWeekNumOf(_todayStr())});else if(w.kind==='sticky')_plApply(item,{kind:'sticky'});else _plApply(item,{kind:'day',ds:w.ds});
       if(w.due)item.due=w.ds;}
-    S.planData.push(item);_savePlanNow();
+    S.planData.push(item);_savePlanNow();_capUseCache=null;
     try{if(cat){localStorage.setItem('qcLastCat',cat);if(sub)localStorage.setItem('qcLastSub_'+cat,sub);}}catch(e){}
     msg=(say?'Point':'Task')+' → Work'+(ctx?' · '+ctx.name:'');sub2=say?'to deliver':_capWhenLbl(c);
     try{if(_activeMainTab==='plan')renderWeekTasksView();}catch(e){}try{renderTimetable();}catch(e){}try{if(plIsOpen())plRender();}catch(e){}
@@ -42688,6 +42710,8 @@ function _capSave(cat,sub){
     const w=_capWhenOf(c);
     sent=inboxSend({target_app:'omni',text,category_hint:cat||null,sticky:w.kind==='sticky',source:src,
       when_kind:w.kind,for_date:w.kind==='day'?w.ds:w.kind==='week'?_dateToStr(_mondayOf(new Date(_todayStr()+'T00:00:00'))):null});
+    try{const v=sp.verb;if(v){const l=JSON.parse(localStorage.getItem('cap_use_p')||'[]')||[];l.push({w:v,t:Date.now()});localStorage.setItem('cap_use_p',JSON.stringify(l.slice(-400)));}}catch(e){}
+    _capUseCache=null;
     msg='Task → Omni'+(cat?' · '+((_slOmniCats().find(x=>x.id===cat)||{}).name||''):'');sub2=_capWhenLbl(c);
   }else if(c.tab==='idea'){
     sent=inboxSend({target_app:'writer',text,category_hint:cat||null,link:(c.link||'').trim()||null,source:src});
