@@ -364,6 +364,9 @@ input,textarea,select{font-family:var(--font);font-size:14px;color:var(--tx)}
 .nt-del{background:none;border:none;color:var(--tx4);font-size:14px;padding:4px}
 .nt-tk{flex-shrink:0;min-height:32px;margin-top:-3px;padding:0 9px;border:1px solid var(--bd2);border-radius:8px;background:none;color:var(--tx3);font:700 11.5px/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 .nt-tk.done{border-color:transparent;color:var(--acc)}
+.ocap .ocap-nt{font:700 13px/1.2 system-ui,sans-serif;color:var(--tx2,var(--tx));display:inline-flex;align-items:center;gap:6px}
+.ocap .ocap-nt i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.ocap .ocap-tile.go{grid-column:1/-1}
 .aw-tag{display:inline-block;position:relative;font-size:11px;font-weight:700;letter-spacing:.03em;line-height:1;padding:3px 6px;border-radius:5px;margin-right:6px;vertical-align:1px;cursor:pointer;white-space:nowrap}
 .aw-tag::after{content:'';position:absolute;inset:-9px -5px}
 .aw-hide{display:none!important}
@@ -3199,17 +3202,19 @@ function ntUsed(id){const L=_ntList(_ntId)||[];const n=L.find(x=>x.id===id);if(!
 // A brainstorm point becomes its own task: same category (or project) as this task, Sticky, no date.
 // The point stays, ticked and marked "→ task", so the brainstorm still reads as a whole.
 function ntToTask(nid){
-  if(_ntSaveT){clearTimeout(_ntSaveT);_ntSaveT=null;}
+  if(_ntSaveT){clearTimeout(_ntSaveT);_ntSaveT=null;_ntSave();}
   const p=(OTASKS||[]).find(x=>x&&x.id===_ntId);if(!p||!Array.isArray(p.notes))return;
   const n=p.notes.find(x=>x.id===nid);if(!n)return;
   const text=String(n.t||'').replace(/\s*\n\s*/g,' ').trim();if(!text){showToast('Write the point first');return;}
-  const t=_ocTask(text,{kind:'sticky'},p.cat||null,'t_'+Date.now());if(p.proj)t.proj=p.proj;
-  OTASKS.push(t);const wasUsed=!!n.used;n.task=t.id;n.used=true;
-  _ntRender();saveOmniTasks();
-  const where=p.proj&&_pj(p.proj)?_pj(p.proj).name:p.cat&&_otCat(p.cat)?_otCat(p.cat).name:'';
-  showToast('Task added · Sticky'+(where?' · '+where:''),6000,{label:'Undo',fn:()=>{
-    OTASKS=OTASKS.filter(x=>x.id!==t.id);const q=(OTASKS||[]).find(x=>x&&x.id===p.id),m=q&&(q.notes||[]).find(x=>x.id===nid);
-    if(m){delete m.task;m.used=wasUsed;}saveOmniTasks();if(_ntId===p.id)_ntRender();try{renderDay();}catch(e){}}});
+  openOmniCapture({text,note:{pid:p.id,nid}});
+}
+// called by the ＋ panel when a task made from a note point is saved
+function _ntMade(pid,nid,t){
+  const p=(OTASKS||[]).find(x=>x&&x.id===pid),n=p&&(p.notes||[]).find(x=>x.id===nid);
+  const wasUsed=!!(n&&n.used);if(n){n.task=t.id;n.used=true;}
+  saveOmniTasks();if(_ntId===pid)_ntRender();
+  return()=>{OTASKS=OTASKS.filter(x=>x.id!==t.id);const q=(OTASKS||[]).find(x=>x&&x.id===pid),m=q&&(q.notes||[]).find(x=>x.id===nid);
+    if(m){delete m.task;m.used=wasUsed;}saveOmniTasks();if(_ntId===pid)_ntRender();try{renderDay();}catch(e){}};
 }
 function ntOpenTask(id){closeTaskNotes();setTimeout(()=>openEditTask(id),60);}
 function ntDel(id){const t=(OTASKS||[]).find(x=>x&&x.id===_ntId);if(!t||!Array.isArray(t.notes))return;t.notes=t.notes.filter(x=>x.id!==id);_ntRender();_ntSave();}
@@ -10030,6 +10035,20 @@ function _ocRender(focus){
   const old=root.querySelector('.ocap-in');if(old)c.text=old.value;const ol=root.querySelector('.ocap-link');if(ol)c.link=ol.value;
   const otm=root.querySelector('.ocap-tmc');if(otm)c.tmc=otm.value;
   const work=c.area==='work';
+  if(c.note){
+    const p=(OTASKS||[]).find(x=>x&&x.id===c.note.pid)||{},where=p.proj&&_pj(p.proj)?_pj(p.proj):p.cat&&_otCat(p.cat)?_otCat(p.cat):null;
+    let h=`<div class="ocap-tabs"><span class="ocap-nt">Task from a note${where?` · <i style="background:${where.color}"></i>${_ocE(where.name)}`:''}</span><button class="ocap-x" data-act="close" aria-label="Close">✕</button></div>`;
+    h+=`<div class="ocap-inw">${c.verb?`<span class="ocap-pre">${_ocE(c.verb)}:</span>`:''}<input class="ocap-in" autocomplete="off" enterkeyhint="done" value="${_ocE(c.text||'')}"></div>`;
+    h+=_ocVerbsHTML(c);
+    h+=`<div class="ocap-when"><button class="ocap-day${c.when==='sticky'?' sticky':''}" data-act="day" title="Tap to switch Today / Sticky">${c.when==='sticky'?'📌 Sticky':c.when==='today'?'Today':_ocWhenLbl(c)}</button>
+      <label class="ocap-cal" title="Pick a day">📅<input type="date" id="ocap-date" value="${c.date||''}" aria-label="Pick a day"></label>
+      <button class="ocap-wk${c.when==='week'?' on':''}" data-act="week">This week</button></div>`;
+    h+=`<div class="ocap-tiles"><button class="ocap-tile go" data-tile="" style="--tc:${where?where.color:'var(--acc)'}">Add task ⏎</button></div>`;
+    root.innerHTML=h;const inp=root.querySelector('.ocap-in');
+    if(focus!==false){inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(e){}}
+    const d=root.querySelector('#ocap-date');if(d)d.onchange=()=>{if(d.value){c.when=d.value===_ld(new Date())?'today':'date';c.date=d.value;_ocRender();}};
+    return;
+  }
   const tabs=`<div class="ocap-tabs" role="tablist">
     <button class="ocap-tab flip${c.tab==='task'?' on':''}${work?' work':''}" data-tab="task" aria-label="${c.tab==='task'?'Task for '+(work?'Work':'Personal')+'; tap to switch':'Task'}">${work?'<i class="ocap-wb">W</i>Work':'Personal'}<span class="ocap-sw">⇄</span></button>
     <button class="ocap-tab${c.tab==='note'?' on':''}" data-tab="note">Note</button>
@@ -10083,6 +10102,15 @@ function _ocSave(tile){
   if(!c.text){const i=root.querySelector('.ocap-in');i.focus();i.classList.remove('shake');void i.offsetWidth;i.classList.add('shake');return;}
   let msg='',sub='',sent=null;
   const aiq=c.tab==='task'&&c.verb==='AI';if(aiq){c.when='sticky';c.date=null;}
+  if(c.note){
+    const p=(OTASKS||[]).find(x=>x&&x.id===c.note.pid);if(!p){closeOmniCapture();return;}
+    const w=_ocWhen(c),t=_ocTask(_ocFull(c),w,p.cat||null,'t_'+Date.now());if(p.proj)t.proj=p.proj;
+    OTASKS.push(t);try{_awRemember(_ocFull(c));}catch(e){}_ocUseC=null;
+    const undo=_ntMade(c.note.pid,c.note.nid,t);
+    const where=p.proj&&_pj(p.proj)?_pj(p.proj).name:p.cat&&_otCat(p.cat)?_otCat(p.cat).name:'';
+    closeOmniCapture();showToast('Task added · '+_ocWhenLbl(c)+(where?' · '+where:''),6000,{label:'Undo',fn:undo});
+    try{renderDay();}catch(e){}return;
+  }
   const pjId=tile&&tile.indexOf('pj:')===0?tile.slice(3):null,pjo=_pj(pjId);
   if(pjId&&!pjo){showToast('That project is gone');return;}
   if(pjo&&c.tab==='note'){pjAddNote(pjId,c.text);msg='✓ Note → '+pjo.name;}
@@ -10156,7 +10184,7 @@ function _ocTimer(min){
 function openOmniCapture(pre){
   pre=pre||{};
   const root=el('ocap-root');if(!root)return;
-  _ocap={tab:'task',area:'personal',verb:null,text:'',when:pre.date&&pre.date!==_ld(new Date())?'date':'today',date:pre.date||null,link:''};
+  _ocap={tab:'task',area:'personal',verb:null,text:pre.text||'',when:pre.note?'sticky':pre.date&&pre.date!==_ld(new Date())?'date':'today',date:pre.date||null,link:'',note:pre.note||null};
   if(!root._wired){root.addEventListener('click',_ocClick);root.addEventListener('keydown',_ocKey);
     root.addEventListener('pointerdown',e=>{if(e.target.closest('[data-verb],[data-tab],[data-act=day],[data-act=week]'))e.preventDefault();});   // keep the keyboard up
     root._wired=1;}
