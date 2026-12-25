@@ -61,6 +61,25 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 @keyframes sh-blink{0%,100%{opacity:1}50%{opacity:.15}}
 .bs-daytimes input::-webkit-calendar-picker-indicator{display:none}
 .sh-live-grp{display:flex;align-items:center;gap:6px}
+.ut-pill{display:flex;align-items:center;gap:7px;margin:5px auto 2px;padding:4px 6px 4px 11px;border:1.5px dashed #12b886;border-radius:999px;background:rgba(18,184,134,.10);color:#0ca678;font-size:13px;max-width:100%}
+.ut-pill b{font-weight:700;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ut-pill .ut-cd{font:700 17px/1 ui-monospace,Menlo,Consolas,monospace;color:#087f5b}
+.ut-pill button,.ut-card .ut-b button{border:1px solid #96f2d7;background:#fff;color:#087f5b;font:700 11px/1 system-ui,sans-serif;padding:5px 9px;border-radius:999px;cursor:pointer}
+.ut-pill.up,.ut-card.up{animation:utPulse 1.2s ease-in-out infinite;border-color:#0ca678}
+@keyframes utPulse{50%{background:rgba(18,184,134,.28)}}
+.ut-card{margin:8px 12px 0;padding:10px 12px;border:2px dashed #20c997;border-radius:14px;background:rgba(32,201,151,.10);color:#63e6be}
+.ut-card .ut-l{display:flex;align-items:center;gap:7px;font-size:14px}.ut-card .ut-l b{color:#e6fcf5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ut-card .ut-tag{margin-left:auto;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#38d9a9}
+.ut-card .ut-r{display:flex;align-items:baseline;gap:10px;margin-top:4px}
+.ut-card .ut-cd{font:700 40px/1 ui-monospace,Menlo,Consolas,monospace;color:#c3fae8}.ut-card .ut-m{font-size:12px;color:#63e6be}
+.ut-card .ut-w{font-size:12px;color:#ffc078;margin-top:4px}.ut-card .ut-w:empty{display:none}
+.ut-card .ut-bar{height:3px;background:rgba(32,201,151,.2);border-radius:2px;margin-top:8px;overflow:hidden}.ut-card .ut-bar i{display:block;height:100%;background:#20c997}
+.ut-card .ut-b{display:flex;gap:6px;margin-top:8px}.ut-card .ut-b button{background:transparent;color:#96f2d7;border-color:#20c997}
+.cap .cap-tm{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px;align-items:center}
+.cap .cap-tm button{border:1.5px dashed #12b886;background:rgba(18,184,134,.08);color:#087f5b;font:700 13px/1 system-ui,sans-serif;padding:9px 12px;border-radius:10px;cursor:pointer}
+.cap.dark .cap-tm button{color:#63e6be}
+.cap .cap-tm .cap-tmc{width:120px;flex:none;margin:0;padding:8px 10px;font-size:13px}
+.cap .cap-tmn{font-size:12px;color:var(--mut);margin-top:6px}
 .aiq-box{border:1px solid #d0bfff;background:#f8f5ff;border-radius:10px;margin:0 0 10px;overflow:hidden}
 .aiq-hdr{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer}
 .aiq-t{font-size:10px;font-weight:700;color:#6741d9;text-transform:uppercase;letter-spacing:.06em}
@@ -3506,6 +3525,7 @@ function startClock(){
     const de=document.getElementById('sh-date');
     if(de)de.textContent=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
     _autoLockCheck(now);
+    try{_utPaint();}catch(e){}
   }
   tick();setInterval(tick,1000);
 }
@@ -38902,6 +38922,73 @@ function _plDayTasks(date){
 }
 function _plWeekScope(wn){return (S.planData||[]).filter(t=>t&&t.scope==='week'&&t.weekNum===wn&&!t.say&&!t.archived&&!t.dropped);}
 function _plSticky(ds){return (S.planData||[]).filter(t=>t&&t.scope==='sticky'&&!t.say&&!t.archived&&!t.dropped&&!_isAIQ(t)&&!_stickyGone(t,ds));}
+// ═══ YOUR OWN TIMER ═══ a countdown you start yourself (taxi ride, oven, a call…).
+// One at a time, synced across devices and apps (Omni reads the same record): shared_lists key
+// 'user_timer', items = [{id,label,start,end,set}] or [] when none. Teal + dashed + stopwatch, so it
+// never looks like a planned slot; while it runs it is the main countdown, the schedule drops to a line.
+var _mlUtLive=null;
+var _UT_ICO='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5M12 2.5V5"/></svg>';
+var _utFired={},_utKey='';
+function _utGet(){try{const v=JSON.parse(localStorage.getItem('user_timer')||'null');if(!v||!v.end)return null;
+  if(Date.now()-v.end>15*60000){_utSetLocal(null);return null;}return v;}catch(e){return null;}}   // time's-up card clears itself after 15 min
+function _utSetLocal(v){try{v?localStorage.setItem('user_timer',JSON.stringify(v)):localStorage.removeItem('user_timer');}catch(e){}}
+async function _utPush(v){
+  try{localStorage.setItem('user_timer_pend','1');}catch(e){}
+  try{if(!supa)return;const{error}=await supa.from('shared_lists').upsert({key:'user_timer',items:v?[v]:[],updated_at:new Date().toISOString()},{onConflict:'key'});
+    if(!error)localStorage.removeItem('user_timer_pend');}catch(e){}
+}
+async function _utPull(){
+  try{if(!supa)return;
+    if(localStorage.getItem('user_timer_pend')==='1'){await _utPush(_utGet());return;}   // our change hasn't reached the server yet
+    const{data,error}=await supa.from('shared_lists').select('items').eq('key','user_timer').maybeSingle();if(error)return;
+    const v=data&&Array.isArray(data.items)&&data.items[0]||null,cur=JSON.parse(localStorage.getItem('user_timer')||'null');
+    if(JSON.stringify(v)!==JSON.stringify(cur)){_utSetLocal(v);_utPaint();}
+  }catch(e){}
+}
+// "20" = 20 minutes · "1h30" / "90" = 90 minutes · "14:30" = until 14:30 (tomorrow if already past)
+function _utParse(x){x=String(x||'').trim().toLowerCase();if(!x)return null;let m;
+  if((m=/^(\d{1,2})[:.](\d{2})$/.exec(x))){const d=new Date();d.setHours(+m[1],+m[2],0,0);if(d<=new Date())d.setDate(d.getDate()+1);return d.getTime();}
+  if((m=/^(\d+)\s*h\s*(\d+)?\s*m?(in)?$/.exec(x)))return Date.now()+((+m[1])*60+(+(m[2]||0)))*60000;
+  if((m=/^(\d+)\s*(m|min|mins)?$/.exec(x))&&+m[1]>0&&+m[1]<=24*60)return Date.now()+(+m[1])*60000;
+  return null;}
+function utStart(end,label){const now=Date.now();const v={id:'ut'+now,label:String(label||'').trim().slice(0,40),start:now,end,set:now};
+  _utSetLocal(v);_utPush(v);_utPaint();try{_mlRender();}catch(e){}return v;}
+function utAdd5(){const v=_utGet();if(!v)return;const now=Date.now();v.end=Math.max(v.end,now)+5*60000;v.set=now;_utFired[v.id]=0;_utSetLocal(v);_utPush(v);_utPaint();try{_mlRender();}catch(e){}}
+function utStop(){_utSetLocal(null);_utPush(null);_utPaint();try{_mlRender();}catch(e){}}
+function _utFmt(sec){sec=Math.max(0,Math.ceil(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60,p=n=>String(n).padStart(2,'0');return h?h+':'+p(m)+':'+p(s):p(m)+':'+p(s);}
+function _utHM(ms){const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+// the next planned thing that starts before the timer ends (to warn you)
+function _utClash(v){try{const n=amGetNext();if(n&&n.minUntil!=null&&n.minUntil*60000<v.end-Date.now()&&n.minUntil>=0)return n;}catch(e){}return null;}
+function _utEnded(v){if(_utFired[v.id])return;_utFired[v.id]=1;
+  try{if(_mlCfg().sound)_mlChime(3);}catch(e){}try{navigator.vibrate&&navigator.vibrate([300,150,300]);}catch(e){}
+  try{if(Date.now()-v.end<60000)showToastMsg((v.label||'Your timer')+' · time\'s up','#0ca678');}catch(e){}}
+// paints the header pill and the Live card (called every second by the clock)
+function _utPaint(){
+  const v=_utGet(),now=Date.now();
+  const key=v?v.id+'|'+v.label+'|'+(v.end<=now?'up':'run'):'';
+  const sb=document.querySelector('#sticky-header .sh-clock-bar'),am=document.getElementById('am-body');
+  if(key!==_utKey){_utKey=key;
+    document.getElementById('sh-ut')?.remove();document.getElementById('am-ut')?.remove();
+    if(v){const up=v.end<=now,lb=_esc0(v.label||'Timer');
+      const btns=`<button onclick="utAdd5()">+5 min</button><button onclick="utStop()">${up?'Done':'Stop'}</button>`;
+      if(sb){const d=document.createElement('div');d.id='sh-ut';d.className='ut-pill'+(up?' up':'');
+        d.innerHTML=`${_UT_ICO}<b>${lb}</b><span class="ut-cd"></span>${btns}`;sb.appendChild(d);}
+      if(am){const d=document.createElement('div');d.id='am-ut';d.className='ut-card'+(up?' up':'');
+        d.innerHTML=`<div class="ut-l">${_UT_ICO}<b>${lb}</b><span class="ut-tag">your timer</span></div><div class="ut-r"><span class="ut-cd"></span><span class="ut-m"></span></div><div class="ut-w"></div><div class="ut-bar"><i></i></div><div class="ut-b">${btns}</div>`;
+        am.parentNode.insertBefore(d,am);}
+    }
+  }
+  if(!v)return;
+  const rs=(v.end-now)/1000,up=rs<=0;if(up)_utEnded(v);
+  document.querySelectorAll('#sh-ut .ut-cd,#am-ut .ut-cd').forEach(e=>e.textContent=up?'time\'s up':_utFmt(rs));
+  const m=document.querySelector('#am-ut .ut-m');if(m)m.textContent=up?'ended '+_utHM(v.end):'left · ends '+_utHM(v.end);
+  const bi=document.querySelector('#am-ut .ut-bar i');if(bi)bi.style.width=Math.min(100,Math.max(0,(now-v.start)/(v.end-v.start)*100)).toFixed(1)+'%';
+  const w=document.querySelector('#am-ut .ut-w');if(w){const n=up?null:_utClash(v);const t=n?`${n.label} starts ${n.st} · before your timer ends`:'';if(w.textContent!==t)w.textContent=t;}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)_utPull();});
+setInterval(()=>{if(!document.hidden)_utPull();},20000);
+setTimeout(_utPull,2500);
+
 // ═══ QUESTIONS FOR AI ═══ tasks starting "AI:" (always undated). One list: top of Tasks and a
 // Planner column. Tap = copy; ✓ = answered; send one or all by Gmail / Outlook (opens a draft).
 function _isAIQ(t){return !!(t&&t.scope==='sticky'&&/^\s*AI:\s*/.test(t.text||''));}
@@ -39161,6 +39248,13 @@ const _ML_CSS=`*{box-sizing:border-box}html,body{margin:0;height:100%}body{font:
 .cdm{font-size:11.5px;color:#868e96;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar{height:2px;border-radius:1px;background:#2b2b2b;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--c,#868e96)}
 .now.big .cd{font-size:40px}
+.now.ut{border:2px dashed #20c997;border-left-width:2px;background:rgba(32,201,151,.10)}
+.now.ut .lb{display:flex;align-items:center;gap:6px;color:#c3fae8}.now.ut .lb svg{color:#38d9a9}
+.now.ut .utg{margin-left:auto;font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#38d9a9}
+.now.ut .cd{color:#c3fae8}.now.ut .cd.warn{color:#ffa94d}.now.ut .bar i{background:#20c997}
+.now.ut.up{animation:utP 1.2s ease-in-out infinite}@keyframes utP{50%{background:rgba(32,201,151,.30)}}
+.utw{font-size:11.5px;color:#ffc078;margin-top:3px}
+.utb{display:flex;gap:6px;margin-top:7px}.utb button{border:1px solid #20c997;background:none;color:#96f2d7;font:700 11px/1 system-ui,sans-serif;padding:5px 9px;border-radius:999px;cursor:pointer}
 .nx{margin:2px 8px 4px;padding:6px 10px;font-size:12px;color:#ced4da;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nx b{color:#fff}
 .reg{margin:2px 8px 4px;padding:7px 10px;border-radius:10px;background:#3b2a07;color:#ffd8a8;display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.reg span{flex:1}
 .free{margin:4px 8px;padding:10px;border-radius:10px;background:#1c1c1c;color:#adb5bd;font-weight:600}
@@ -39453,7 +39547,21 @@ function _mlRender(){
     let reg=false;try{const c=getCustomForWeek(ctx.offset,ctx.slotIdx,ctx.dayName)||getBaseCell(ctx.slotIdx,ctx.dayName);reg=!!(c&&(c.boarding_register||c.house_register));}catch(e){}
     if(!reg){_soft=ctx.label||'';ctx=null;}
   }
-  if(ctx){
+  const _ut=_utGet();_mlUtLive=null;
+  if(_ut){
+    // your own timer is in charge; the schedule drops to one line under it
+    const rs=(_ut.end-Date.now())/1000,up=rs<=0,cf=_mlCfg(),rm=rs/60,cls=up?'hot':rm<=cf.urg?'hot':rm<=cf.warn?'warn':'';
+    if(up)_utEnded(_ut);else _mlAlerts('ut|'+_ut.id+'|'+_ut.end,rm);
+    _mlZone=cls;_mlBar={rem:Math.max(0,rm),col:'#20c997'};
+    const pct=Math.min(100,Math.max(0,(Date.now()-_ut.start)/(_ut.end-_ut.start)*100));
+    const cl=up?null:_utClash(_ut);
+    h+=`<div class="now ut${up?' up':''}"><div class="lb">${_UT_ICO}${_mlEsc(_ut.label||'Timer')}<span class="utg">your timer</span></div><div class="cdr"><div class="cd" id="mlutcd"></div><div class="cdm">${up?'ended':'ends'} ${_utHM(_ut.end)}</div></div>${cl?`<div class="utw">${_mlEsc(cl.label)} starts ${cl.st} · before it ends</div>`:''}<div class="bar"><i id="mlutbar"></i></div><div class="utb"><button data-act="ut-add">+5 min</button><button data-act="ut-stop">${up?'Done':'Stop'}</button></div></div>`;
+    if(ctx)h+=`<div class="nx">Now: <b>${_mlEsc(ctx.label||'')}</b> · ${_mlFmt(ctx.rem)} left · ends ${ctx.et}</div>`;
+    else if(next&&next.minUntil!=null)h+=`<div class="nx">Next: <b>${_mlEsc(next.label||'')}</b> · ${next.st} · in ${_mlFmt(next.minUntil)}</div>`;
+    next=null;
+    // seconds are written in place after the redraw, so the buttons are never rebuilt mid-click
+    _mlUtLive={t:up?'Time\'s up':_utFmt(rs),w:pct.toFixed(1)+'%',cls};
+  }else if(ctx){
     // the countdown is the one big number; the clock above is just a reference
     const c=ctx.cat&&ctx.cat.color||'#868e96',cf=_mlCfg(),cls=ctx.rem<=cf.urg?'hot':ctx.rem<=cf.warn?'warn':'';
     _mlAlerts('now|'+ctx.label+'|'+ctx.et,ctx.rem);
@@ -39498,6 +39606,7 @@ function _mlRender(){
     el.innerHTML=part;el._h=part;
     const tk=el.querySelector('.tk');if(tk&&sc)tk.scrollTop=sc;
   });
+  if(_ut&&_mlUtLive){const e1=doc.getElementById('mlutcd');if(e1){e1.textContent=_mlUtLive.t;e1.className='cd '+_mlUtLive.cls;}const e2=doc.getElementById('mlutbar');if(e2)e2.style.width=_mlUtLive.w;}
   _mlBorder(doc);
   // the time bar lives outside the re-drawn part, so it animates smoothly and a pulse can finish
   if(!doc.getElementById('mlfab')){const f=doc.createElement('button');f.id='mlfab';f.dataset.act='cap';f.title='Capture: task, note or idea (N)';
@@ -39557,6 +39666,8 @@ async function mlOpen(){
     if(act==='cal'){_mlCalToggle();return;}
     if(act==='set'){_mlOpenPanel('set');return;}
     if(act==='cap'){_mlCapOpen();return;}
+    if(act==='ut-add'){utAdd5();return;}
+    if(act==='ut-stop'){utStop();return;}
     if(act==='close'){_mlClosePanel();return;}
     if(act==='calp'||act==='caln'){_mlCalOff+=act==='caln'?1:-1;_mlCalPaint(true);
       // drifted away from this month: come back on its own after 30 s
@@ -42324,7 +42435,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v318';
+const APP_BUILD='v319';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
@@ -42678,12 +42789,15 @@ function _capRender(){
   if(c.done){root.innerHTML=`<div class="cap-ok">${_capE(c.done)}${c.doneSub?`<small>${_capE(c.doneSub)}</small>`:''}</div>`;return;}
   const doc=root.ownerDocument,had=doc.activeElement&&doc.activeElement.classList&&doc.activeElement.classList.contains('cap-in')?doc.activeElement:null;
   const caret=had?had.selectionStart:null,which=had?had.dataset.f:null;
-  const tabs=[['work','Work'],['personal','Personal'],['note','Note'],['idea','Idea']];
+  const tabs=[['work','Work'],['personal','Personal'],['note','Note'],['idea','Idea'],['timer','Timer']];
   let h=`<div class="cap-tabs${c.nudge?' nudge':''}">${tabs.map(([v,l])=>`<button class="cap-tab${c.tab===v?' on':''}" data-tab="${v}">${l}</button>`).join('')}<button class="cap-x" data-act="close" title="Close (Esc)">Close</button></div>`;
   const main=!c.host.pip&&c.tab==='work';
-  const ph=!c.tab?'Pick Work, Personal, Note or Idea, then type…':c.tab==='idea'?'Write the idea…':c.tab==='note'?'Write the note…':'What… '+(main?'(@ tags a student)':'');
+  const ph=!c.tab?'Pick Work, Personal, Note or Idea, then type…':c.tab==='idea'?'Write the idea…':c.tab==='note'?'Write the note…':c.tab==='timer'?'What for? (optional, e.g. Taxi)':'What… '+(main?'(@ tags a student)':'');
   h+=`<input class="cap-in" data-f="text" id="${main?'qc-input':'cap-in'}" autocomplete="off" placeholder="${_capE(ph)}" value="${_capE(c.text)}">`;
   if(main)h+=`<div id="qc-at-sug" class="at-sug in-flow" style="display:none"></div><div id="cap-stu"></div>`;
+  if(c.tab==='timer'){const r=_utGet();
+    h+=`<div class="cap-tm">${[5,10,15,20,30,45,60].map(n=>`<button data-tmin="${n}">${n} min</button>`).join('')}<input class="cap-in cap-tmc" data-f="tmc" autocomplete="off" placeholder="min or 14:30" value="${_capE(c.tmc||'')}"><button data-act="tstart">Start</button></div>`;
+    h+=`<div class="cap-tmn">${r?'Replaces your running timer'+(r.label?' ('+_capE(r.label)+')':'')+' · ':''}Shows in Live, Mini Live and Omni, on every device</div>`;}
   if(c.tab==='idea')h+=`<input class="cap-in cap-link" data-f="link" autocomplete="off" placeholder="Link (optional)" value="${_capE(c.link)}">`;
   if(c.tab==='note'){const m=_capMeetingNow();if(!c.noteTo)c.noteTo=m?'meeting':'day';
     h+=`<div class="cap-row cap-tgt">→ ${c.noteTo==='meeting'&&m?'Meeting points · <b>'+_capE(m.title)+'</b>':'Today\'s notes'}${m?` <button data-act="noteto">Switch to ${c.noteTo==='meeting'?'today\'s notes':'meeting points'}</button>`:''}</div>`;}
@@ -42707,7 +42821,7 @@ function _capRender(){
   }else{
     const t=_capTiles();
     if(t.length)h+=`<div class="cap-tiles">${t.map((x,k)=>`<button class="cap-tile${x.col?' col':''}" data-cat="${_capE(x.v)}"${x.col?` style="background:${x.col}"`:''}><b>${k<9?k+1:''}</b>${_capE(x.l)}</button>`).join('')}</div>`;
-    if(c.tab)h+=`<div class="cap-k">${t.length?'Tap a category to save'+(!c.host.pip&&matchMedia('(pointer:fine)').matches?' (Alt+number)':'')+' · ':''}Enter saves${t.length?' with no category':''}${matchMedia('(pointer:fine)').matches?' · Esc closes':''}</div>`;
+    if(c.tab)h+=`<div class="cap-k">${t.length?'Tap a category to save'+(!c.host.pip&&matchMedia('(pointer:fine)').matches?' (Alt+number)':'')+' · ':''}${c.tab==='timer'?'Enter starts':'Enter saves'}${t.length?' with no category':''}${matchMedia('(pointer:fine)').matches?' · Esc closes':''}</div>`;
   }
   root.innerHTML=h;
   const tgt=root.querySelector(`.cap-in[data-f="${which||'text'}"]`)||root.querySelector('.cap-in');
@@ -42715,6 +42829,7 @@ function _capRender(){
     setTimeout(()=>{if(_cap&&tgt.isConnected&&tgt.ownerDocument.activeElement!==tgt&&!_cap.mode)tgt.focus();},250);}
   root.querySelectorAll('.cap-in').forEach(inp=>inp.addEventListener('input',()=>{
     if(inp.dataset.f==='link'){c.link=inp.value;return;}
+    if(inp.dataset.f==='tmc'){c.tmc=inp.value;return;}
     c.text=inp.value;
     if(inp.id==='qc-input'){try{_atRender('qc-input','qc-at-sug');}catch(e){}_capStudent();}
     const v=_capSplit(c.text).verb;root.querySelectorAll('.cap-w').forEach(b=>b.classList.toggle('on',b.dataset.verb===v));
@@ -42729,6 +42844,18 @@ function _capStudent(){
 }
 function _capVerb(w){const c=_cap,sp=_capSplit(c.text);c.text=(sp.verb===w?'':w+': ')+sp.rest;_capRender();
   const i=c.host.root.querySelector('.cap-in[data-f="text"]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}}
+// Timer tab: a quick button, the custom box ("25", "1h30", "14:30"), or a number typed as the label
+function _capTimer(min){
+  const c=_cap;if(!c)return;let label=(c.text||'').trim(),end=null;
+  if(min)end=Date.now()+min*60000;
+  else if(c.tmc&&c.tmc.trim())end=_utParse(c.tmc);
+  else if(_utParse(label)){end=_utParse(label);label='';}
+  if(!end){const i=c.host.root.querySelector('.cap-tmc');if(i){i.focus();i.style.borderColor='#fa5252';}return;}
+  const v=utStart(end,label);
+  const msg='Timer started'+(v.label?' · '+v.label:''),sub='ends '+_utHM(v.end);
+  if(c.host.pip){c.done=msg;c.doneSub=sub;_capRender();setTimeout(()=>{if(_cap===c)capClose();},1100);}
+  else{capClose();showToastMsg(msg+' · '+sub,'#0ca678');}
+}
 function _capTab(v){const c=_cap;c.tab=v;c.nudge=false;c.mode=null;c.menu=false;if(v!=='work')c.tag=null;_capRender();}
 function _capNudge(){const c=_cap;c.nudge=true;_capRender();setTimeout(()=>{if(_cap===c){c.nudge=false;_capRender();}},700);}
 // tapping a tile: save with that category (Work teaching categories ask for the class first; SAY to tutors asks for grades)
@@ -42807,7 +42934,7 @@ function _capKey(e){
   if(e.key==='Escape'){e.preventDefault();try{if(_atOpen('qc-at-sug')){_atHide('qc-at-sug');return;}}catch(x){}
     if(c.menu){c.menu=false;_capRender();return;}if(c.mode){c.mode=null;_capRender();return;}capClose();return;}
   if(e.altKey&&!e.ctrlKey&&!e.metaKey){
-    const tk={KeyW:'work',KeyP:'personal',KeyN:'note',KeyI:'idea'}[e.code];
+    const tk={KeyW:'work',KeyP:'personal',KeyN:'note',KeyI:'idea',KeyT:'timer'}[e.code];
     if(tk){e.preventDefault();_capTab(tk);return;}
     if(/^Digit[1-9]$/.test(e.code||'')){e.preventDefault();const k=+e.code.slice(5)-1;
       if(c.mode==='sub'){const b=c.host.root.querySelectorAll('[data-sub]')[k];if(b)_capSave(c.pend,b.dataset.sub);return;}
@@ -42818,6 +42945,7 @@ function _capKey(e){
     e.preventDefault();
     if(c.mode==='grades'){_capSave(c.pend,null);return;}
     if(c.mode==='sub'){_capSave(c.pend,'general');return;}
+    if(c.tab==='timer'){_capTimer(null);return;}
     _capSave(null,null);return;
   }
   if(c.mode&&/^[1-9]$/.test(e.key)&&!(e.target.classList&&e.target.classList.contains('cap-in'))){
@@ -42832,6 +42960,7 @@ function _capToggleGrade(g){const c=_cap,all=getGrades();let sel=c.grades?c.grad
   if(!sel.length)sel=all.slice();c.grades=sel;_capRender();}
 function _capClick(e){
   const c=_cap;if(!c)return;
+  const tm=e.target.closest('[data-tmin]');if(tm&&c.host.root.contains(tm)){_capTimer(+tm.dataset.tmin);return;}
   const t=e.target.closest('[data-tab],[data-verb],[data-cat],[data-sub],[data-g],[data-when],[data-act]');if(!t||!c.host.root.contains(t))return;
   if(t.dataset.tab){_capTab(t.dataset.tab);return;}
   if(t.dataset.verb){_capVerb(t.dataset.verb);return;}
@@ -42848,6 +42977,7 @@ function _capClick(e){
     try{d.showPicker();}catch(x){d.classList.remove('cap-hid');d.focus();}}return;}
   if(a==='gsave'){_capSave(c.pend,null);return;}
   if(a==='back'){c.mode=null;c.pend=null;_capRender();return;}
+  if(a==='tstart'){_capTimer(null);return;}
   if(a==='noteto'){c.noteTo=c.noteTo==='meeting'?'day':'meeting';_capRender();return;}
   if(a==='stunote'){const name=c.tag.student,ctx=(typeof _liveClassName==='function')?_liveClassName():'';const tx=(c.text||'').trim();capClose();
     addStudentNote(name,tx,ctx).then(ok=>showToastMsg(ok?('Noted · '+name):('Saved offline · '+name),ok?'#0f766e':'#b45309'));return;}
