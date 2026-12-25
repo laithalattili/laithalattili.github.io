@@ -1140,11 +1140,16 @@ body.chd-on #toast{z-index:8200}
 .ocap .ocap-inw.work .ocap-in{border-color:#94a3b8}
 .ocap .ocap-in.shake{animation:ocShake .3s}
 @keyframes ocShake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
-.ocap .ocap-words{margin:9px 0 4px;display:flex;flex-direction:column;gap:3px}
-.ocap .ocap-wg{display:flex;align-items:flex-start}
-.ocap .ocap-wl{display:flex;flex-wrap:wrap;gap:0 2px;flex:1}
-.ocap .ocap-wn{width:54px;flex-shrink:0;font-size:11px;color:var(--tx4);line-height:32px}
-.ocap .ocap-w{min-height:32px;padding:0 6px;border:none;border-radius:6px;background:none;color:var(--tx3);font:600 11.5px/1 system-ui,sans-serif;letter-spacing:.03em;cursor:pointer}
+.ocap .ocap-words{display:flex;flex-wrap:wrap;gap:0 18px;margin:9px 0 4px}
+.ocap .ocap-wg{display:flex;align-items:flex-start;max-width:100%;min-width:0}
+.ocap .ocap-wn{flex:none;width:60px;white-space:nowrap;font:600 11px/22px system-ui,sans-serif;color:var(--tx4);text-transform:uppercase;letter-spacing:.05em}
+.ocap .ocap-wl{display:flex;flex-wrap:wrap;gap:1px;min-width:0}
+@media(min-width:700px){.ocap .ocap-wn{width:auto;margin-right:6px}}
+@media(max-width:699px){.ocap .ocap-words{flex-direction:column;gap:2px}}
+.ocap .ocap-w{height:22px;padding:0 5px;border:none;border-radius:6px;background:none;color:var(--tx4);font:700 11.5px/22px system-ui,sans-serif;letter-spacing:.03em;white-space:nowrap;cursor:pointer}
+.ocap .ocap-w:hover{background:rgba(127,127,127,.14)}
+.ocap .ocap-w.ou1{color:var(--tx2,var(--tx))}
+.ocap .ocap-w.ou2{color:var(--tx);font-weight:800;background:rgba(127,127,127,.14)}
 .ocap .ocap-w.on{background:var(--acc);color:#fff}
 .ocap .ocap-when{display:flex;align-items:center;gap:6px;margin:8px 0 10px}
 .ocap .ocap-day{min-height:34px;padding:0 14px;border-radius:17px;border:none;background:var(--tx);color:var(--bg);font:700 13px/1 system-ui,sans-serif;cursor:pointer}
@@ -1199,6 +1204,48 @@ body.chd-on #toast{z-index:8200}
 .pj-nt{flex:1;font-size:14px;color:var(--tx);white-space:pre-wrap;line-height:1.4}
 .pj-n button{min-width:32px;min-height:32px;border:none;background:none;color:var(--tx4);font-size:16px;cursor:pointer}
 .pj-del{margin-top:22px;min-height:34px;border:none;background:none;color:#c92a2a;font:700 12px system-ui,sans-serif;cursor:pointer;padding:0}
+
+.ocap .ocap-tab.tmr.on{background:#12b886;border-color:#12b886}
+.ocap .ocap-tm{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.ocap .ocap-tm button,.ocap .ocap-tm2 button{min-height:38px;border:1.5px dashed #12b886;background:rgba(18,184,134,.08);color:#0ca678;font:700 13px/1 system-ui,sans-serif;padding:0 12px;border-radius:10px;cursor:pointer}
+.ocap .ocap-tm2{display:flex;gap:6px;align-items:center}
+.ocap .ocap-tmc{width:130px;min-height:38px;box-sizing:border-box;padding:0 10px;border-radius:10px;border:1px solid var(--bd2);background:var(--bg);color:var(--tx);font:14px system-ui,sans-serif;outline:none}
+.ocap .ocap-tmc.bad{border-color:#fa5252}
+.ocap .ocap-tmc.shake{animation:ocShake .3s}
+.ut-pill{display:flex;align-items:center;gap:7px;margin:4px auto 4px;padding:3px 5px 3px 11px;width:fit-content;max-width:calc(100% - 16px);border:1.5px dashed #12b886;border-radius:999px;background:rgba(18,184,134,.10);color:#0ca678;font-size:13px}
+.ut-pill b{font-weight:700;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ut-pill .ut-cd{font:700 17px/1 var(--mono,ui-monospace,monospace);color:#087f5b}
+.ut-pill button{min-height:32px;border:1px solid #96f2d7;background:#fff;color:#087f5b;font:700 11px/1 system-ui,sans-serif;padding:0 10px;border-radius:999px;cursor:pointer}
+.ut-pill.up,.live-ut.up,.live-cd-block.ut.up{animation:utPulse 1.2s ease-in-out infinite}
+@keyframes utPulse{50%{background:rgba(18,184,134,.30)}}
+.live-cd-block.ut{border:2px dashed #20c997;border-radius:16px;background:rgba(32,201,151,.10);margin:0 .8rem}
+.live-cd-val.ut{color:#c3fae8!important}
+#live-overlay.has-ut .live-cd-lbl{color:#63e6be}
+.live-ut{margin:.45rem .8rem 0;padding:.55rem .8rem;border:2px dashed #20c997;border-radius:14px;background:rgba(32,201,151,.08);color:#63e6be;font-size:13px}
+.live-ut .lu-l{display:flex;align-items:center;gap:7px}.live-ut .lu-l b{color:#e6fcf5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live-ut .lu-tag{margin-left:auto;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#38d9a9}
+.live-ut .lu-w{font-size:12px;color:#ffc078;margin-top:4px}.live-ut .lu-w:empty,.live-ut .lu-nx:empty,.live-ut .lu-m:empty{display:none}
+.live-ut .lu-nx{font-size:12px;color:#b8a890;margin-top:4px}
+.live-ut .lu-b{display:flex;gap:6px;margin-top:8px}
+.live-ut .lu-b button{min-height:32px;border:1px solid #20c997;background:none;color:#96f2d7;font:700 12px/1 system-ui,sans-serif;padding:0 12px;border-radius:999px;cursor:pointer}
+#day-aiq:empty{display:none}
+#day-aiq{margin:.4rem .6rem .2rem}
+.aiq-box{border:1px solid #d0bfff;background:#f8f5ff;border-radius:10px;overflow:hidden}
+[data-theme="dark"] .aiq-box,body.dark .aiq-box{background:rgba(112,72,232,.10);border-color:#5f3dc4}
+.aiq-hdr{display:flex;align-items:center;gap:8px;padding:4px 8px;min-height:36px;cursor:pointer;flex-wrap:wrap}
+.aiq-t{font-size:11px;font-weight:700;color:#6741d9;text-transform:uppercase;letter-spacing:.06em}
+.aiq-n{font-size:11px;font-weight:700;background:#7048e8;color:#fff;border-radius:9px;padding:1px 7px}
+.aiq-all{margin-left:auto;font-size:11px;color:#6741d9;display:flex;align-items:center;gap:4px}
+.aiq-all button,.aiq-m{min-height:32px;border:1px solid #d0bfff;background:#fff;color:#6741d9;font:700 11px/1 system-ui,sans-serif;padding:0 8px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:3px}
+.aiq-chev{color:#9775fa;font-size:11px;width:10px;text-align:center}
+.aiq-list{padding:0 6px 6px}
+.aiq-row{display:flex;align-items:center;gap:6px;background:var(--sur,#fff);border:1px solid #e5dbff;border-radius:8px;padding:4px 6px;margin-top:4px}
+.aiq-row input{width:18px;height:18px;accent-color:#7048e8;flex:none}
+.aiq-w{flex:none;width:18px;height:18px;border-radius:4px;background:#64748b;color:#fff;font:800 11px/18px system-ui,sans-serif;text-align:center}
+.aiq-q{flex:1;min-width:0;font-size:13px;color:var(--tx);cursor:pointer;display:flex;align-items:center;gap:6px;min-height:32px}
+.aiq-q i{width:7px;height:7px;border-radius:50%;flex:none}
+#opl .opl-col.k-ai{background:#f8f5ff;border-color:#d0bfff}#opl .opl-col.k-ai header{display:flex;align-items:center;gap:8px}#opl .opl-col.k-ai header b{color:#6741d9}
+#opl .opl-col.k-ai .aiq-list{padding:0}
 #oiq-badge{position:fixed;left:10px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:9000;border:none;border-radius:16px;min-height:32px;padding:0 12px;background:#b45309;color:#fff;font:700 12px/1 system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer}
 </style>
 </head>
@@ -1367,6 +1414,7 @@ body.chd-on #toast{z-index:8200}
         <div id="day-slots"></div>
         <div id="day-habits"></div>
         <div class="opl-entry"><button class="opl-open" onclick="oplOpen('today')" title="Open the planner (tasks full screen)">⛶ Planner</button></div>
+        <div id="day-aiq"></div>
         <div id="day-tasks"></div>
         <div style="height:.5rem"></div>
       </div>
@@ -3440,6 +3488,8 @@ function getTasksFor(dayOffset){
   }
 
   // Gym is shown in Today's Habits only — not in the tasks section
+  // Questions for AI ("AI: …") have their own box, never the day or sticky lists
+  for(let i=res.length-1;i>=0;i--)if(_AIQ_RE.test(String(res[i].text||'')))res.splice(i,1);
   // ticked tasks go to the bottom of every list, in the order they were ticked (latest last)
   res.sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.done&&b.done?((+localStorage.getItem('omni_dt_'+a.dk)||0)-(+localStorage.getItem('omni_dt_'+b.dk)||0)):0)||(a.tier!==b.tier?a.tier-b.tier:a.urg&&!b.urg?-1:!a.urg&&b.urg?1:0));
   return res;
@@ -5146,6 +5196,7 @@ function _renderDayNow(){
     }
   } // end if(true)
   el('day-tasks').innerHTML=th;
+  try{el('day-aiq').innerHTML=_aiqBoxHtml();}catch(e){}
 }
 function _dayDate(){const d=new Date();d.setDate(d.getDate()+_dayOff);return _ld(d);}
 function toggleNight(){
@@ -8276,6 +8327,7 @@ function openLive(){
   _liveRender();if(_liveInterval)clearInterval(_liveInterval);_liveInterval=setInterval(_liveTick,500);
 }
 function closeLive(){
+  _utLiveKey='';el('live-ut')?.remove();
   _liveOpen=false;el('live-overlay').classList.remove('on');el('btn-live-main')?.classList.remove('active');_showLiveAudioBar(false);
   if(_liveInterval){clearInterval(_liveInterval);_liveInterval=null;}
   if(_liveFrozen)toggleFreeze();if(_liveWake){try{_liveWake.release();}catch(e){}_liveWake=null;}
@@ -8360,6 +8412,7 @@ function _liveTick(){
   }
   const pf=el('live-prog-fill');if(pf){pf.style.width=ctx.pct+'%';pf.className='live-prog-fill '+(ctx.pct<50?'ahead':ctx.pct<80?'':'behind');}
   if(!_liveFrozen&&_liveCtx?.label!==ctx.label){_liveRender();}else{_liveCtx=ctx;}
+  try{const v=_utGet();if(v||_utLiveKey)_utLive(v);}catch(e){}
 }
 function _liveNoteSave(idx,ds){const bs=[];el('live-body').querySelectorAll('.live-bullet').forEach(row=>{const ta=row.querySelector('textarea');const ind=parseInt(row.style.paddingLeft)||0;bs.push({text:ta?ta.value:'',depth:Math.round(ind/14)});});saveNotes(idx,ds,bs);}
 function addLiveNote(idx,ds){const bs=getNotes(idx,ds);bs.push({text:'',depth:0});saveNotes(idx,ds,bs);_liveRender();setTimeout(()=>{const tas=el('live-body').querySelectorAll('.live-bullet-inp');if(tas.length){const last=tas[tas.length-1];last.focus();last.style.height='auto';last.style.height=last.scrollHeight+'px';}},50);}
@@ -9762,6 +9815,149 @@ function oplProjMenu(id){
     ${t.proj?`<button onclick="oplSetProj('${id}','')">No project</button>`:''}`;
 }
 function oplSetProj(id,pid){const t=_oplTask(id);if(!t)return;if(pid){t.proj=pid;delete t.cat;}else delete t.proj;el('opl-menu')?.remove();_oplSaved();showToast(pid?'In '+((_pj(pid)||{}).name||'project'):'Out of the project');}
+// ═══ QUESTIONS FOR AI ═══ tasks whose text starts "AI:". Never dated; kept out of the day and sticky
+// lists; one list at the top of Tasks and a Planner column. Tap = copy, tick = answered, email one or all.
+const _AIQ_RE=/^\s*AI:\s*/;
+function _isAIQ(text){return _AIQ_RE.test(String(text||''));}
+function _aiqText(x){return String(x||'').replace(_AIQ_RE,'');}
+// Personal ones can be ticked here; Work ones (from the Work app) are shown read-only, ticked in Work.
+function _aiqList(){
+  const out=[];
+  (OTASKS||[]).forEach(t=>{if(t&&t.id&&_isAIQ(t.text)&&!_pjDone(t)){const c=_otCat(t.cat)||_pj(t.proj);out.push({id:t.id,q:_aiqText(t.text),col:c?c.color:null,src:'p'});}});
+  try{if(!(typeof _isHoliday==='function'&&_isHoliday(todayStr())))(WTASKS||[]).forEach(t=>{if(t&&t.id&&!t.archived&&!t.dropped&&!t.say&&_isAIQ(t.text)&&!_oplDone('plan_done_'+t.id)){const c=(WCATS||[]).find(x=>x.id===t.cat);out.push({id:t.id,q:_aiqText(t.text),col:c?c.color:null,src:'w'});}});}catch(e){}
+  return out;
+}
+const _AIQ_MAIL='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
+function _aiqRowsHtml(L){
+  return L.map(x=>`<div class="aiq-row">${x.src==='p'?`<input type="checkbox" onchange="aiqDone('${x.id}')" title="Answered" aria-label="Answered">`:'<span class="aiq-w" title="From Work: tick it in the Work app">W</span>'}
+    <div class="aiq-q" onclick="aiqCopy('${x.src}','${x.id}')" title="Tap to copy">${x.col?`<i style="background:${x.col}"></i>`:''}<span>${_ocE(x.q)}</span></div>
+    <button class="aiq-m" onclick="aiqMail('gmail','${x.src}','${x.id}')" title="Email this one (Gmail)" aria-label="Email by Gmail">${_AIQ_MAIL}G</button><button class="aiq-m" onclick="aiqMail('outlook','${x.src}','${x.id}')" title="Email this one (Outlook)" aria-label="Email by Outlook">${_AIQ_MAIL}O</button></div>`).join('');
+}
+function _aiqBoxHtml(){
+  const L=_aiqList();if(!L.length)return'';
+  let open=false;try{open=localStorage.getItem('omni_aiq_open')==='1';}catch(e){}
+  return`<div class="aiq-box${open?' open':''}"><div class="aiq-hdr" onclick="aiqToggle()"><span class="aiq-chev">${open?'▾':'▸'}</span><span class="aiq-t">Questions for AI</span><span class="aiq-n">${L.length}</span>
+    <span class="aiq-all" onclick="event.stopPropagation()">Email all <button onclick="aiqMail('gmail')">Gmail</button><button onclick="aiqMail('outlook')">Outlook</button></span></div>
+    ${open?`<div class="aiq-list">${_aiqRowsHtml(L)}</div>`:''}</div>`;
+}
+function _aiqRefresh(){try{const b=el('day-aiq');if(b)b.innerHTML=_aiqBoxHtml();}catch(e){}try{if(oplIsOpen())oplRender();}catch(e){}}
+function aiqToggle(){try{localStorage.setItem('omni_aiq_open',localStorage.getItem('omni_aiq_open')==='1'?'0':'1');}catch(e){}_aiqRefresh();}
+function _aiqFind(src,id){const x=_aiqList().find(q=>q.src===src&&q.id===id);return x||null;}
+function aiqCopy(src,id){const x=_aiqFind(src,id);if(!x)return;const q=x.q,ok=()=>showToast('Copied · paste it into Claude');
+  const old=()=>{try{const a=document.createElement('textarea');a.value=q;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();}catch(e){}};
+  try{navigator.clipboard.writeText(q).then(ok,()=>{old();ok();});}catch(e){old();ok();}}
+function aiqDone(id){const t=(OTASKS||[]).find(x=>x.id===id);if(!t)return;const k=_pjKey(t);if(!k)return;
+  setDone(k,true);if((t.tier||1)===3){t.doneAt=todayStr();saveOmniTasks();}
+  showToast('Answered ✓');setTimeout(()=>{_aiqRefresh();try{if(_curTab==='planner')renderDay();}catch(e){}},350);}
+// one question → "Question for AI: <first 60>"; several → "Questions for AI (N)", numbered. "To" is left empty.
+function aiqMail(app,src,id){
+  const L=id?_aiqList().filter(x=>x.src===src&&x.id===id):_aiqList();if(!L.length)return;
+  const subj=L.length===1?'Question for AI: '+L[0].q.slice(0,60):'Questions for AI ('+L.length+')';
+  const body=L.length===1?L[0].q:L.map((x,k)=>(k+1)+'. '+x.q).join('\n\n');
+  _mailApp(app,subj,body);
+}
+// Opens the mail APP: Android/iPhone → the Gmail or Outlook app (web compose only if it isn't installed);
+// laptop → Outlook = your mail program (mailto), Gmail = Gmail in a new tab (it has no laptop app).
+function _mailUrls(app,subj,body){
+  const e=encodeURIComponent,q='subject='+e(subj)+'&body='+e(body);
+  const web=app==='gmail'?'https://mail.google.com/mail/?view=cm&fs=1&su='+e(subj)+'&body='+e(body):'https://outlook.office.com/mail/deeplink/compose?'+q;
+  const ua=navigator.userAgent||'';
+  const android=/Android/i.test(ua),ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  if(android)return{url:'intent:?'+q+'#Intent;scheme=mailto;package='+(app==='gmail'?'com.google.android.gm':'com.microsoft.office.outlook')+';S.browser_fallback_url='+e(web)+';end',web,kind:'android'};
+  if(ios)return{url:app==='gmail'?'googlegmail:///co?'+q:'ms-outlook://compose?'+q,web,kind:'ios'};
+  if(app==='outlook')return{url:'mailto:?'+q,web,kind:'mailto'};
+  return{url:web,web,kind:'web'};
+}
+function _mailApp(app,subj,body){
+  const m=_mailUrls(app,subj,body);
+  if(m.kind==='web'){window.open(m.url,'_blank','noopener');return;}
+  if(m.kind==='ios'){const t=setTimeout(()=>{if(!document.hidden)window.open(m.web,'_blank','noopener');},1500);
+    document.addEventListener('visibilitychange',()=>clearTimeout(t),{once:true});}
+  location.href=m.url;
+}
+
+// ═══ YOUR OWN TIMER ═══ shared with the Work app (same record): shared_lists key 'user_timer',
+// items = [{id,label,start,end,set}] (epoch ms) or [] when none. One at a time. Teal + dashed + stopwatch,
+// so it never looks like a planned slot. While it runs it is Live's main countdown.
+const _UT_ICO='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5M12 2.5V5"/></svg>';
+let _utFired={},_utKey='',_utLiveKey='';
+function _utGet(){try{const v=JSON.parse(localStorage.getItem('omni_user_timer')||'null');if(!v||!v.end)return null;
+  if(Date.now()-v.end>15*60000){_utSetLocal(null);return null;}return v;}catch(e){return null;}}   // clears itself 15 min after ending
+function _utSetLocal(v){try{v?localStorage.setItem('omni_user_timer',JSON.stringify(v)):localStorage.removeItem('omni_user_timer');}catch(e){}}
+async function _utPush(v){
+  try{localStorage.setItem('omni_user_timer_pend','1');}catch(e){}
+  try{if(!_OK)return;const{error}=await supaFrom('shared_lists').upsert({key:'user_timer',items:v?[v]:[],updated_at:new Date().toISOString()},{onConflict:'key'});
+    if(!error)localStorage.removeItem('omni_user_timer_pend');}catch(e){}
+}
+async function _utPull(){
+  try{if(!_OK)return;
+    if(localStorage.getItem('omni_user_timer_pend')==='1'){await _utPush(_utGet());return;}   // our change hasn't reached the server yet
+    const{data,error}=await supaFrom('shared_lists').select('items').eq('key','user_timer').maybeSingle();if(error)return;
+    const v=data&&Array.isArray(data.items)&&data.items[0]||null,cur=JSON.parse(localStorage.getItem('omni_user_timer')||'null');
+    if(JSON.stringify(v)!==JSON.stringify(cur)){_utSetLocal(v);_utPaint();}
+  }catch(e){}
+}
+// "25" = 25 min · "1h30" = 90 min · "14:30" = until 14:30 (tomorrow if already past)
+function _utParse(x){x=String(x||'').trim().toLowerCase();if(!x)return null;let m;
+  if((m=/^(\d{1,2})[:.](\d{2})$/.exec(x))&&+m[1]<24&&+m[2]<60){const d=new Date();d.setHours(+m[1],+m[2],0,0);if(d<=new Date())d.setDate(d.getDate()+1);return d.getTime();}
+  if((m=/^(\d+)\s*h\s*(\d+)?\s*m?(in)?$/.exec(x)))return Date.now()+((+m[1])*60+(+(m[2]||0)))*60000;
+  if((m=/^(\d+)\s*(m|min|mins)?$/.exec(x))&&+m[1]>0&&+m[1]<=24*60)return Date.now()+(+m[1])*60000;
+  return null;}
+function utStart(end,label){const now=Date.now();const v={id:'ut'+now,label:String(label||'').trim().slice(0,40),start:now,end,set:now};
+  _utSetLocal(v);_utPush(v);_utPaint();return v;}
+function utAdd5(){const v=_utGet();if(!v)return;const now=Date.now();v.end=Math.max(v.end,now)+5*60000;v.set=now;_utFired[v.id]=0;_utSetLocal(v);_utPush(v);_utKey='';_utLiveKey='';_utPaint();}
+function utStop(){_utSetLocal(null);_utPush(null);_utPaint();}
+function _utFmt(sec){sec=Math.max(0,Math.ceil(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60,p=n=>String(n).padStart(2,'0');return h?h+':'+p(m)+':'+p(s):p(m)+':'+p(s);}
+function _utHM(ms){const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+// the next planned thing that starts before the timer ends
+function _utClash(v){try{const n=_getLiveCtx().next;if(n&&n.secUntil>=0&&n.secUntil*1000<v.end-Date.now())return n;}catch(e){}return null;}
+function _utEnded(v){if(_utFired[v.id])return;_utFired[v.id]=1;if(Date.now()-v.end>60000)return;   // only ring if it just ended
+  try{beep(880,180,.45);setTimeout(()=>beep(990,180,.45),320);setTimeout(()=>beep(1175,260,.5),640);}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate([300,150,300]);}catch(e){}
+  try{showToast((v.label||'Your timer')+' · time\'s up',3500);}catch(e){}}
+// header pill + Live (called every second)
+function _utPaint(){
+  const v=_utGet(),now=Date.now(),up=!!v&&v.end<=now;
+  const key=v?v.id+'|'+v.label+'|'+(up?'up':'run'):'';
+  if(key!==_utKey){_utKey=key;el('hdr-ut')?.remove();
+    if(v){const r2=el('hdr-r2');if(r2){const d=document.createElement('div');d.id='hdr-ut';d.className='ut-pill'+(up?' up':'');
+      d.innerHTML=`${_UT_ICO}<b>${_ocE(v.label||'Timer')}</b><span class="ut-cd"></span><button onclick="utAdd5()">+5 min</button><button onclick="utStop()">${up?'Done':'Stop'}</button>`;
+      r2.insertAdjacentElement('afterend',d);}}}
+  if(v){const rs=(v.end-now)/1000;if(up)_utEnded(v);
+    const c=document.querySelector('#hdr-ut .ut-cd');if(c)c.textContent=up?'time\'s up':_utFmt(rs);}
+  try{_utLive(v);}catch(e){}
+}
+// Live: the timer takes the big countdown and the gauge; the plan drops to one line under it
+function _utLive(v){
+  const ov=el('live-overlay');if(!ov||!_liveOpen){return;}
+  const now=Date.now(),up=!!v&&v.end<=now,key=v?v.id+'|'+v.label+'|'+(up?'up':'run'):'';
+  const blk=ov.querySelector('.live-cd-block'),pf=el('live-prog-fill');
+  if(key!==_utLiveKey){const had=!!_utLiveKey;_utLiveKey=key;el('live-ut')?.remove();
+    blk&&blk.classList.toggle('ut',!!v);blk&&blk.classList.toggle('up',up);ov.classList.toggle('has-ut',!!v);
+    if(v&&blk){const d=document.createElement('div');d.id='live-ut';d.className='live-ut'+(up?' up':'');
+      d.innerHTML=`<div class="lu-l">${_UT_ICO}<b>${_ocE(v.label||'Timer')}</b><span class="lu-tag">Your timer</span></div><div class="lu-m"></div><div class="lu-w"></div><div class="lu-nx"></div>
+        <div class="lu-b"><button onclick="event.stopPropagation();utAdd5()">+5 min</button><button onclick="event.stopPropagation();utStop()">${up?'Done':'Stop'}</button></div>`;
+      blk.insertAdjacentElement('afterend',d);}
+    if(!v&&had){try{if(pf)pf.style.background='';_liveRender();_liveTick();}catch(e){}}
+  }
+  if(!v)return;
+  const rs=(v.end-now)/1000;
+  const cd=el('live-cd-val');if(cd){cd.textContent=up?'Time\'s up':_utFmt(rs);cd.className='live-cd-val ut';cd.style.color='';}
+  const lb=el('live-cd-lbl');if(lb){lb.textContent=up?'ended '+_utHM(v.end):'left · ends '+_utHM(v.end);lb.style.color='';}
+  if(pf){pf.style.width=Math.min(100,Math.max(0,(now-v.start)/(v.end-v.start)*100)).toFixed(1)+'%';pf.style.background='#20c997';}
+  const ctx=_getLiveCtx();
+  const tt=el('live-title');if(tt)tt.textContent=v.label||'Your timer';
+  const st=el('live-subtitle');if(st)st.textContent=(up?'ended ':'ends ')+_utHM(v.end);
+  const w=document.querySelector('#live-ut .lu-w');if(w){const n=up?null:_utClash(v);const t=n?`${n.label} starts ${n.st} · before your timer ends`:'';if(w.textContent!==t)w.textContent=t;}
+  const nx=document.querySelector('#live-ut .lu-nx');if(nx){let t='';
+    if(ctx&&ctx.type!=='depart'&&ctx.et&&ctx.rem>0&&ctx.label&&ctx.label!=='Free')t='Now: '+ctx.label+' · '+Math.ceil(ctx.rem)+' min left';
+    else if(ctx&&ctx.next)t='Next: '+ctx.next.label+' · '+ctx.next.st+' · in '+Math.max(1,Math.round(ctx.next.secUntil/60))+' min';
+    if(nx.textContent!==t)nx.textContent=t;}
+}
+setInterval(()=>{if(!document.hidden)_utPaint();},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)_utPull();});
+setInterval(()=>{if(!document.hidden)_utPull();},20000);
+setTimeout(_utPull,2500);
 var _ocap=null;
 function _ocLast(){try{return JSON.parse(localStorage.getItem('omni_cap_last')||'{}')||{};}catch(e){return{};}}
 function _ocRemember(o){const l=_ocLast();Object.assign(l,o);try{localStorage.setItem('omni_cap_last',JSON.stringify(l));}catch(e){}}
@@ -9770,14 +9966,35 @@ function _ocWorkCats(){return(WCATS||[]).filter(x=>x&&x.id&&x.name);}
 // One screen. Tabs: [Personal ⇄ Work] (one button that flips) · Note · Idea. Type, then one tap:
 // a category tile saves it there (or sends it to Work / Writer); Enter or "Add" saves with no category.
 // The day assumes Today; tapping it gives Sticky; 📅 picks a day (or This week).
-const OCAP_GROUPS=[['Talk',['EMAIL','TEXT','CALL','MEET','ASK','INFORM']],['Out',['OUT','IN','BUY','PAY']],['Work on',['MAKE','PREP','PLAN','CHECK','UPDATE','CHANGE','PRINT','MARK','PROOFREAD']]];
+const OCAP_GROUPS=[['Talk',['AI','EMAIL','TEXT','CALL','MEET','ASK','INFORM']],['Out',['OUT','IN','BUY','PAY']],['Work on',['MAKE','PREP','PLAN','CHECK','UPDATE','CHANGE','PRINT','MARK','PROOFREAD']]];
 function _ocDateLbl(d){return new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});}
 function _ocWhenLbl(c){return c.when==='sticky'?'Sticky':c.when==='week'?'This week':c.when==='date'&&c.date?_ocDateLbl(c.date):'Today';}
-function _ocVerbsHTML(c){
+// How often each action word is used: counted from your tasks' "WORD:" prefix (date = the task id's
+// timestamp) plus Work sends from this device (a local log of the last 400). Order = all-time use;
+// the look = use in the last 30 days (u2 = a favourite this month, u1 = used this month).
+let _ocUseC=null;
+function _ocIdTs(id){id=String(id||'');let m=/(\d{13})/.exec(id);if(m)return+m[1];m=/^t([0-9a-z]{8})/.exec(id);if(m){const v=parseInt(m[1],36);if(v>1.5e12&&v<4e12)return v;}return 0;}
+function _ocUsage(){
+  if(_ocUseC&&Date.now()-_ocUseC.t<4000)return _ocUseC;
+  const all={},recent={},cut=Date.now()-30*864e5;
+  const add=(w,ts)=>{all[w]=(all[w]||0)+1;if(ts&&ts>=cut)recent[w]=(recent[w]||0)+1;};
+  try{(OTASKS||[]).forEach(t=>{const m=/^\s*([A-Z]{2,12}):/.exec(t&&t.text||'');if(m)add(m[1],_ocIdTs(t.id));});}catch(e){}
+  try{(JSON.parse(localStorage.getItem('omni_cap_use')||'[]')||[]).forEach(x=>x&&x.w&&add(x.w,x.t));}catch(e){}
+  const lvl={},rs=Object.values(recent).sort((a,b)=>b-a),top=rs.length?Math.max(4,rs[Math.min(2,rs.length-1)]):Infinity;
+  Object.keys(recent).forEach(w=>{lvl[w]=recent[w]>=top?'ou2':'ou1';});
+  _ocUseC={t:Date.now(),all,recent,lvl};return _ocUseC;
+}
+function _ocWordGroups(){
   const aw=(typeof _awList==='function'?_awList():[]).filter(x=>x&&x.w),known=OCAP_GROUPS.flatMap(g=>g[1]);
   const extra=aw.map(x=>x.w).filter(w=>known.indexOf(w)<0);
   const groups=OCAP_GROUPS.map(g=>[g[0],g[1].slice()]);if(extra.length)groups[2][1]=groups[2][1].concat(extra);
-  return`<div class="ocap-words">${groups.map(([n,ws])=>`<div class="ocap-wg"><span class="ocap-wn">${n}</span><span class="ocap-wl">${ws.map(w=>`<button class="ocap-w${c.verb===w?' on':''}" data-verb="${_ocE(w)}">${_ocE(w)}</button>`).join('')}</span></div>`).join('')}</div>`;
+  const n=_ocUsage().all;
+  groups.forEach(x=>{const base=x[1].slice();x[1].sort((a,b)=>(n[b]||0)-(n[a]||0)||base.indexOf(a)-base.indexOf(b));});
+  return groups;
+}
+function _ocVerbsHTML(c){
+  const U=_ocUsage();
+  return`<div class="ocap-words">${_ocWordGroups().map(([n,ws])=>`<div class="ocap-wg"><span class="ocap-wn">${n}</span><span class="ocap-wl">${ws.map(w=>`<button class="ocap-w ${U.lvl[w]||''}${c.verb===w?' on':''}" data-hit="1" data-verb="${_ocE(w)}">${_ocE(w)}</button>`).join('')}</span></div>`).join('')}</div>`;
 }
 function _ocTilesHTML(c){
   let t=[];
@@ -9791,13 +10008,15 @@ function _ocTilesHTML(c){
 function _ocRender(focus){
   const c=_ocap;if(!c)return;const root=el('ocap-root');if(!root)return;
   const old=root.querySelector('.ocap-in');if(old)c.text=old.value;const ol=root.querySelector('.ocap-link');if(ol)c.link=ol.value;
+  const otm=root.querySelector('.ocap-tmc');if(otm)c.tmc=otm.value;
   const work=c.area==='work';
   const tabs=`<div class="ocap-tabs" role="tablist">
     <button class="ocap-tab flip${c.tab==='task'?' on':''}${work?' work':''}" data-tab="task" aria-label="${c.tab==='task'?'Task for '+(work?'Work':'Personal')+'; tap to switch':'Task'}">${work?'<i class="ocap-wb">W</i>Work':'Personal'}<span class="ocap-sw">⇄</span></button>
     <button class="ocap-tab${c.tab==='note'?' on':''}" data-tab="note">Note</button>
     <button class="ocap-tab${c.tab==='idea'?' on':''}" data-tab="idea">Idea</button>
+    <button class="ocap-tab tmr${c.tab==='timer'?' on':''}" data-tab="timer" title="Your own timer (Alt+T)">Timer</button>
     <button class="ocap-x" data-act="close" aria-label="Close">✕</button></div>`;
-  const ph=c.tab==='note'?'Note for today…':c.tab==='idea'?'The idea…':work?'Work task…':'What needs doing?';
+  const ph=c.tab==='note'?'Note for today…':c.tab==='idea'?'The idea…':c.tab==='timer'?'What for? (optional, e.g. Taxi)':work?'Work task…':'What needs doing?';
   const pre=c.tab==='task'&&c.verb?`<span class="ocap-pre">${_ocE(c.verb)}:</span>`:'';
   let h=tabs+`<div class="ocap-inw${work&&c.tab==='task'?' work':''}">${pre}<input class="ocap-in" autocomplete="off" enterkeyhint="done" placeholder="${_ocE(ph)}" value="${_ocE(c.text||'')}"></div>`;
   if(c.tab==='task'){
@@ -9808,6 +10027,11 @@ function _ocRender(focus){
   }
   if(c.tab==='idea')h+=`<input class="ocap-link" autocomplete="off" placeholder="Link (optional)" value="${_ocE(c.link||'')}">`;
   if(c.tab==='note')h+=`<div class="ocap-tgt">Enter → today’s day note (Planner 📝), with the time</div>`;
+  if(c.tab==='timer'){const r=_utGet();
+    h+=`<div class="ocap-tm">${[5,10,15,20,30,45,60].map(n=>`<button data-tmin="${n}">${n} min</button>`).join('')}</div>
+      <div class="ocap-tm2"><input class="ocap-tmc" autocomplete="off" enterkeyhint="go" placeholder="min or 14:30" value="${_ocE(c.tmc||'')}"><button data-act="tstart">Start</button></div>
+      <div class="ocap-tgt">${r?'Replaces your running timer'+(r.label?' ('+_ocE(r.label)+')':'')+' · ':''}Shows in Live, the header and the Work app, on every device</div>`;
+    root.innerHTML=h;const inp=root.querySelector('.ocap-in');if(focus!==false)inp.focus();return;}
   h+=_ocTilesHTML(c);
   root.innerHTML=h;
   const inp=root.querySelector('.ocap-in');
@@ -9838,6 +10062,7 @@ function _ocSave(tile){
   c.text=(root.querySelector('.ocap-in')?.value||'').trim();const lk=root.querySelector('.ocap-link');if(lk)c.link=lk.value;
   if(!c.text){const i=root.querySelector('.ocap-in');i.focus();i.classList.remove('shake');void i.offsetWidth;i.classList.add('shake');return;}
   let msg='',sub='',sent=null;
+  const aiq=c.tab==='task'&&c.verb==='AI';if(aiq){c.when='sticky';c.date=null;}
   const pjId=tile&&tile.indexOf('pj:')===0?tile.slice(3):null,pjo=_pj(pjId);
   if(pjId&&!pjo){showToast('That project is gone');return;}
   if(pjo&&c.tab==='note'){pjAddNote(pjId,c.text);msg='✓ Note → '+pjo.name;}
@@ -9863,6 +10088,9 @@ function _ocSave(tile){
     msg='✓ Note → Today’s day note';
   }
   _ocRemember({tab:c.tab==='task'?'task':_ocLast().tab||'task'});
+  if(c.tab==='task'&&c.verb&&c.area==='work'){try{const l=JSON.parse(localStorage.getItem('omni_cap_use')||'[]')||[];l.push({w:c.verb,t:Date.now()});localStorage.setItem('omni_cap_use',JSON.stringify(l.slice(-400)));}catch(e){}}
+  _ocUseC=null;
+  if(aiq){msg='Question → AI list';sub='';}
   const finish=queued=>{const s=sub+(queued?(sub?' · ':'')+'will send when online':'');closeOmniCapture();showToast(msg+(s?' · '+s:''),queued?3200:2200);
     try{if(_curTab==='planner')(_pv==='week'?renderWeek:renderDay)();}catch(e){}
     try{if(oplIsOpen())oplRender();}catch(e){}
@@ -9872,22 +10100,37 @@ function _ocSave(tile){
 }
 function _ocClick(e){
   const c=_ocap;if(!c)return;const root=el('ocap-root');
-  const t=e.target.closest('[data-tab],[data-verb],[data-tile],[data-act]');if(!t||!root.contains(t))return;
+  const t=e.target.closest('[data-tab],[data-verb],[data-tile],[data-act],[data-tmin]');if(!t||!root.contains(t))return;
   if(t.dataset.tab){const v=t.dataset.tab;
     if(v==='task'&&c.tab==='task')c.area=c.area==='work'?'personal':'work';   // the Personal / Work button flips
     c.tab=v;_ocRender();return;}
   if(t.dataset.verb){c.verb=c.verb===t.dataset.verb?null:t.dataset.verb;_ocRender();return;}
+  if(t.dataset.tmin){_ocTimer(+t.dataset.tmin);return;}
   if(t.dataset.tile!=null){_ocSave(t.dataset.tile||null);return;}
   const a=t.dataset.act;
   if(a==='close'){closeOmniCapture();return;}
+  if(a==='tstart'){_ocTimer(null);return;}
   if(a==='day'){c.when=c.when==='sticky'?'today':'sticky';c.date=null;_ocRender();return;}
   if(a==='week'){c.when=c.when==='week'?'today':'week';c.date=null;_ocRender();return;}
 }
 function _ocKey(e){
   if(!_ocap)return;
-  if(e.key==='Escape'){e.preventDefault();closeOmniCapture();return;}
+  if(e.key==='Escape'){e.preventDefault();closeOmniCapture();return;}   // no extra steps in Omni's ＋, so Esc closes
+  if(e.altKey&&e.code==='KeyT'){e.preventDefault();const r=el('ocap-root');const i=r&&r.querySelector('.ocap-in');if(i)_ocap.text=i.value;_ocap.tab='timer';_ocRender();return;}
+  if(e.key==='Enter'&&_ocap.tab==='timer'&&e.target.closest&&e.target.closest('.ocap-in,.ocap-tmc')){e.preventDefault();_ocTimer(null);return;}
   if(e.key==='Enter'&&e.target.closest&&e.target.closest('.ocap-in,.ocap-link')){e.preventDefault();
     if(_ocap.tab==='idea'){showToast('Tap a category to send the idea');return;}_ocSave(null);}
+}
+// Timer tab: a quick button, the small box ("25", "1h30", "14:30"), or a number typed in the main box
+function _ocTimer(min){
+  const c=_ocap;if(!c)return;const root=el('ocap-root');
+  let label=(root.querySelector('.ocap-in')?.value||'').trim(),box=(root.querySelector('.ocap-tmc')?.value||'').trim(),end=null;
+  if(min)end=Date.now()+min*60000;
+  else if(box)end=_utParse(box);
+  else if(_utParse(label)){end=_utParse(label);label='';}
+  if(!end){const i=root.querySelector('.ocap-tmc');if(i){i.focus();i.classList.remove('shake');void i.offsetWidth;i.classList.add('shake','bad');}return;}
+  const v=utStart(end,label);closeOmniCapture();
+  showToast('Timer started'+(v.label?' · '+v.label:'')+' · ends '+_utHM(v.end),2600);
 }
 // pre = {date} presets the day (e.g. a ＋ in the Planner on another day)
 function openOmniCapture(pre){
@@ -9993,13 +10236,13 @@ function _oplP(t,o){return Object.assign({src:'p',t},o);}
 function _oplItemsFor(days,refDs){
   const out=[],P=_opl.src!=='work';
   if(P)(OTASKS||[]).forEach(t=>{
-    if(!t||!t.id)return;const tier=t.tier||1;
+    if(!t||!t.id||_isAIQ(t.text))return;const tier=t.tier||1;
     if(tier===1)days.forEach(ds=>{if(_oplPOnDay(t,ds)){const dk='omni_td_'+t.id+'_'+ds;out.push(_oplP(t,{ds,dk,done:_oplDone(dk),prio:_prioGet(t,ds),pds:ds}));}});
     else if(tier===2){if(t.from&&t.to&&t.to>=days[0]&&t.from<=days[days.length-1])out.push(_oplP(t,{ds:null,wk:true,dk:_oplWinKey(t),done:_oplWinDone(t),prio:_prioGet(t,refDs),pds:refDs}));}
     else if(tier===3){if(_oplStickyShown(t,refDs))out.push(_oplP(t,{ds:null,st:true,dk:'omni_td_'+t.id,done:_oplDone('omni_td_'+t.id),prio:_prioGet(t,refDs),pds:refDs}));}
   });
   if(_opl.src!=='personal')(WTASKS||[]).forEach(t=>{
-    if(!t||!t.id||t.say||t.archived||t.dropped)return;
+    if(!t||!t.id||t.say||t.archived||t.dropped||_isAIQ(t.text))return;
     if(t.scope==='sticky'){if(!_oplWorkOn(refDs))return;const dk='plan_done_'+t.id;if(_oplDone(dk)&&refDs>(t.doneAt||''))return;
       out.push({src:'w',t,ds:null,st:true,dk,done:_oplDone(dk),prio:_oplWPrio(t,refDs)});return;}
     if(t.scope==='week'){const wn=t.weekNum||_workWeekNum(todayStr());if(!days.some(ds=>_workWeekNum(ds)===wn)||!_oplWorkOn(refDs))return;
@@ -10048,6 +10291,7 @@ function _oplColumns(){
     secs.push({id:'wk',title:'This week',sub:'no set day',kind:'week',mon,items:items.filter(x=>x.wk)});
     secs.push({id:'st',title:'Sticky',sub:'no date',kind:'sticky',items:items.filter(x=>x.st)});
     cols.push({id:'side',title:'No day',kind:'side',sections:secs,items:[].concat(...secs.map(x=>x.items))});
+    {const q=_aiqList();if(q.length)cols.push({id:'ai',title:'Questions for AI',kind:'ai',items:[],aiq:q});}
     return cols;
   }
   if(ov.length)cols.push({id:'ov',title:'Overdue',sub:'Personal',kind:'ov',items:ov});
@@ -10066,6 +10310,7 @@ function _oplColumns(){
       if(rest.length)cols.push(Object.assign({id:'anone',title:'Work · other',color:'#adb5bd',kind:'area',area:'w',work:true,items:rest},base));
     }
   }
+  {const q=_aiqList();if(q.length)cols.push({id:'ai',title:'Questions for AI',kind:'ai',items:[],aiq:q});}
   return cols;
 }
 function _oplColById(id){for(const c of _oplColumns()){if(c.id===id)return c;for(const x of (c.sections||[]))if(x.id===id)return x;}return null;}
@@ -10179,6 +10424,9 @@ function oplRender(){
       if(c.slim){const left=live(c);
         return`<section class="opl-col slim k-day past" id="oplc-${c.id}" data-col="${c.id}" onclick="_oplPastOpen['${c.ds}']=true;oplRender()" title="Open ${c.title}">
           <div class="opl-slim"><b>${c.title}</b>${left?`<span class="opl-n on">${left}</span>`:'<span class="opl-n">✓</span>'}</div></section>`;}
+      if(c.kind==='ai')return`<section class="opl-col k-ai" id="oplc-ai" data-col="ai"><header><b>Questions for AI</b><span class="aiq-n">${c.aiq.length}</span></header>
+        <div class="aiq-all" style="margin:0 0 6px">Email all <button class="aiq-m" onclick="aiqMail('gmail')">Gmail</button><button class="aiq-m" onclick="aiqMail('outlook')">Outlook</button></div>
+        <div class="aiq-list">${_aiqRowsHtml(c.aiq)}</div></section>`;
       if(c.kind==='side')return`<section class="opl-col k-side" id="oplc-side" data-col="side">${c.sections.map(x=>_oplSecHtml(x,true)).join('')}</section>`;
       return _oplSecHtml(c,false);}).join('')}</div>`;
   const cs=o.querySelector('.opl-cols');if(cs){cs.scrollLeft=keepX;cs.addEventListener('scroll',_oplStripSync,{passive:true});}
@@ -10349,7 +10597,7 @@ function _oplDnD(o){
     c.addEventListener('dragend',()=>{c.classList.remove('drag');_oplDragId=null;document.querySelectorAll('#opl .opl-ins').forEach(x=>x.remove());setTimeout(()=>el('opl-dropbar')?.remove(),50);});
   });
   o.querySelectorAll('.opl-col:not(.k-side),.opl-sec').forEach(col=>{
-    if(col.classList.contains('k-ov'))return;
+    if(col.classList.contains('k-ov')||col.classList.contains('k-ai'))return;
     const slim=col.classList.contains('slim');
     col.addEventListener('dragover',e=>{if(!_oplDragId)return;e.preventDefault();col.classList.add('drop');if(!slim&&!col.classList.contains('k-prio'))_oplShowIns(col,e.clientY);});
     col.addEventListener('dragleave',e=>{if(!col.contains(e.relatedTarget)){col.classList.remove('drop');col.querySelectorAll('.opl-ins').forEach(x=>x.remove());}});
