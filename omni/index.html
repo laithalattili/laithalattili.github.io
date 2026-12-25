@@ -362,6 +362,8 @@ input,textarea,select{font-family:var(--font);font-size:14px;color:var(--tx)}
 .nt-in{flex:1;border:none;background:transparent;font-size:14px;color:var(--tx);padding:4px 0;resize:none;font-family:inherit;line-height:1.35;min-height:22px}
 .nt-in:focus{outline:none}
 .nt-del{background:none;border:none;color:var(--tx4);font-size:14px;padding:4px}
+.nt-tk{flex-shrink:0;min-height:32px;margin-top:-3px;padding:0 9px;border:1px solid var(--bd2);border-radius:8px;background:none;color:var(--tx3);font:700 11.5px/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.nt-tk.done{border-color:transparent;color:var(--acc)}
 .aw-tag{display:inline-block;position:relative;font-size:11px;font-weight:700;letter-spacing:.03em;line-height:1;padding:3px 6px;border-radius:5px;margin-right:6px;vertical-align:1px;cursor:pointer;white-space:nowrap}
 .aw-tag::after{content:'';position:absolute;inset:-9px -5px}
 .aw-hide{display:none!important}
@@ -3163,7 +3165,9 @@ function _ntDayLbl(d){
 }
 function _ntRowHTML(n){
   return`<div class="nt-row${n.used?' used':''}" data-nid="${n.id}"><div class="nt-cb" onclick="ntUsed('${n.id}')" title="Used">${n.used?'✓':''}</div>
-    <textarea class="nt-in" rows="1" oninput="ntEdit(this)">${_ntEsc(n.t)}</textarea><button class="nt-del" onclick="ntDel('${n.id}')" title="Delete">✕</button></div>`;
+    <textarea class="nt-in" rows="1" oninput="ntEdit(this)">${_ntEsc(n.t)}</textarea>${n.task&&(OTASKS||[]).some(x=>x&&x.id===n.task)
+      ?`<button class="nt-tk done" onclick="ntOpenTask('${n.task}')" title="Open the task made from this point">→ task</button>`
+      :`<button class="nt-tk" onclick="ntToTask('${n.id}')" title="Make this point its own task (Sticky, same category)">→ Task</button>`}<button class="nt-del" onclick="ntDel('${n.id}')" title="Delete">✕</button></div>`;
 }
 function _ntRender(){
   const b=el('notes-body'),L=_ntList(_ntId);if(!b||!L)return;
@@ -3192,6 +3196,22 @@ function ntEdit(a){
   clearTimeout(_ntSaveT);_ntSaveT=setTimeout(()=>{_ntSaveT=null;_ntSave();},700);
 }
 function ntUsed(id){const L=_ntList(_ntId)||[];const n=L.find(x=>x.id===id);if(!n)return;n.used=!n.used;_ntRender();_ntSave();}
+// A brainstorm point becomes its own task: same category (or project) as this task, Sticky, no date.
+// The point stays, ticked and marked "→ task", so the brainstorm still reads as a whole.
+function ntToTask(nid){
+  if(_ntSaveT){clearTimeout(_ntSaveT);_ntSaveT=null;}
+  const p=(OTASKS||[]).find(x=>x&&x.id===_ntId);if(!p||!Array.isArray(p.notes))return;
+  const n=p.notes.find(x=>x.id===nid);if(!n)return;
+  const text=String(n.t||'').replace(/\s*\n\s*/g,' ').trim();if(!text){showToast('Write the point first');return;}
+  const t=_ocTask(text,{kind:'sticky'},p.cat||null,'t_'+Date.now());if(p.proj)t.proj=p.proj;
+  OTASKS.push(t);const wasUsed=!!n.used;n.task=t.id;n.used=true;
+  _ntRender();saveOmniTasks();
+  const where=p.proj&&_pj(p.proj)?_pj(p.proj).name:p.cat&&_otCat(p.cat)?_otCat(p.cat).name:'';
+  showToast('Task added · Sticky'+(where?' · '+where:''),6000,{label:'Undo',fn:()=>{
+    OTASKS=OTASKS.filter(x=>x.id!==t.id);const q=(OTASKS||[]).find(x=>x&&x.id===p.id),m=q&&(q.notes||[]).find(x=>x.id===nid);
+    if(m){delete m.task;m.used=wasUsed;}saveOmniTasks();if(_ntId===p.id)_ntRender();try{renderDay();}catch(e){}}});
+}
+function ntOpenTask(id){closeTaskNotes();setTimeout(()=>openEditTask(id),60);}
 function ntDel(id){const t=(OTASKS||[]).find(x=>x&&x.id===_ntId);if(!t||!Array.isArray(t.notes))return;t.notes=t.notes.filter(x=>x.id!==id);_ntRender();_ntSave();}
 async function _ntSave(){
   const t=(OTASKS||[]).find(x=>x&&x.id===_ntId);
