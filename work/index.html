@@ -38931,11 +38931,24 @@ function aiqMail(app,id){
   const L=id?(S.planData||[]).filter(t=>t.id===id):_aiqList();if(!L.length)return;
   const subj=L.length===1?'Question for AI: '+_aiqText(L[0]).slice(0,60):'Questions for AI ('+L.length+')';
   const body=L.length===1?_aiqText(L[0]):L.map((t,k)=>(k+1)+'. '+_aiqText(t)).join('\n\n');
-  const e=encodeURIComponent;
-  const url=app==='gmail'?'https://mail.google.com/mail/?view=cm&fs=1&su='+e(subj)+'&body='+e(body)
-    :'https://outlook.office.com/mail/deeplink/compose?subject='+e(subj)+'&body='+e(body);
-  window.open(url,'_blank','noopener');
+  _mailApp(app,subj,body);
 }
+// Opens the mail APP: phone → the Gmail / Outlook app itself (web page only if the app isn't installed);
+// laptop → Outlook = your mail program (same as the email generator), Gmail = Gmail in the browser (it has no laptop app).
+function _mailApp(app,subj,body){
+  const e=encodeURIComponent,q='subject='+e(subj)+'&body='+e(body);
+  const web=app==='gmail'?'https://mail.google.com/mail/?view=cm&fs=1&su='+e(subj)+'&body='+e(body):'https://outlook.office.com/mail/deeplink/compose?'+q;
+  const ua=navigator.userAgent||'';
+  const android=/Android/i.test(ua),ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  let url;
+  if(android)url='intent:?'+q+'#Intent;scheme=mailto;package='+(app==='gmail'?'com.google.android.gm':'com.microsoft.office.outlook')+';S.browser_fallback_url='+e(web)+';end';
+  else if(ios){url=app==='gmail'?'googlegmail:///co?'+q:'ms-outlook://compose?'+q;
+    const t=setTimeout(()=>{if(!document.hidden)_mailGo(web,true);},1500);document.addEventListener('visibilitychange',()=>clearTimeout(t),{once:true});}
+  else if(app==='outlook')url='mailto:?'+q;
+  else{_mailGo(web,true);return;}
+  _mailGo(url,false);
+}
+function _mailGo(u,newTab){if(newTab)window.open(u,'_blank','noopener');else location.href=u;}
 function _plKey(t,wn){return t.scope==='sticky'?'plan_done_'+t.id:'plan_done_'+t.id+'_w'+wn;}
 function _plDone(t,wn){try{return localStorage.getItem(_plKey(t,wn))==='1';}catch(e){return false;}}
 // one grey line: how busy is this day?
@@ -42311,7 +42324,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v317';
+const APP_BUILD='v318';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
@@ -42507,7 +42520,8 @@ var _CAP_CSS=`.cap{--bg:#fff;--fg:#212529;--mut:#868e96;--ln:#e9ecef;--chip:#f1f
 .cap .cap-cr{font:600 12px/1 system-ui,sans-serif;padding:5px 9px;border-radius:12px;background:var(--chip);color:var(--chipfg);border:none;cursor:pointer}
 .cap .cap-cr.cur{background:transparent;color:var(--mut);cursor:default;padding-left:2px}
 .cap .cap-x{margin-left:auto;border:none;background:none;color:var(--mut);font-size:13px;cursor:pointer;padding:4px 6px}
-.cap .cap-q{font:700 11px/1 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:2px 0 8px}
+.cap .cap-q{font:700 11px/1 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:2px 0 8px;display:flex;align-items:center;gap:10px}
+.cap .cap-back{border:1px solid var(--line,#dee2e6);background:none;color:var(--fg,#212529);font:600 12px/1 system-ui,sans-serif;letter-spacing:0;text-transform:none;padding:6px 10px;border-radius:8px;cursor:pointer}
 .cap .cap-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--min,118px),1fr));gap:7px}
 .cap .cap-o{position:relative;min-height:44px;border-radius:11px;border:1.5px solid transparent;background:var(--chip);color:var(--chipfg);font:700 14px/1.15 system-ui,sans-serif;cursor:pointer;padding:8px 10px 8px 26px;text-align:left;display:flex;align-items:center}
 .cap .cap-o b{position:absolute;left:8px;top:50%;transform:translateY(-50%);font:600 10px/1 system-ui,sans-serif;color:var(--mut)}
@@ -42686,10 +42700,10 @@ function _capRender(){
       classesForContext().slice().sort((a,b)=>gn(a.grade)-gn(b.grade)||String(a.name).localeCompare(String(b.name))).forEach(cl=>o.push({v:cl.id,l:cl.name}));
       getGrades().forEach(g=>o.push({v:g,l:g+' prep'}));}catch(e){}
     o.push({v:'general',l:'General'});
-    h+=`<div class="cap-q">${_capE((getContext(c.pend)||{}).name||'')} · which class?</div><div class="cap-tiles">${o.map((x,k)=>`<button class="cap-tile" data-sub="${_capE(x.v)}"><b>${k<9?k+1:''}</b>${_capE(x.l)}</button>`).join('')}</div>`;
+    h+=`<div class="cap-q"><button class="cap-back" data-act="back" title="Back to categories (Esc)">‹ Back</button>${_capE((getContext(c.pend)||{}).name||'')} · which class?</div><div class="cap-tiles">${o.map((x,k)=>`<button class="cap-tile" data-sub="${_capE(x.v)}"><b>${k<9?k+1:''}</b>${_capE(x.l)}</button>`).join('')}</div>`;
   }else if(c.mode==='grades'){
     const all=getGrades();
-    h+=`<div class="cap-q">Tutors · which grades?</div><div class="cap-tiles">${all.map((g,k)=>`<button class="cap-tile${!c.grades||c.grades.indexOf(g)>=0?' sel':' off'}" data-g="${_capE(g)}"><b>${k+1}</b>${_capE(g)}</button>`).join('')}</div><div class="cap-row"><button class="cap-btn" data-act="gsave">Save for tutors ⏎</button></div>`;
+    h+=`<div class="cap-q"><button class="cap-back" data-act="back" title="Back to categories (Esc)">‹ Back</button>Tutors · which grades?</div><div class="cap-tiles">${all.map((g,k)=>`<button class="cap-tile${!c.grades||c.grades.indexOf(g)>=0?' sel':' off'}" data-g="${_capE(g)}"><b>${k+1}</b>${_capE(g)}</button>`).join('')}</div><div class="cap-row"><button class="cap-btn" data-act="gsave">Save for tutors ⏎</button></div>`;
   }else{
     const t=_capTiles();
     if(t.length)h+=`<div class="cap-tiles">${t.map((x,k)=>`<button class="cap-tile${x.col?' col':''}" data-cat="${_capE(x.v)}"${x.col?` style="background:${x.col}"`:''}><b>${k<9?k+1:''}</b>${_capE(x.l)}</button>`).join('')}</div>`;
@@ -42833,6 +42847,7 @@ function _capClick(e){
   if(a==='pick'){const d=c.host.root.querySelector('#cap-date');if(d){d.onchange=()=>{if(d.value){c.when='date';c.date=d.value;c.menu=false;_capRender();}};
     try{d.showPicker();}catch(x){d.classList.remove('cap-hid');d.focus();}}return;}
   if(a==='gsave'){_capSave(c.pend,null);return;}
+  if(a==='back'){c.mode=null;c.pend=null;_capRender();return;}
   if(a==='noteto'){c.noteTo=c.noteTo==='meeting'?'day':'meeting';_capRender();return;}
   if(a==='stunote'){const name=c.tag.student,ctx=(typeof _liveClassName==='function')?_liveClassName():'';const tx=(c.text||'').trim();capClose();
     addStudentNote(name,tx,ctx).then(ok=>showToastMsg(ok?('Noted · '+name):('Saved offline · '+name),ok?'#0f766e':'#b45309'));return;}
