@@ -436,6 +436,12 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .tn-row.used textarea{color:#adb5bd;text-decoration:line-through}
 .tn-ic{font-size:12px;border:1px solid #e9ecef;background:#fff;border-radius:7px;padding:4px 7px;cursor:pointer;color:#495057;flex-shrink:0;white-space:nowrap}
 .tn-ic.on{background:#212529;color:#fff;border-color:#212529}
+.tn-tk{min-height:32px;font:600 12px/1 system-ui,sans-serif;border:1px solid #e9ecef;background:#fff;border-radius:8px;padding:0 9px;cursor:pointer;color:#495057;flex-shrink:0;white-space:nowrap;align-self:flex-start;margin-top:-4px}
+.tn-tk.made{color:#e8590c;border-color:#ffd8a8;background:#fff4e6}
+.tn-row.used .tn-tk.made{opacity:1}
+.undo-toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);z-index:100000;display:flex;align-items:center;gap:12px;background:#212529;color:#fff;padding:6px 6px 6px 16px;border-radius:22px;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw}
+.undo-toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.undo-toast button{min-height:32px;border:none;background:#fff;color:#212529;font:700 12.5px/1 system-ui,sans-serif;padding:0 14px;border-radius:16px;cursor:pointer}
 .mp-live-card{margin:8px 0;padding:12px;border-radius:12px;background:#0f2a1a;border:1px solid #1f5130}
 .mp-live-card button{width:100%;padding:12px;border-radius:10px;border:none;background:#15803d;color:#fff;font-size:14px;font-weight:800;cursor:pointer;margin-top:8px}
 .tt-cell.spd-past{opacity:.5}
@@ -25067,7 +25073,45 @@ function _tnRowHtml(n,canPlan){
   return `<div class="tn-row${n.used?' used':''}" data-id="${n.id}">
     <textarea rows="1" data-id="${n.id}" placeholder="Add a note…" oninput="tnText(this)" onkeydown="tnKey(event,this)">${_esc(n.t||'')}</textarea>
     ${(n.t||'').trim()?`${canPlan&&!n.used?`<button class="tn-ic" onclick="tnToPlan('${n.id}')" title="Move to the lesson plan">→ plan</button>`:''}<button class="tn-ic${n.used?' on':''}" onclick="tnUsed('${n.id}')" title="Mark as used">✓</button>`:''}
+    ${n.task?`<button class="tn-tk made" onclick="tnOpenTask('${n.id}')" title="Open the task made from this point">→ task</button>`:`<button class="tn-tk" onclick="tnToTask('${n.id}')" title="Make this point its own task (sticky, same category)">→ Task</button>`}
     <button class="mp-del" onclick="tnDel('${n.id}')" aria-label="Delete note">✕</button></div>`;
+}
+// "→ Task": a point becomes its own Work task (same category, sticky). The point stays, marked used,
+// with the new task's id on it; Undo removes the task and puts the point back as it was.
+function _tnCatName(id){if(!id)return'';try{const c=getContext(id);if(c&&c.name)return c.name;}catch(e){}
+  const pc=(S.planCategories||[]).find(c=>c.id===id);return pc?(pc.name||pc.label||''):'';}
+function tnToTask(id){
+  const tk=_tnTask(),n=_tnNote(id);if(!tk||!n)return;
+  const text=String(n.t||'').replace(/\s*\n+\s*/g,' ').replace(/\s+/g,' ').trim();
+  if(!text){showToastMsg('Write the point first','#b45309');_tnFocus(id);return;}
+  S.planData=S.planData||[];
+  const item={id:'qc'+Date.now(),text,cat:tk.cat||'',recur:null,recurDay:null,weekNum:null,time:null,scope:'day'};
+  if(tk.sub)item.sub=tk.sub;
+  try{_plApply(item,{kind:'sticky'});}catch(e){Object.assign(item,{scope:'sticky',date:null,day:null});}
+  item.scope='sticky';
+  const prev={used:n.used,task:n.task};
+  S.planData.push(item);n.used=true;n.task=item.id;_tnFlush();_tnRender();
+  try{renderTimetable();}catch(e){}try{if(plIsOpen())plRender();}catch(e){}
+  const cn=_tnCatName(tk.cat),tkId=tk.id;
+  _undoToast('Task added · Sticky'+(cn?' · '+cn:''),()=>{
+    S.planData=(S.planData||[]).filter(x=>x.id!==item.id);
+    const t2=(S.planData||[]).find(x=>x.id===tkId),n2=t2&&(t2.notes||[]).find(x=>x.id===id);
+    if(n2){if(prev.used)n2.used=prev.used;else delete n2.used;if(prev.task)n2.task=prev.task;else delete n2.task;}
+    try{_savePlanNow();}catch(e){}
+    if(_tnId===tkId)_tnRender();
+    try{renderTimetable();}catch(e){}try{if(plIsOpen())plRender();}catch(e){}
+  });
+}
+function tnOpenTask(id){const n=_tnNote(id);if(!n||!n.task)return;
+  const t=(S.planData||[]).find(x=>x.id===n.task);if(!t){showToastMsg('That task has been deleted','#868e96');return;}
+  tnClose();planEditTask(t.id);}
+// a toast with an Undo button (6 s)
+function _undoToast(msg,undo){
+  document.getElementById('undo-toast')?.remove();
+  const t=document.createElement('div');t.id='undo-toast';t.className='undo-toast';
+  t.innerHTML=`<span></span><button>Undo</button>`;t.firstChild.textContent=msg;
+  t.querySelector('button').onclick=()=>{t.remove();try{undo();}catch(e){}showToastMsg('Undone','#495057');};
+  document.body.appendChild(t);setTimeout(()=>t.remove(),6000);
 }
 function _tnRender(){
   const el=document.getElementById('tn-sheet');const tk=_tnTask();if(!el||!tk)return;
@@ -42435,7 +42479,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v319';
+const APP_BUILD='v320';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
