@@ -61,6 +61,18 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 @keyframes sh-blink{0%,100%{opacity:1}50%{opacity:.15}}
 .bs-daytimes input::-webkit-calendar-picker-indicator{display:none}
 .sh-live-grp{display:flex;align-items:center;gap:6px}
+.aiq-box{border:1px solid #d0bfff;background:#f8f5ff;border-radius:10px;margin:0 0 10px;overflow:hidden}
+.aiq-hdr{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer}
+.aiq-t{font-size:10px;font-weight:700;color:#6741d9;text-transform:uppercase;letter-spacing:.06em}
+.aiq-n{font-size:10.5px;font-weight:700;background:#7048e8;color:#fff;border-radius:9px;padding:1px 7px}
+.aiq-all{margin-left:auto;font-size:10.5px;color:#6741d9;display:flex;align-items:center;gap:4px}
+.aiq-all button,.aiq-m{border:1px solid #d0bfff;background:#fff;color:#6741d9;font:700 10.5px/1 system-ui,sans-serif;padding:4px 7px;border-radius:6px;cursor:pointer}
+.aiq-chev{color:#9775fa;font-size:11px;width:10px;text-align:center}
+.aiq-list{padding:0 8px 8px}
+.aiq-row{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e5dbff;border-radius:8px;padding:6px 8px;margin-top:4px}
+.aiq-q{flex:1;min-width:0;font-size:13px;color:#212529;cursor:pointer;display:flex;align-items:center;gap:6px}
+.aiq-q i{width:7px;height:7px;border-radius:50%;flex:none}
+.aiq-m{padding:3px 6px;display:inline-flex;align-items:center;gap:3px}
 .sh-pl-btn{height:31px;min-width:31px;padding:0 7px;border-radius:8px;border:1px solid #3a3a3a;background:#1c1c1c;color:#f1f3f5;font-size:15px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center}
 .sh-pl-btn.on{background:#dc2626;border-color:#dc2626}
 .sh-pl-btn:active{background:#2b2b2b}
@@ -27185,7 +27197,7 @@ function renderTodayView(){
     }
 
     // Group by category, then uncategorised, then sticky at end
-    const _sticky=_planTs.filter(t=>t.scope==='sticky'&&_awPass(t));
+    const _sticky=_planTs.filter(t=>t.scope==='sticky'&&_awPass(t)&&!_isAIQ(t));
     const _nonSticky=_planTs.filter(t=>t.scope!=='sticky'&&_awPass(t));
 
     _prioDoneFn=t=>localStorage.getItem(t.scope==='sticky'?('plan_done_'+t.id):('plan_done_'+t.id+'_w'+_wNum))==='1';
@@ -27215,7 +27227,7 @@ function renderTodayView(){
     }
 
     html+=`<div style="margin-top:.75rem;padding:.5rem .25rem 0">
-      ${_isTodayView?_ovBoxHtml():''}
+      ${_isTodayView?_ovBoxHtml():''}${_aiqBoxHtml()}
       <div class="task-sort-hdr" style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:.4rem">
         <div style="font-size:10px;font-weight:700;color:#868e96;text-transform:uppercase;letter-spacing:.06em">Tasks</div>
         <button class="pl-open-btn pl-open-big" onclick="plOpen('today')" title="Open the planner (tasks full screen)">⛶ Planner</button>
@@ -27226,7 +27238,7 @@ function renderTodayView(){
     </div>`;
   }
 
-  if(!_planTs.length&&_isTodayView){const _ob=_ovBoxHtml();if(_ob)html+=`<div style="margin-top:.75rem;padding:.5rem .25rem 0">${_ob}</div>`;}
+  if(!_planTs.length){const _ob=(_isTodayView?_ovBoxHtml():'')+_aiqBoxHtml();if(_ob)html+=`<div style="margin-top:.75rem;padding:.5rem .25rem 0">${_ob}</div>`;}
   el.innerHTML=_dayPointsSummaryHtml(dayName,offset)+`<div class="tv-cols"><div class="tv-sched">${_schedHtml}</div><div class="tv-tasks">${html}</div></div>`;
   _ovBadgeUpdate();
   _ttAfterRender(()=>curIdx>=0?document.getElementById('tslot-'+curIdx):null,_keepY);
@@ -38889,7 +38901,41 @@ function _plDayTasks(date){
   });
 }
 function _plWeekScope(wn){return (S.planData||[]).filter(t=>t&&t.scope==='week'&&t.weekNum===wn&&!t.say&&!t.archived&&!t.dropped);}
-function _plSticky(ds){return (S.planData||[]).filter(t=>t&&t.scope==='sticky'&&!t.say&&!t.archived&&!t.dropped&&!_stickyGone(t,ds));}
+function _plSticky(ds){return (S.planData||[]).filter(t=>t&&t.scope==='sticky'&&!t.say&&!t.archived&&!t.dropped&&!_isAIQ(t)&&!_stickyGone(t,ds));}
+// ═══ QUESTIONS FOR AI ═══ tasks starting "AI:" (always undated). One list: top of Tasks and a
+// Planner column. Tap = copy; ✓ = answered; send one or all by Gmail / Outlook (opens a draft).
+function _isAIQ(t){return !!(t&&t.scope==='sticky'&&/^\s*AI:\s*/.test(t.text||''));}
+function _aiqText(t){return String(t.text||'').replace(/^\s*AI:\s*/,'');}
+function _aiqList(){return (S.planData||[]).filter(t=>_isAIQ(t)&&!t.archived&&!t.dropped&&localStorage.getItem('plan_done_'+t.id)!=='1');}
+const _AIQ_MAIL='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
+function _aiqBoxHtml(){
+  const L=_aiqList();if(!L.length)return '';
+  const open=localStorage.getItem('aiq_open')==='1';
+  const cats={};(S.planCategories||[]).forEach(c=>cats[c.id]=c);
+  return `<div class="aiq-box${open?' open':''}"><div class="aiq-hdr" onclick="aiqToggle()"><span class="aiq-t">Questions for AI</span><span class="aiq-n">${L.length}</span>
+    <span class="aiq-all" onclick="event.stopPropagation()">Email all <button onclick="aiqMail('gmail')">Gmail</button><button onclick="aiqMail('outlook')">Outlook</button></span><span class="aiq-chev">${open?'▾':'▸'}</span></div>
+    ${open?`<div class="aiq-list">${L.map(t=>{const c=cats[t.cat];return `<div class="aiq-row"><input type="checkbox" onchange="aiqDone('${t.id}')" title="Answered">
+      <div class="aiq-q" onclick="aiqCopy('${t.id}')" title="Tap to copy">${c?`<i style="background:${c.color}"></i>`:''}${_esc0(_aiqText(t))}</div>
+      <button class="aiq-m" onclick="aiqMail('gmail','${t.id}')" title="Email this one (Gmail)">${_AIQ_MAIL}G</button><button class="aiq-m" onclick="aiqMail('outlook','${t.id}')" title="Email this one (Outlook)">${_AIQ_MAIL}O</button></div>`;}).join('')}</div>`:''}</div>`;
+}
+function _esc0(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function aiqToggle(){try{localStorage.setItem('aiq_open',localStorage.getItem('aiq_open')==='1'?'0':'1');}catch(e){}try{renderTimetable();}catch(e){}}
+function aiqCopy(id){const t=(S.planData||[]).find(x=>x.id===id);if(!t)return;const q=_aiqText(t);
+  const done=()=>showToastMsg('Copied · paste it into Claude','#1c7ed6');
+  try{navigator.clipboard.writeText(q).then(done,()=>{_aiqCopyOld(q);done();});}catch(e){_aiqCopyOld(q);done();}}
+function _aiqCopyOld(q){try{const a=document.createElement('textarea');a.value=q;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();}catch(e){}}
+function aiqDone(id){try{setDone('plan_done_'+id,true);}catch(e){localStorage.setItem('plan_done_'+id,'1');}
+  showToastMsg('Answered ✓','#16a34a');setTimeout(()=>{try{renderTimetable();}catch(e){}try{if(plIsOpen())plRender();}catch(e){}},350);}
+// opens a ready draft in Gmail or Outlook on the web (new tab); "To" is left for you
+function aiqMail(app,id){
+  const L=id?(S.planData||[]).filter(t=>t.id===id):_aiqList();if(!L.length)return;
+  const subj=L.length===1?'Question for AI: '+_aiqText(L[0]).slice(0,60):'Questions for AI ('+L.length+')';
+  const body=L.length===1?_aiqText(L[0]):L.map((t,k)=>(k+1)+'. '+_aiqText(t)).join('\n\n');
+  const e=encodeURIComponent;
+  const url=app==='gmail'?'https://mail.google.com/mail/?view=cm&fs=1&su='+e(subj)+'&body='+e(body)
+    :'https://outlook.office.com/mail/deeplink/compose?subject='+e(subj)+'&body='+e(body);
+  window.open(url,'_blank','noopener');
+}
 function _plKey(t,wn){return t.scope==='sticky'?'plan_done_'+t.id:'plan_done_'+t.id+'_w'+wn;}
 function _plDone(t,wn){try{return localStorage.getItem(_plKey(t,wn))==='1';}catch(e){return false;}}
 // one grey line: how busy is this day?
@@ -38965,6 +39011,7 @@ function _plColumns(){
       cols.push({id:'cnone',title:'No category',kind:'cat',cat:'',wn,ds,items:all.filter(x=>!x.t.cat||!ids.has(x.t.cat))});
     }
   }
+  {const q=_aiqList().map(t=>({t,wn:null,ai:true}));if(q.length)cols.push({id:'ai',title:'Questions for AI',kind:'ai',items:q});}
   // empty category/priority columns are left out (except when nothing at all)
   return cols.filter(c=>c.kind==='day'||c.kind==='side'||c.kind==='week'||c.kind==='sticky'||c.kind==='ov'||c.items.length||c.id==='cnone'||c.id==='p0');
 }
@@ -38985,7 +39032,7 @@ function _plCard(x,col){
   }
   if(t.scope==='recurring')meta.push('↻');
   if(t.time)meta.push('⏱'+t.time);
-  const drag=_plCanDrag()&&t.scope!=='recurring'?' draggable="true"':'';
+  const drag=_plCanDrag()&&t.scope!=='recurring'&&!_isAIQ(t)?' draggable="true"':'';
   return `<div class="pl-card${done?' done':''}" data-task-id="${t.id}" data-wn="${x.wn==null?'':x.wn}"${drag} style="--pc:${cat?cat.color:'#ced4da'}">
     <input type="checkbox" ${done?'checked':''} onchange="plTick('${t.id}',${x.ov?'null':x.wn})">
     <div class="pl-txt tn-tap" onclick="tnOpen('${t.id}',event)"><span class="pl-fl">${_prioDotsHtml(t)}<button class="pl-more" onclick="event.stopPropagation();plMenu('${t.id}',this,${x.ov?'true':'false'})" aria-label="More">⋯</button></span>${awText(t.text)}${_duePillHtml(t,done)}${_taskExtras(t)}${meta.length?` <span class="pl-meta">${meta.join(' · ')}</span>`:''}</div>
@@ -39668,7 +39715,7 @@ function _plDnD(o){
     c.addEventListener('dragend',()=>{c.classList.remove('drag');_plDragId=null;document.querySelectorAll('#pl .pl-ins').forEach(x=>x.remove());setTimeout(()=>document.getElementById('pl-dropbar')?.remove(),50);});
   });
   o.querySelectorAll('.pl-col:not(.k-side),.pl-sec').forEach(col=>{
-    if(col.classList.contains('k-ov'))return;
+    if(col.classList.contains('k-ov')||col.classList.contains('k-ai'))return;
     const slim=col.classList.contains('slim');
     col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('drop');if(!slim&&!col.classList.contains('k-prio'))_plShowIns(col,e.clientY);});
     col.addEventListener('dragleave',e=>{if(!col.contains(e.relatedTarget)){col.classList.remove('drop');col.querySelectorAll('.pl-ins').forEach(x=>x.remove());}});
@@ -42264,7 +42311,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v316';
+const APP_BUILD='v317';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
@@ -42483,11 +42530,12 @@ var _CAP_CSS=`.cap{--bg:#fff;--fg:#212529;--mut:#868e96;--ln:#e9ecef;--chip:#f1f
 @keyframes capnudge{0%,100%{transform:none}50%{transform:translateY(-3px);box-shadow:0 0 0 2px var(--acc)}}
 .cap .cap-tabs .cap-x{margin-left:auto}
 .cap .cap-link{margin-top:6px;font-size:14px;padding:8px 12px}
-.cap .cap-aw{display:flex;flex-direction:column;gap:3px;margin:10px 0 2px}
-.cap .cap-awr{display:grid;grid-template-columns:62px 1fr;align-items:start}
-.cap .cap-awr>i{font:600 10px/23px system-ui,sans-serif;font-style:normal;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
-.cap .cap-awc{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:1px 4px}
-.cap .cap-w{border:none;background:none;height:23px;padding:0 7px;text-align:left;font:600 11.5px/23px system-ui,sans-serif;letter-spacing:.03em;color:var(--mut);cursor:pointer;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap .cap-aw{display:flex;flex-wrap:wrap;gap:0 18px;margin:9px 0 2px}
+.cap .cap-awr{display:flex;align-items:flex-start;max-width:100%;min-width:0}
+.cap .cap-awr>i{flex:none;width:60px;white-space:nowrap;font:600 10px/22px system-ui,sans-serif;font-style:normal;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.cap .cap-awc{display:flex;flex-wrap:wrap;gap:0 1px;min-width:0}
+@media(min-width:700px){.cap .cap-awr>i{width:auto;margin-right:6px}}
+.cap .cap-w{border:none;background:none;height:22px;padding:0 5px;font:600 11.5px/22px system-ui,sans-serif;letter-spacing:.03em;color:var(--mut);cursor:pointer;border-radius:6px;white-space:nowrap}
 .cap .cap-w.u1{color:var(--chipfg);font-weight:700}
 .cap .cap-w.u2{color:var(--chipfg);font-weight:800;background:var(--chip)}
 .cap .cap-w:hover{background:var(--chip)}.cap .cap-w.on{background:var(--on);color:var(--onfg)}
@@ -42563,7 +42611,7 @@ setTimeout(()=>{_iqBadge();_iqFlush();_slLoad();},3000);
 // ── the panel ──
 // ── the panel ── opens straight on the typing box; tabs pick where it goes.
 // Work · Personal · Note · Idea. Category tiles save straight away; Enter saves with no category.
-var _CAP_GROUPS=[['Talk',['EMAIL','TEXT','CALL','MEET','ASK','INFORM']],['Out',['OUT','IN','BUY','PAY']],['Work on',['MAKE','PREP','PLAN','CHECK','UPDATE','CHANGE','PRINT','MARK','PROOFREAD']]];
+var _CAP_GROUPS=[['Talk',['AI','EMAIL','TEXT','CALL','MEET','ASK','INFORM']],['Out',['OUT','IN','BUY','PAY']],['Work on',['MAKE','PREP','PLAN','CHECK','UPDATE','CHANGE','PRINT','MARK','PROOFREAD']]];
 var _cap=null;   // {host, tab, text, link, when, date, noteTo, mode, pend, grades, tag, menu, nudge}
 function _capLast(){try{return JSON.parse(localStorage.getItem('cap_last')||'{}')||{};}catch(e){return{};}}
 function _capRemember(o){const l=_capLast();Object.assign(l,o);try{localStorage.setItem('cap_last',JSON.stringify(l));}catch(e){}}
@@ -42698,13 +42746,15 @@ function _capSave(cat,sub){
     const item={id:'qc'+Date.now(),text:say?sp.rest.trim():text,cat:cat||'',recur:null,recurDay:null,weekNum:null,time:null};
     if(sub)item.sub=sub;
     if(c.tag){item.student=c.tag.student;item.tutor=c.tag.tutor;if(c.tag.grade)item.grades=[c.tag.grade];}
+    const aiq=sp.verb==='AI';
     if(say){Object.assign(item,{say:true,scope:'sticky',date:null,day:null,archived:false});if(c.grades&&c.grades.length<getGrades().length)item.grades=c.grades;}
+    else if(aiq){Object.assign(item,{scope:'sticky',date:null,day:null});}
     else{const w=_capWhenOf(c);item.scope='day';
       if(w.kind==='week')_plApply(item,{kind:'week',wn:_ovWeekNumOf(_todayStr())});else if(w.kind==='sticky')_plApply(item,{kind:'sticky'});else _plApply(item,{kind:'day',ds:w.ds});
       if(w.due)item.due=w.ds;}
     S.planData.push(item);_savePlanNow();_capUseCache=null;
     try{if(cat){localStorage.setItem('qcLastCat',cat);if(sub)localStorage.setItem('qcLastSub_'+cat,sub);}}catch(e){}
-    msg=(say?'Point':'Task')+' → Work'+(ctx?' · '+ctx.name:'');sub2=say?'to deliver':_capWhenLbl(c);
+    msg=aiq?'Question → AI list':(say?'Point':'Task')+' → Work'+(ctx?' · '+ctx.name:'');sub2=aiq?(ctx?ctx.name:''):say?'to deliver':_capWhenLbl(c);
     try{if(_activeMainTab==='plan')renderWeekTasksView();}catch(e){}try{renderTimetable();}catch(e){}try{if(plIsOpen())plRender();}catch(e){}
   }else if(c.tab==='personal'){
     const w=_capWhenOf(c);
