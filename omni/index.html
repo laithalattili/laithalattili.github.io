@@ -905,6 +905,7 @@ body.opl-on{overflow:hidden}
 #opl-habsheet .opl-ic{min-width:34px;min-height:32px;border:1px solid var(--bd);border-radius:8px;background:var(--sur);color:var(--tx2)}
 @media (min-width:900px){#opl-habsheet{align-items:center}#opl-habsheet .opl-hsh{border-radius:16px}}
 /* ── Chords page ── */
+.chd-tech{margin:4px 0 2px;padding-left:20px;font-size:13px;line-height:1.5;color:var(--tx2)}.chd-tech li{margin:4px 0}.chd-tech b{color:var(--tx)}
 body.chd-on{overflow:hidden}
 body.chd-on #toast{z-index:8200}
 #chd{position:fixed;inset:0;z-index:8100;background:var(--bg);color:var(--tx);display:flex;flex-direction:column}
@@ -10781,19 +10782,35 @@ const CHD_LIB={
   'Asus4':{f:[-1,0,2,2,3,0],fi:[0,0,1,2,3,0]},
   'Asus2':{f:[-1,0,2,2,0,0],fi:[0,0,1,2,0,0]},
   'Dsus2':{f:[-1,-1,0,2,3,0],fi:[0,0,0,1,3,0]},
+  'B':{f:[-1,2,4,4,4,2],fi:[0,1,2,3,4,1],barre:2,alt:{f:[-1,-1,4,4,4,2],fi:[0,0,2,3,4,1],n:'Easier: top four strings, or play B7 while you learn'}},
+  'Bb':{f:[-1,1,3,3,3,1],fi:[0,1,2,3,4,1],barre:1,alt:{f:[-1,1,3,3,3,-1],fi:[0,1,3,3,3,0],n:'Easier: ring finger flat across three strings, top string not played'}},
+  'G#dim7':{f:[-1,-1,0,1,0,1],fi:[0,0,0,1,0,2]},
+  'Gmaj7':{f:[3,-1,0,0,0,2],fi:[3,0,0,0,0,1]},
 };
+// Loops from songs you're learning (S1–S8) come first, then a few extras.
+// The older 15-progression list is kept (CHD_OLD), folded away under "Older list": its progress stays saved.
 const CHD_DEF=[
-  {id:'1',c:['D','C','G','D'],m:'Defiant, driving',sc:'D Mixolydian (D major pentatonic works)'},
+  {id:'S1',c:['Em','C','G','D'],m:'Chant, building',sc:'E minor pentatonic (G major pentatonic works)'},
+  {id:'S2',c:['D','A','E'],m:'Driving, hopeful',sc:'A major pentatonic'},
+  {id:'S3',c:['D','C','G','D'],m:'Defiant',sc:'D Mixolydian (D major pentatonic works)'},
+  {id:'S4',c:['C','Am','G'],m:'Calm, deadpan: hold each chord long',sc:'C major pentatonic'},
+  {id:'S5',c:['F','Fm','C'],m:'Bittersweet peak',sc:'C major; Ab over Fm'},
+  {id:'S6',c:['A','B','D','A'],m:'Sunny, sarcastic',sc:'A major pentatonic; D# over B'},
+  {id:'S7',c:['G#dim7','Am7','D7','Gmaj7'],m:'Cabaret, mocking',sc:'G major; G# is the passing note'},
+  {id:'S8',c:['C','Ab','Bb','C'],m:'Sudden emotional drop',sc:'C minor pentatonic over Ab and Bb, C major over C'},
   {id:'2',c:['Em','D','C','B7'],m:'Dark, Spanish',sc:'E Phrygian dominant for the Spanish sound; E minor pentatonic is safe'},
   {id:'3',c:['Em','C','Am','B7'],m:'Introspective, melancholic',sc:'E minor pentatonic; E harmonic minor over B7'},
   {id:'4',c:['G','B7','Em','C'],m:'Dramatic, surprising',sc:'G major; lean on D# over B7'},
   {id:'5',c:['Em','A','Em','A'],m:'Sly, cool groove',sc:'E Dorian (E minor pentatonic + C#)'},
-  {id:'6',c:['G','Cadd9','Em7','Dsus4'],m:'Tender, ringing',sc:'G major pentatonic'},
-  {id:'7',c:['E','C','D','E'],m:'Anthemic, rallying',sc:'E minor pentatonic (bluesy over the E major chord)'},
-  {id:'8',c:['C','C#dim','Dm','G'],m:'Theatrical, playful',sc:'C major; C# is the passing note'},
-  {id:'9',c:['C','D','C','D'],m:'Innocent, floating',sc:'G major (or C Lydian)'},
   {id:'10',c:['Cmaj7','Fmaj7'],m:'Dreamy, soft',sc:'C major (or C Lydian)'},
-  {id:'11',c:['C','Am','F','Fm'],m:'Bittersweet, nostalgic',sc:'C major; Ab over Fm'},
+];
+const CHD_OLD=[
+  {id:'1',c:['D','C','G','D'],m:'Defiant, driving · same as S3',sc:'D Mixolydian (D major pentatonic works)'},
+  {id:'6',c:['G','Cadd9','Em7','Dsus4'],m:'Tender, ringing · kept as a technique',sc:'G major pentatonic'},
+  {id:'7',c:['E','C','D','E'],m:'Anthemic, rallying · S8 does the same job',sc:'E minor pentatonic (bluesy over the E major chord)'},
+  {id:'8',c:['C','C#dim','Dm','G'],m:'Theatrical, playful · S7 does the same job',sc:'C major; C# is the passing note'},
+  {id:'9',c:['C','D','C','D'],m:'Innocent, floating · S6 does the same job',sc:'G major (or C Lydian)'},
+  {id:'11',c:['C','Am','F','Fm'],m:'Bittersweet, nostalgic · S5 does the same job',sc:'C major; Ab over Fm'},
   {id:'12',c:['Am','Am/G','D/F#','F'],m:'Falling, cinematic',sc:'A Dorian, then A minor over F'},
   {id:'13',c:['Em','F','Em','F'],m:'Menacing, tense',sc:'E Phrygian'},
   {id:'14',c:['C','E','F','Fm'],m:'Hopeful, then sinking',sc:'C major; G# over E, Ab over Fm'},
@@ -10803,7 +10820,8 @@ const CHD_OPEN=[40,45,50,55,59,64];
 const CHD_PAT={bar:{l:'One per bar',ev:[[0,'D']]},beat:{l:'Every beat',ev:[[0,'D'],[1,'D'],[2,'D'],[3,'D']]},
   pat:{l:'D · D U · U D U',ev:[[0,'D'],[1,'D'],[1.5,'U'],[2.5,'U'],[3,'D'],[3.5,'U']]}};
 const CHD_VIBES=[['dark','Dark'],['bright','Bright'],['dreamy','Dreamy'],['mel','Melancholic'],['tense','Tense'],['groovy','Groovy']];
-const CHD_V={'1':['bright'],'2':['dark'],'3':['dark','mel'],'4':['tense'],'5':['groovy'],'6':['dreamy'],'7':['bright'],'8':['tense','groovy'],
+const CHD_V={'S1':['mel','groovy'],'S2':['bright'],'S3':['bright'],'S4':['mel'],'S5':['mel'],'S6':['bright','dreamy'],'S7':['groovy','tense'],'S8':['dark','mel'],
+  '1':['bright'],'2':['dark'],'3':['dark','mel'],'4':['tense'],'5':['groovy'],'6':['dreamy'],'7':['bright'],'8':['tense','groovy'],
   '9':['bright','dreamy'],'10':['dreamy'],'11':['mel'],'12':['mel'],'13':['dark','tense'],'14':['bright','mel'],'15':['dark','tense']};
 // last chord of one → first chord of the next, with the reason in plain words
 const CHD_NEXT={
@@ -10828,6 +10846,15 @@ const CHD_NEXT={
 //    close = one chord different · part = in one part of the song
 const CHD_SONG_K={same:'Same chords',capo:'Same shapes with a capo',key:'Same progression, another key',close:'Close: one chord different',part:'In part of the song'};
 const CHD_SONGS={
+  'S1':[{t:'Wash It Away',a:'Nahko Bear & Leah Song',k:'same',n:'Almost the whole song (D/F# in place of D for the walking bass)'}],
+  'S2':[{t:'Fix It',a:'Nahko (Medicine for the People)',k:'same',n:'The main loop · reconstructed from the audio'}],
+  'S3':[{t:'Huang Song',a:'Jesse Welles',k:'capo',n:'Capo 5: D – C – G shapes, with a walking finger on D'},
+        {t:'Sweet Home Alabama',a:'Lynyrd Skynyrd',k:'same',n:'D – C – G riff, landing back on D'}],
+  'S4':[{t:"War Isn't Murder",a:'Jesse Welles',k:'capo',n:'Verse, capo 3: each chord held for several lines'}],
+  'S5':[{t:"War Isn't Murder",a:'Jesse Welles',k:'capo',n:'Chorus, capo 3: F – Fm – C, then A7 – A'}],
+  'S6':[{t:'The Nerd Reich',a:'Jesse Welles',k:'same',n:'The whole song loops A – B – D – A'}],
+  'S7':[{t:'The Right To Be Lazy',a:'Luis Prat',k:'same',n:'Block A: G#dim7 – Am7 – D7 – Gmaj7 – G6'}],
+  'S8':[{t:'Tiny Dancer',a:'Elton John',k:'part',n:'Pre-chorus: Ab – Bb – Gm7 – Cm – Ab – Bb – G'}],
   '1':[{t:'Sweet Home Alabama',a:'Lynyrd Skynyrd',k:'same',n:'D – C – G riff, landing back on D'}],
   '2':[{t:"Don't Let Me Be Misunderstood",a:'The Animals',k:'same',n:'Em – D – C – B (a plain B instead of B7)'},
        {t:'Hit the Road Jack',a:'Ray Charles',k:'key',n:'Am – G – F – E'},
@@ -10867,7 +10894,7 @@ function chMy(i){const m=_chMy();m[i]=m[i]==='D'?'U':m[i]==='U'?'':'D';_chSave({
 const CHD_ST=[['','Not started'],['learn','Learning'],['ok','Okay'],['solid','Solid']];
 function _chS(){const d={st:{},best:{},bpm:70,beats:4,pat:'bar',gtr:true,clk:true,own:[]};const v=S.chords&&typeof S.chords==='object'?S.chords:{};return Object.assign(d,v);}
 function _chSave(patch){const v=Object.assign(_chS(),patch||{});S.chords=v;clearTimeout(window._chSvT);window._chSvT=setTimeout(()=>saveSetting('chords',v),500);}
-function _chProgs(){return CHD_DEF.map(p=>({...p,v:CHD_V[p.id]||[]})).concat((_chS().own||[]).map(o=>({...o,own:true})));}
+function _chProgs(){return CHD_DEF.map(p=>({...p,v:CHD_V[p.id]||[]})).concat(CHD_OLD.map(p=>({...p,v:CHD_V[p.id]||[],ret:true})),(_chS().own||[]).map(o=>({...o,own:true})));}
 function _chEsc(s){return _wkEsc(String(s==null?'':s));}
 // ── diagrams ──
 function _chDiagram(sh,name,big){
@@ -11142,7 +11169,7 @@ function _chNextCalc(pid,pool){
 function _chNext(pid){
   const cur=CHD_NEXT[pid],all=_chProgs();
   if(cur)return cur.map(([id,why])=>({id,why})).concat(_chNextCalc(pid,all.filter(q=>q.own))).slice(0,4);
-  return _chNextCalc(pid,all);
+  return _chNextCalc(pid,all.filter(q=>!q.ret));
 }
 // ── cards ──
 function _chPadsHTML(p,shapes){
@@ -11175,13 +11202,14 @@ function chRender(){
   const o=el('chd');if(!o)return;const s=_chS(),y=o.querySelector('.chd-body')?.scrollTop||0;
   const P=_ch.play,progs=_chProgs();
   const allCh=[...new Set(progs.flatMap(p=>p.c))];
-  const solid=progs.filter(p=>s.st[p.id]==='solid').length;
-  const learn=progs.filter(p=>s.st[p.id]==='learn'),rest=progs.filter(p=>s.st[p.id]!=='learn').filter(_chVibeOk);
+  const cur=progs.filter(p=>!p.ret),olds=progs.filter(p=>p.ret&&s.st[p.id]!=='learn');
+  const solid=cur.filter(p=>s.st[p.id]==='solid').length;
+  const learn=progs.filter(p=>s.st[p.id]==='learn'),rest=cur.filter(p=>s.st[p.id]!=='learn').filter(_chVibeOk);
   const hasGtr=typeof _actById==='function'&&_actById('guitar');
   const songs=s.songs||[];
   o.innerHTML=`<div class="chd-top">
       <button class="chd-ic" onclick="closeChords()" aria-label="Close">✕</button>
-      <div class="chd-ttl">Chords<small>${solid} of ${progs.length} solid${learn.length?' · learning '+learn.length:''}</small></div>
+      <div class="chd-ttl">Chords<small>${solid} of ${cur.length} solid${learn.length?' · learning '+learn.length:''}</small></div>
       <button class="chd-ic chd-wk${_wake?' on':''}" onclick="chWake()" aria-label="Keep the screen on" aria-pressed="${!!_wake}" title="${_wake?'Screen stays on · tap to let it sleep':'Keep the screen on'}">🔆</button>
       ${hasGtr?`<button class="chd-tmr" onclick="closeChords();openActTimer('guitar')">⏱ Practice timer</button>`:''}
     </div>
@@ -11206,9 +11234,19 @@ function chRender(){
       <div id="chd-now" class="chd-now${P&&P.seq?'':' off'}"></div>
       <div class="chd-h">Learning now <small>${learn.length?`${learn.length} of up to 3 · tap a chord to play it, ▶ to loop it`:'Open a progression and set it to Learning to pin it here (up to 3)'}</small></div>
       ${learn.map(p=>_chCardHTML(p,s,true)).join('')}
-      <div class="chd-h">All progressions <small>tap one to open it · filter by feel</small></div>
+      <div class="chd-h">All progressions <small>S1–S8 are loops from songs you're learning · tap one to open it</small></div>
       <div class="chd-vibes">${[['','All'],['fav','★ Favourites'],['songs','♫ In songs']].concat(CHD_VIBES,[['easy','Easy shapes']]).map(([k,l])=>`<button class="chd-vb${_chVibe===k?' on':''}" onclick="chVibe('${k}')">${l}</button>`).join('')}</div>
       <div class="chd-list">${rest.map(p=>p.id===_chOpen?_chCardHTML(p,s,false):_chRowHTML(p,s)).join('')||(_chVibe==='fav'?'<div class="chd-none">No favourites yet. Tap ☆ next to a progression.</div>':'<div class="chd-none">None here. Try another feel.</div>')}</div>
+      ${_chFoldHTML('tech','Techniques from your songs','what makes Jesse and Nahko sound like themselves',`<ol class="chd-tech">
+        <li><b>Capo high</b> (3–5) with simple open shapes. Huang Song, War Isn't Murder.</li>
+        <li><b>Hold one chord for a whole line or longer.</b> Let the words carry it. War Isn't Murder (S4).</li>
+        <li><b>Walking finger inside a chord:</b> D → Dmaj7 → D7 → D6, only the B-string note moves. Huang Song.</li>
+        <li><b>Walking bass note:</b> D/F# into Em (Wash It Away), C/E in Tiny Dancer's chorus.</li>
+        <li><b>Hammer-on decorations:</b> lift a finger off and put it back down in rhythm while holding a chord. Nahko.</li>
+        <li><b>Save one colour chord</b> (Fm, a major II) for the line that matters most. S5, S6.</li>
+        <li><b>Anchored fingers:</b> ring and little finger stay on fret 3 of the top two strings between G and Cadd9. Old 6, Huang Song.</li>
+        <li><b>Open D tuning</b> (D A D F# A D): two-finger shapes sliding over droning open strings. Nahko's Black As Night.</li></ol>`,false)}
+      ${_chFoldHTML('old','Older list',olds.length+' progressions from the first list · your progress on them is kept',`<div class="chd-list">${olds.map(p=>p.id===_chOpen?_chCardHTML(p,s,false):_chRowHTML(p,s)).join('')}</div>`,false)}
       ${_chFoldHTML('own','＋ Add your own','a progression you heard somewhere',`<div class="chd-add"><input id="chd-new" placeholder="Am – F – C – G" aria-label="New progression"><input id="chd-newm" placeholder="Feel (optional)" aria-label="Feel"><button onclick="chAddOwn()">Add</button></div>
         <div class="chd-nxh" style="margin-top:10px">From songs you might like</div>
         ${CHD_SONG_ADD.map((x,i)=>{const had=(s.own||[]).some(o=>o.song&&o.song.t===x.t&&o.c.join()===x.c.join());return`<button class="chd-sug" onclick="chAddSong(${i})"${had?' disabled':''}><b>${x.c.join(' – ')}</b> ${had?'✓ added':''}<small>${_chEsc(x.t)} · ${_chEsc(x.a)} · ${_chEsc(x.n)}</small></button>`;}).join('')}`,false)}
