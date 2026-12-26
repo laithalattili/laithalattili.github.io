@@ -25084,16 +25084,18 @@ function tnToTask(id){
   const tk=_tnTask(),n=_tnNote(id);if(!tk||!n)return;
   const text=String(n.t||'').replace(/\s*\n+\s*/g,' ').replace(/\s+/g,' ').trim();
   if(!text){showToastMsg('Write the point first','#b45309');_tnFocus(id);return;}
-  S.planData=S.planData||[];
-  const item={id:'qc'+Date.now(),text,cat:tk.cat||'',recur:null,recurDay:null,weekNum:null,time:null,scope:'day'};
-  if(tk.sub)item.sub=tk.sub;
-  try{_plApply(item,{kind:'sticky'});}catch(e){Object.assign(item,{scope:'sticky',date:null,day:null});}
-  item.scope='sticky';
-  const prev={used:n.used,task:n.task};
-  S.planData.push(item);n.used=true;n.task=item.id;_tnFlush();_tnRender();
-  try{renderTimetable();}catch(e){}try{if(plIsOpen())plRender();}catch(e){}
-  const cn=_tnCatName(tk.cat),tkId=tk.id;
-  _undoToast('Task added · Sticky'+(cn?' · '+cn:''),()=>{
+  _tnFlush();
+  openQuickCapture({fn:{tk:tk.id,id,cat:tk.cat||'',sub:tk.sub||null},text});
+}
+// after the panel saves: keep the point, mark it used, link it; Undo puts everything back
+function _tnLink(tkId,id,itemId,msg){
+  const tk=(S.planData||[]).find(x=>x.id===tkId),n=tk&&(tk.notes||[]).find(x=>x.id===id);
+  const prev=n?{used:n.used,task:n.task}:{};
+  if(n){n.used=true;n.task=itemId;}
+  try{_savePlanNow();}catch(e){}
+  if(_tnId===tkId)_tnRender();
+  const item={id:itemId};
+  _undoToast(msg,()=>{
     S.planData=(S.planData||[]).filter(x=>x.id!==item.id);
     const t2=(S.planData||[]).find(x=>x.id===tkId),n2=t2&&(t2.notes||[]).find(x=>x.id===id);
     if(n2){if(prev.used)n2.used=prev.used;else delete n2.used;if(prev.task)n2.task=prev.task;else delete n2.task;}
@@ -42479,7 +42481,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v320';
+const APP_BUILD='v321';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
@@ -42710,7 +42712,13 @@ var _CAP_CSS=`.cap{--bg:#fff;--fg:#212529;--mut:#868e96;--ln:#e9ecef;--chip:#f1f
 .cap .cap-w:hover{background:var(--chip)}.cap .cap-w.on{background:var(--on);color:var(--onfg)}
 .cap .cap-day{display:flex;align-items:center;gap:6px;margin:8px 0 2px;position:relative;flex-wrap:wrap}
 .cap .cap-dp{border:1.5px solid var(--ln);background:var(--bg);color:var(--chipfg);font:700 12px/1 system-ui,sans-serif;padding:0 12px;min-height:30px;border-radius:15px;cursor:pointer}
-.cap .cap-dp.on{border-color:var(--on)}
+.cap .cap-dp{display:inline-flex;align-items:center;gap:5px}
+.cap .cap-dp.on{border-color:var(--fg);background:var(--fg);color:var(--bg)}
+.cap .cap-dp.on.stk{border-color:#f59f00;background:#f59f00;color:#fff}
+.cap .cap-fnh{display:flex;align-items:center;gap:7px;font:700 13px/1.2 system-ui,sans-serif;color:var(--fg);min-width:0}
+.cap .cap-fnh i{width:10px;height:10px;border-radius:50%;flex:none}
+.cap .cap-fnh span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cap .cap-add{width:100%;margin-top:12px;min-height:44px;border:none;border-radius:12px;font:700 15px/1 system-ui,sans-serif;color:#fff;cursor:pointer}
 .cap .cap-dsel{display:inline-flex;align-items:center;gap:4px;font:700 12px/1 system-ui,sans-serif;background:var(--on);color:var(--onfg);padding:0 4px 0 11px;min-height:30px;border-radius:15px}
 .cap .cap-dsel button{border:none;background:none;color:inherit;font-size:15px;cursor:pointer;padding:0 5px}
 .cap .cap-cal{border:1.5px solid var(--ln);background:var(--bg);color:var(--chipfg);width:32px;min-height:30px;border-radius:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
@@ -42794,7 +42802,7 @@ function _capWords(){
   let aw=[];try{aw=(ACTION_WORDS||[]).filter(x=>x&&x.w);}catch(e){}
   const all=[].concat(..._CAP_GROUPS.map(g=>g[1])),extra=aw.map(x=>x.w).filter(w=>all.indexOf(w)<0&&w!=='SAY');
   const g=_CAP_GROUPS.map(x=>[x[0],x[1].slice()]);
-  if(_cap&&_cap.tab==='work')g[0][1].unshift('SAY');
+  if(_cap&&_cap.tab==='work'&&!_cap.fn)g[0][1].unshift('SAY');
   if(extra.length)g.push(['More',extra]);
   // most-used first inside each group (ties keep the usual order)
   const n=_capUsage().all;
@@ -42827,6 +42835,7 @@ function _capTiles(){
   return[];
 }
 function _capWhenLbl(c){return{today:'Today',tomorrow:'Tomorrow',week:'This week',sticky:'Sticky'}[c.when]||(c.date?new Date(c.date+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'Today');}
+var _CAP_PIN='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 14v7"/></svg>';
 var _CAP_CAL='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
 function _capRender(){
   const c=_cap;if(!c)return;const root=c.host.root;if(!root)return;
@@ -42834,8 +42843,10 @@ function _capRender(){
   const doc=root.ownerDocument,had=doc.activeElement&&doc.activeElement.classList&&doc.activeElement.classList.contains('cap-in')?doc.activeElement:null;
   const caret=had?had.selectionStart:null,which=had?had.dataset.f:null;
   const tabs=[['work','Work'],['personal','Personal'],['note','Note'],['idea','Idea'],['timer','Timer']];
-  let h=`<div class="cap-tabs${c.nudge?' nudge':''}">${tabs.map(([v,l])=>`<button class="cap-tab${c.tab===v?' on':''}" data-tab="${v}">${l}</button>`).join('')}<button class="cap-x" data-act="close" title="Close (Esc)">Close</button></div>`;
-  const main=!c.host.pip&&c.tab==='work';
+  const fn=c.fn,fnCtx=fn?(getContext(fn.cat)||null):null;
+  let h=fn?`<div class="cap-tabs"><div class="cap-fnh">Task from a note ·${fnCtx?` <i style="background:${fnCtx.color||'#868e96'}"></i>`:''}<span>${_capE(fnCtx?fnCtx.name:'No category')}</span></div><button class="cap-x" data-act="close" title="Close (Esc)">Close</button></div>`
+   :`<div class="cap-tabs${c.nudge?' nudge':''}">${tabs.map(([v,l])=>`<button class="cap-tab${c.tab===v?' on':''}" data-tab="${v}">${l}</button>`).join('')}<button class="cap-x" data-act="close" title="Close (Esc)">Close</button></div>`;
+  const main=!c.host.pip&&c.tab==='work'&&!fn;
   const ph=!c.tab?'Pick Work, Personal, Note or Idea, then type…':c.tab==='idea'?'Write the idea…':c.tab==='note'?'Write the note…':c.tab==='timer'?'What for? (optional, e.g. Taxi)':'What… '+(main?'(@ tags a student)':'');
   h+=`<input class="cap-in" data-f="text" id="${main?'qc-input':'cap-in'}" autocomplete="off" placeholder="${_capE(ph)}" value="${_capE(c.text)}">`;
   if(main)h+=`<div id="qc-at-sug" class="at-sug in-flow" style="display:none"></div><div id="cap-stu"></div>`;
@@ -42850,10 +42861,13 @@ function _capRender(){
     const U=_capUsage();
     h+=`<div class="cap-aw">${_capWords().map(([g,ws])=>`<div class="cap-awr"><i>${g}</i><div class="cap-awc">${ws.map(w=>`<button class="cap-w ${U.lvl[w]||''}${w===cur?' on':''}" data-verb="${w}">${w}</button>`).join('')}</div></div>`).join('')}</div>`;
     const wl=c.when==='sticky'?'Sticky':'Today',other=c.when!=='today'&&c.when!=='sticky';
-    h+=`<div class="cap-day"><button class="cap-dp${other?'':' on'}" data-act="tsw" title="Tap: Today / Sticky">${other?'Today':wl}</button>${other?`<span class="cap-dsel">${_capE(_capWhenLbl(c))}<button data-act="dclr" title="Back to Today">×</button></span>`:''}<button class="cap-cal" data-act="cal" title="Another day">${_CAP_CAL}</button>${c.menu?`<span class="cap-menu"><button data-when="tomorrow">Tomorrow</button><button data-when="week">This week</button><button data-act="pick">Pick a date…</button></span>`:''}<input type="date" id="cap-date" class="cap-hid" value="${c.date||''}"></div>`;
+    h+=`<div class="cap-day"><button class="cap-dp${other?'':' on'}${!other&&c.when==='sticky'?' stk':''}" data-act="tsw" title="Tap: Today / Sticky">${other?'Today':c.when==='sticky'?_CAP_PIN+'Sticky':wl}</button>${other?`<span class="cap-dsel">${_capE(_capWhenLbl(c))}<button data-act="dclr" title="Back to Today">×</button></span>`:''}<button class="cap-cal" data-act="cal" title="Another day">${_CAP_CAL}</button>${c.menu?`<span class="cap-menu"><button data-when="tomorrow">Tomorrow</button><button data-when="week">This week</button><button data-act="pick">Pick a date…</button></span>`:''}<input type="date" id="cap-date" class="cap-hid" value="${c.date||''}"></div>`;
   }
   // bottom: tiles (save on tap), or the extra Work steps
-  if(c.mode==='sub'){
+  if(fn){
+    h+=`<button class="cap-add" data-act="fnsave" style="background:${fnCtx&&fnCtx.color||'#343a40'}">Add task ⏎</button>`;
+    if(matchMedia('(pointer:fine)').matches)h+=`<div class="cap-k">Enter adds · Esc closes</div>`;
+  }else if(c.mode==='sub'){
     const o=[];try{const gn=g=>parseInt(String(g).replace(/\D/g,''))||0;
       classesForContext().slice().sort((a,b)=>gn(a.grade)-gn(b.grade)||String(a.name).localeCompare(String(b.name))).forEach(cl=>o.push({v:cl.id,l:cl.name}));
       getGrades().forEach(g=>o.push({v:g,l:g+' prep'}));}catch(e){}
@@ -42927,7 +42941,7 @@ function _capSave(cat,sub){
   const src=c.host.pip?'work-mini':'work-app',sp=_capSplit(text);
   let msg='',sub2='',sent=null;
   if(c.tab==='work'){
-    const ctx=cat?getContext(cat):null,say=sp.verb==='SAY';S.planData=S.planData||[];
+    const ctx=cat?getContext(cat):null,say=sp.verb==='SAY'&&!c.fn;S.planData=S.planData||[];
     const item={id:'qc'+Date.now(),text:say?sp.rest.trim():text,cat:cat||'',recur:null,recurDay:null,weekNum:null,time:null};
     if(sub)item.sub=sub;
     if(c.tag){item.student=c.tag.student;item.tutor=c.tag.tutor;if(c.tag.grade)item.grades=[c.tag.grade];}
@@ -42938,6 +42952,8 @@ function _capSave(cat,sub){
       if(w.kind==='week')_plApply(item,{kind:'week',wn:_ovWeekNumOf(_todayStr())});else if(w.kind==='sticky')_plApply(item,{kind:'sticky'});else _plApply(item,{kind:'day',ds:w.ds});
       if(w.due)item.due=w.ds;}
     S.planData.push(item);_savePlanNow();_capUseCache=null;
+    if(c.fn){const f=c.fn,lbl=aiq?'Sticky':_capWhenLbl(c);capClose();_tnLink(f.tk,f.id,item.id,'Task added · '+lbl+(ctx?' · '+ctx.name:''));
+      try{renderTimetable();}catch(e){}try{if(plIsOpen())plRender();}catch(e){}return;}
     try{if(cat){localStorage.setItem('qcLastCat',cat);if(sub)localStorage.setItem('qcLastSub_'+cat,sub);}}catch(e){}
     msg=aiq?'Question → AI list':(say?'Point':'Task')+' → Work'+(ctx?' · '+ctx.name:'');sub2=aiq?(ctx?ctx.name:''):say?'to deliver':_capWhenLbl(c);
     try{if(_activeMainTab==='plan')renderWeekTasksView();}catch(e){}try{renderTimetable();}catch(e){}try{if(plIsOpen())plRender();}catch(e){}
@@ -42990,6 +43006,7 @@ function _capKey(e){
     if(c.mode==='grades'){_capSave(c.pend,null);return;}
     if(c.mode==='sub'){_capSave(c.pend,'general');return;}
     if(c.tab==='timer'){_capTimer(null);return;}
+    if(c.fn){_capSave(c.fn.cat,c.fn.sub);return;}
     _capSave(null,null);return;
   }
   if(c.mode&&/^[1-9]$/.test(e.key)&&!(e.target.classList&&e.target.classList.contains('cap-in'))){
@@ -43022,6 +43039,7 @@ function _capClick(e){
   if(a==='gsave'){_capSave(c.pend,null);return;}
   if(a==='back'){c.mode=null;c.pend=null;_capRender();return;}
   if(a==='tstart'){_capTimer(null);return;}
+  if(a==='fnsave'){_capSave(c.fn.cat,c.fn.sub);return;}
   if(a==='noteto'){c.noteTo=c.noteTo==='meeting'?'day':'meeting';_capRender();return;}
   if(a==='stunote'){const name=c.tag.student,ctx=(typeof _liveClassName==='function')?_liveClassName():'';const tx=(c.text||'').trim();capClose();
     addStudentNote(name,tx,ctx).then(ok=>showToastMsg(ok?('Noted · '+name):('Saved offline · '+name),ok?'#0f766e':'#b45309'));return;}
@@ -43030,7 +43048,8 @@ function _capClick(e){
 function capOpen(host,pre){
   pre=pre||{};
   _cap={host,tab:host.pip?null:'work',text:'',link:'',when:pre.date&&pre.date!==_todayStr()?'date':'today',date:pre.date&&pre.date!==_todayStr()?pre.date:null,
-    noteTo:null,mode:null,pend:null,grades:null,tag:null,menu:false,nudge:false};
+    noteTo:null,mode:null,pend:null,grades:null,tag:null,menu:false,nudge:false,fn:pre.fn||null};
+  if(pre.fn){_cap.tab='work';_cap.text=pre.text||'';_cap.when='sticky';}
   const r=host.root;r.classList.add('cap');r.classList.toggle('dark',!!host.pip);r.tabIndex=-1;
   if(!r._capWired){r.addEventListener('click',e=>_capClick(e));r.addEventListener('keydown',e=>_capKey(e));r._capWired=1;}
   _slLoad();
@@ -43042,7 +43061,9 @@ function capClose(){const c=_cap;_cap=null;if(c&&c.host.onClose)c.host.onClose()
 function openQuickCapture(pre){
   const sh=document.getElementById('qc-sheet'),root=document.getElementById('cap-root');if(!sh||!root)return;
   document.getElementById('qc-backdrop').classList.add('open');sh.classList.add('open');
-  capOpen({root,pip:false,onClose:()=>{document.getElementById('qc-backdrop').classList.remove('open');sh.classList.remove('open');}},pre);
+  const bd=document.getElementById('qc-backdrop'),top=!!(pre&&pre.fn);
+  sh.style.zIndex=top?'10110':'';bd.style.zIndex=top?'10100':'';
+  capOpen({root,pip:false,onClose:()=>{bd.classList.remove('open');sh.classList.remove('open');setTimeout(()=>{if(!sh.classList.contains('open')){sh.style.zIndex='';bd.style.zIndex='';}},300);}},pre);
 }
 function closeQuickCapture(){if(_cap&&!_cap.host.pip)capClose();else{document.getElementById('qc-backdrop')?.classList.remove('open');document.getElementById('qc-sheet')?.classList.remove('open');}}
 function qcPickDate(v){if(_cap&&v&&v!==_todayStr()){_cap.when='date';_cap.date=v;_capRender();}}
