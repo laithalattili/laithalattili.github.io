@@ -2097,7 +2097,7 @@ function buildProjection(){
       amt=getStreamAmount(st,yr,mo);
       // Budget-linked expense streams scale down during holidays (you're not incurring home costs)
       if(st.type==='expense'&&safeArr(st.linkedBudgetCats).length>0){
-        amt=n2(amt*nonHolidayFraction(yr,mo));
+        amt=linkedStreamAmt(st,amt,yr,mo);
       }
       var isModified=streamOverrides.some(function(o){return o.streamId===st.id&&o.yr===yr&&o.mo===mo;});
       var isPrePaid=prePaidIds.indexOf(st.id)>=0;
@@ -2356,7 +2356,7 @@ function renderDashboard(){
   var dashFrac=nonHolidayFraction(yr,mo);
   var dashLinkedCats={};
   safeArr(streams).forEach(function(s){if(s.type==='expense')safeArr(s.linkedBudgetCats).forEach(function(c){dashLinkedCats[c]=true;});});
-  var totalBudget=Object.keys(S.budgets).filter(function(c){return c!=='__surplus__'&&c.indexOf('__hol-')<0;}).reduce(function(a,cat){var amt=getBudgetAmount(cat);if(dashLinkedCats[cat])amt=n2(amt*dashFrac);return a+toRMB(amt,getBudgetCurrency(cat));},0);
+  var totalBudget=Object.keys(S.budgets).filter(function(c){return c!=='__surplus__'&&c.indexOf('__hol-')<0;}).reduce(function(a,cat){var amt=getBudgetAmount(cat);if(dashLinkedCats[cat])amt=n2(amt*budFrac(cat,yr,mo));return a+toRMB(amt,getBudgetCurrency(cat));},0);
   var totalSpent=mExp.filter(function(e){return e.category!=='__surplus__'&&(e.category||'').indexOf('__hol-')<0;}).reduce(function(a,e){return a+toRMB(e.amount,e.currency);},0);
   // ── Projection cards ───────────────────────────────────────────────────
   var projEl=document.getElementById('dash-proj-cards');
@@ -2524,14 +2524,14 @@ async function pushFinanceSummary(){
       if(!safeArr(s.linkedBudgetCats).length)return;
       if(!streamDueInMonth(s,yr,mo))return;
       var amt=resolveStreamAmount(s);
-      amt=n2(amt*frac); // prorate during holidays
+      amt=linkedStreamAmt(s,amt,yr,mo); // prorate during holidays
       budgetByCur[s.currency]=(budgetByCur[s.currency]||0)+amt;
     });
     // Fallback: if no linked streams, use raw budget categories (prorated)
     if(!Object.keys(budgetByCur).length){
       Object.keys(S.budgets||{}).filter(function(c){return c!=='__surplus__'&&c.indexOf('__hol-')<0;}).forEach(function(cat){
         var cur=getBudgetCurrency(cat);
-        budgetByCur[cur]=(budgetByCur[cur]||0)+n2(getBudgetAmount(cat)*frac);
+        budgetByCur[cur]=(budgetByCur[cur]||0)+n2(getBudgetAmount(cat)*budFrac(cat,yr,mo));
       });
     }
     mExp.forEach(function(e){if(S.budgets&&S.budgets[e.category]&&e.category.indexOf('__hol-')<0&&e.category!=='__surplus__'){spentByCur[e.currency]=(spentByCur[e.currency]||0)+e.amount;}});
@@ -2617,7 +2617,7 @@ function calcSurplusDetail(){
       var sFrac=nonHolidayFraction(yr,mo);
       var monthBudget=Object.keys(S.budgets||{}).filter(function(cat){
         return cat!=='__surplus__'&&cat.indexOf('__hol-')<0&&getBudgetCurrency(cat)===cur;
-      }).reduce(function(a,cat){var b=getBudgetAmount(cat);if(sLinked[cat])b=n2(b*sFrac);return a+b;},0);
+      }).reduce(function(a,cat){var b=getBudgetAmount(cat);if(sLinked[cat])b=n2(b*budFrac(cat,yr,mo));return a+b;},0);
       var spent=0,orphan=0,orphanCats={};
       expenses.forEach(function(e){
         var ed=new Date(e.date);
@@ -2773,7 +2773,7 @@ function logBudgetState(cat,mExp){
   // Same figures as the budget bars: budget prorated for holidays when linked to an expense stream.
   var d=logViewDate(),frac=nonHolidayFraction(d.getFullYear(),d.getMonth()+1);
   var linked=false;safeArr(streams).forEach(function(s){if(s.type==='expense'&&safeArr(s.linkedBudgetCats).indexOf(cat)>=0)linked=true;});
-  var budget=getBudgetAmount(cat),cur=getBudgetCurrency(cat);if(linked)budget=n2(budget*frac);
+  var budget=getBudgetAmount(cat),cur=getBudgetCurrency(cat);if(linked&&!budIsFixed(cat))budget=n2(budget*frac);
   var spent=mExp.filter(function(x){return x.category===cat;}).reduce(function(a,x){return a+toTarget(x.amount,x.currency,cur);},0);
   var rem=n2(budget-spent),pct=Math.min(100,Math.round(spent/(budget||1)*100));
   return {budget:budget,spent:spent,rem:rem,pct:pct,cur:cur};
@@ -2810,8 +2810,16 @@ function renderCatGrid(){
       right='<span class="lg-cat-left" style="color:'+budRemColor(st.rem,st.budget)+'">'+(st.rem<0?'over '+logFmt(-st.rem,st.cur):logFmt(st.rem,st.cur)+' left')+'</span>';
       bar='<div class="lg-cat-bar"><div style="width:'+st.pct+'%;background:'+col+'"></div></div>';
     }else if(isHol){
-      right='<span class="lg-cat-left" style="color:#c77a2e">holiday</span>';
-      bar='<div class="lg-cat-bar"><div style="width:100%;background:#f2a65a;opacity:.35"></div></div>';
+      var hh=safeArr(holidays).find(function(x){return '__hol-'+x.id+'__'===cat;});
+      var hasD=hh&&safeArr(hh.items).some(function(i){return i.type==='daily';});
+      if(hh&&hasD){
+        var hb=holDailyBudgetTotal(hh),hsp=holDailyBudgetSpent(hh),hr=n2(hb.total-hsp);
+        right='<span class="lg-cat-left" style="color:'+budRemColor(hr,hb.total)+'">'+(hr<0?'over '+logFmt(-hr,hb.currency):logFmt(hr,hb.currency)+' left')+'</span>';
+        bar='<div class="lg-cat-bar"><div style="width:'+Math.min(100,Math.round(hsp/(hb.total||1)*100))+'%;background:#f2a65a"></div></div>';
+      }else{
+        right='<span class="lg-cat-left" style="color:var(--red)">no budget</span>';
+        bar='<div class="lg-cat-bar"><div style="width:100%;background:var(--red);opacity:.35"></div></div>';
+      }
     }
     var name=catDisplayName(cat);
     b.innerHTML='<div class="lg-cat-top"><span class="lg-cat-name">'+escHtml(name)+'</span>'+right+'</div>'+bar;
@@ -3023,7 +3031,7 @@ function renderLogMonthlySummary(){
   // Which budget categories are linked to expense streams (subject to holiday proration)?
   var linkedCats={};
   safeArr(streams).forEach(function(s){if(s.type==='expense')safeArr(s.linkedBudgetCats).forEach(function(c){linkedCats[c]=true;});});
-  var totalBudget=Object.keys(S.budgets).filter(function(c){return c!=='__surplus__'&&c.indexOf('__hol-')<0;}).reduce(function(a,cat){var amt=getBudgetAmount(cat);if(linkedCats[cat])amt=n2(amt*frac);return a+toRMB(amt,getBudgetCurrency(cat));},0);
+  var totalBudget=Object.keys(S.budgets).filter(function(c){return c!=='__surplus__'&&c.indexOf('__hol-')<0;}).reduce(function(a,cat){var amt=getBudgetAmount(cat);if(linkedCats[cat])amt=n2(amt*budFrac(cat,nyr,nmo));return a+toRMB(amt,getBudgetCurrency(cat));},0);
   var totalSpent=mExp.filter(function(e){return e.category!=='__surplus__'&&(e.category||'').indexOf('__hol-')<0;}).reduce(function(a,e){return a+toRMB(e.amount,e.currency);},0);
   var pct=totalBudget>0?Math.min(100,Math.round(totalSpent/totalBudget*100)):0;
   var over=totalSpent>totalBudget;
@@ -3067,7 +3075,6 @@ function renderLogHolBar(){
   var active=safeArr(holidays).filter(function(h){
     if(h.archived)return false;
     if(!h.start||!h.end)return false;
-    if(!safeArr(h.items).some(function(i){return i.type==='daily';}))return false;
     var hs=parseLocalDate(h.start),he=parseLocalDate(h.end);
     return hs<=mEnd&&he>=mStart; // overlaps viewed month
   });
@@ -3075,6 +3082,18 @@ function renderLogHolBar(){
   active.forEach(function(h){
     var bd=holDailyBudgetTotal(h);
     var spent=holDailyBudgetSpent(h);
+    if(!safeArr(h.items).some(function(i){return i.type==='daily';})){
+      // No daily budget: everything logged here will count as overspend
+      var nb=document.createElement('div');
+      nb.style.cssText='background:var(--surf2);border:.5px solid var(--red);border-radius:var(--r);padding:9px;margin-bottom:6px';
+      nb.innerHTML='<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;font-weight:700;margin-bottom:4px"><span style="color:#f2a65a;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">\u2708 '+escHtml(h.label)+'</span><span class="mono" style="font-weight:800;font-size:13px;color:'+(spent>0?'var(--red)':'var(--ink3)')+';white-space:nowrap">'+(spent>0?'\u2212'+n2(spent).toLocaleString()+' '+bd.currency:'No budget')+'</span></div>'+
+        '<div style="background:var(--brd);border-radius:3px;height:6px;overflow:hidden"><div style="height:100%;border-radius:3px;width:'+(spent>0?100:0)+'%;background:var(--red)"></div></div>'+
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px"><span style="font-size:11px;color:var(--ink3)">No daily budget \u2014 all spending here counts as overspend when the trip ends.</span></div>';
+      var sb=document.createElement('button');sb.type='button';sb.className='btn btn-xs btn-p';sb.style.flexShrink='0';sb.textContent='Set daily budget';
+      sb.onclick=(function(hid){return function(){holSetDailyBudget(hid);};})(h.id);
+      nb.lastChild.appendChild(sb);
+      el.appendChild(nb);return;
+    }
     var pct=bd.total>0?Math.min(100,Math.round(spent/bd.total*100)):0;
     var over=spent>bd.total;
     var bar=document.createElement('div');
@@ -3123,7 +3142,7 @@ function renderLogBudgetBars(){
   safeArr(streams).forEach(function(s){if(s.type==='expense')safeArr(s.linkedBudgetCats).forEach(function(c){linkedCats2[c]=true;});});
   cats2.forEach(function(cat){
     var budget2=getBudgetAmount(cat);var cur2=getBudgetCurrency(cat);
-    if(linkedCats2[cat])budget2=n2(budget2*frac2); // prorate during holidays
+    if(linkedCats2[cat]&&!budIsFixed(cat))budget2=n2(budget2*frac2); // prorate during holidays
     var spent2=mExp2.filter(function(x){return x.category===cat;}).reduce(function(a,x){return a+toTarget(x.amount,x.currency,cur2);},0);
     var pct2=Math.min(100,Math.round(spent2/(budget2||1)*100));
     var col2=pct2>90?'var(--red)':pct2>70?'var(--amb)':'var(--grn)';
@@ -3282,7 +3301,7 @@ function getCommitItems(pyr,pmo){
     else if(s.isSalaryRMB){amt=monthMode==='split'?resolveStreamAmount(s):(monthMode==='custom'?customSplitAmounts(yr,mo).rmbKeep:(S.salaryRMBFull||resolveStreamAmount(s)));}
     else{amt=ov?ov.amount:resolveStreamAmount(s);}
     // Budget-linked expense streams scale down during holidays
-    if(s.type==='expense'&&safeArr(s.linkedBudgetCats).length>0){amt=n2(amt*nonHolidayFraction(yr,mo));}
+    if(s.type==='expense'&&safeArr(s.linkedBudgetCats).length>0){amt=linkedStreamAmt(s,amt,yr,mo);}
     var isModified=!!ov&&!s.isSalaryJOD&&!s.isSalaryRMB;
     var ovNote=ov?ov.note||'':'';
     items.push({id:s.id,name:s.name,amount:amt,currency:s.currency,type:s.type==='income'?'in':'out',method:commitMethodKey(s.commitMethod),note:s.note||'',modified:isModified,ovNote:ovNote,defaultAmt:resolveStreamAmount(s)});
@@ -3392,6 +3411,39 @@ function getCarryOverItems(yr,mo){
   }
   return carry;
 }
+function varProjection(){
+  // Best case "if I spend nothing more": settled variance + what's left of this
+  // month's budgets + each running trip's daily budget minus what's spent so far.
+  var pool=calcSurplusByCur(),now=today(),yr=now.getFullYear(),mo=now.getMonth()+1;
+  var res={};
+  function slot(c){if(!res[c])res[c]={now:n2(pool[c]||0),monthBudget:0,monthSpent:0,month:0,hols:[],total:0};return res[c];}
+  Object.keys(pool).forEach(slot);
+  var mStart=new Date(yr,mo-1,1).getTime();
+  var linked={};safeArr(streams).forEach(function(st){if(st.type==='expense')safeArr(st.linkedBudgetCats).forEach(function(c){linked[c]=true;});});
+  Object.keys(S.budgets||{}).forEach(function(cat){
+    if(cat==='__surplus__'||cat.indexOf('__hol-')===0)return;
+    var c=getBudgetCurrency(cat);if(!res[c])return;
+    var b=getBudgetAmount(cat);if(linked[cat])b=n2(b*budFrac(cat,yr,mo));res[c].monthBudget+=b;
+  });
+  safeArr(expenses).forEach(function(e){
+    var ed=new Date(e.date);if(ed.getFullYear()!==yr||ed.getMonth()+1!==mo)return;
+    if(e.category==='__surplus__'||(e.category||'').indexOf('__hol-')===0)return;
+    if(res[e.currency])res[e.currency].monthSpent+=e.amount;
+  });
+  Object.keys(res).forEach(function(c){var r=res[c];
+    if(surplusResetStart(c).getTime()>mStart){r.monthBudget=0;r.monthSpent=0;}
+    r.monthBudget=n2(r.monthBudget);r.monthSpent=n2(r.monthSpent);r.month=n2(r.monthBudget-r.monthSpent);});
+  safeArr(holidays).forEach(function(h){
+    if(!h||h.archived||h.varSettled||!h.start||!h.end)return;
+    var hs=parseLocalDate(h.start);if(!hs||hs>now)return;
+    var bd=holDailyBudgetTotal(h),sp=holDailyBudgetSpent(h);
+    if(!bd.total&&!sp)return;
+    slot(bd.currency).hols.push({label:h.label||'Holiday',end:h.end,budget:bd.total,spent:sp,net:n2(bd.total-sp)});
+  });
+  Object.keys(res).forEach(function(c){var r=res[c];r.total=n2(r.now+r.month+r.hols.reduce(function(a,x){return a+x.net;},0));});
+  return res;
+}
+function varFmtSigned(v){return (v>0?'+':v<0?'\u2212':'')+Math.abs(Math.round(v)).toLocaleString();}
 function renderVariancePanel(cb){
   var detAll=calcSurplusDetail();
   var pool={};Object.keys(detAll).forEach(function(c){pool[c]=detAll[c].total;});
@@ -3407,7 +3459,16 @@ function renderVariancePanel(cb){
   hd.innerHTML='<span style="display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--ink)"><span style="font-size:13px;color:var(--ink4)">'+(open?'\u2304':'\u203A')+'</span>\uD83D\uDCB0 Variance</span><span style="display:flex;gap:4px;align-items:center">'+sumHtml+'</span>';
   var body=document.createElement('div');body.style.cssText='margin-top:'+(open?'8px':'0')+';display:'+(open?'block':'none');
   hd.onclick=function(){commitGroupState['variance-top']=!cgOpen('variance-top',false);autosave();var no=cgOpen('variance-top',false);body.style.display=no?'block':'none';body.style.marginTop=no?'8px':'0';hd.querySelector('span span').textContent=no?'\u2304':'\u203A';};
-  wrap.appendChild(hd);wrap.appendChild(body);
+  wrap.appendChild(hd);
+  var _proj={};try{_proj=varProjection();}catch(e){console.warn('projection',e);}
+  var pjCurs=Object.keys(_proj).filter(function(c){var r=_proj[c];return Math.abs(r.total)>=0.5||Math.abs(r.now)>=0.5;});
+  if(pjCurs.length){
+    var pj=document.createElement('div');pj.id='cc-var-proj';pj.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:5px;font-size:11.5px;color:var(--ink3)';
+    pj.innerHTML='<span>If you spend nothing more</span><span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">'+pjCurs.map(function(c){var v=_proj[c].total;
+      return '<span class="mono" style="font-weight:700;color:'+(v>0?'var(--grn)':v<0?'var(--red)':'var(--ink3)')+'">'+c+' '+varFmtSigned(v)+'</span>';}).join('<span style="color:var(--ink4)"> \u00b7 </span>')+'</span>';
+    wrap.appendChild(pj);
+  }
+  wrap.appendChild(body);
 
   curs.forEach(function(cur){
     var bal=pool[cur]||0;
@@ -3426,6 +3487,17 @@ function renderVariancePanel(cb){
     acts.appendChild(addBtn);acts.appendChild(saveBtn);acts.appendChild(takeBtn);
     top.appendChild(acts);
     row.appendChild(top);
+    var pr=_proj[cur];
+    if(pr&&(pr.monthBudget||pr.monthSpent||pr.hols.length)){
+      var pl=document.createElement('div');pl.style.cssText='margin-top:6px;padding:7px 9px;background:var(--bg);border-radius:var(--r);font-size:11.5px;line-height:1.55';
+      var MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      var lines='<div style="display:flex;justify-content:space-between;gap:8px"><span style="color:var(--ink3)">Settled so far</span><span class="mono">'+varFmtSigned(pr.now)+'</span></div>';
+      if(pr.monthBudget||pr.monthSpent)lines+='<div style="display:flex;justify-content:space-between;gap:8px"><span style="color:var(--ink3)">This month: '+Math.round(pr.monthSpent).toLocaleString()+' of '+Math.round(pr.monthBudget).toLocaleString()+' spent</span><span class="mono" style="color:'+(pr.month<0?'var(--red)':'var(--grn)')+'">'+varFmtSigned(pr.month)+'</span></div>';
+      pr.hols.forEach(function(x){var ed=parseLocalDate(x.end);var after=ed?(' \u00b7 settles after '+ed.getDate()+' '+MN[ed.getMonth()]):'';
+        lines+='<div style="display:flex;justify-content:space-between;gap:8px"><span style="color:var(--ink3);min-width:0">\u2708 '+escHtml(x.label)+': '+Math.round(x.spent).toLocaleString()+' of '+(x.budget?Math.round(x.budget).toLocaleString():'no budget')+after+'</span><span class="mono" style="color:'+(x.net<0?'var(--red)':'var(--grn)')+'">'+varFmtSigned(x.net)+'</span></div>';});
+      lines+='<div style="display:flex;justify-content:space-between;gap:8px;border-top:.5px solid var(--brd);margin-top:3px;padding-top:3px;font-weight:700"><span>If you spend nothing more</span><span class="mono" style="color:'+(pr.total<0?'var(--red)':'var(--grn)')+'">'+varFmtSigned(pr.total)+'</span></div>';
+      pl.innerHTML=lines;row.appendChild(pl);
+    }
     // ── Count-from picker + per-month breakdown (same engine as the total) ──
     var det=detAll[cur]||{months:[],adjTotal:0,total:0};
     var ctl=document.createElement('div');ctl.style.cssText='display:flex;align-items:center;gap:7px;margin-top:6px;font-size:11px;color:var(--ink3);flex-wrap:wrap';
@@ -3540,6 +3612,13 @@ function ccOpenActual(row,c,isCarry,tyr,tmo){
   var f=document.createElement('div');f.className='cc-act';
   var planned=c.amount,cur=c.currency;
   var cKey=tyr+'-'+tmo,id=isCarry?c.origId:c.id;
+  // Budgets you log against settle from the Log; entering an amount here would count twice
+  var _st=safeArr(streams).find(function(x){return x.id===id;});
+  if((_st&&safeArr(_st.linkedBudgetCats).length)||/^holgrp-.*-daily-/.test(String(id))){
+    f.innerHTML='<span style="color:var(--ink3);font-size:12px;flex:1">This budget\u2019s variance comes from what you log, so there\u2019s nothing to enter here. Tap the tick when you\u2019ve set the money aside.</span>';
+    var cx0=document.createElement('button');cx0.className='btn btn-xs';cx0.textContent='OK';cx0.onclick=function(){f.remove();};f.appendChild(cx0);
+    row.parentNode.insertBefore(f,row.nextSibling);return;
+  }
   var prev=(confirmedDebits[cKey]&&confirmedDebits[cKey][id]&&confirmedDebits[cKey][id].actual)?confirmedDebits[cKey][id].amount:'';
   f.innerHTML='<span style="color:var(--ink3)">'+(c.type==='in'?'Actually received':'Actually paid')+'</span>';
   var inp=document.createElement('input');inp.type='text';inp.inputMode='decimal';inp.placeholder=String(planned);inp.value=prev;
@@ -3548,6 +3627,17 @@ function ccOpenActual(row,c,isCarry,tyr,tmo){
   var cx=document.createElement('button');cx.className='btn btn-xs';cx.textContent='Cancel';cx.onclick=function(){f.remove();};
   var hint=document.createElement('div');hint.style.cssText='flex-basis:100%;font-size:11px;color:var(--ink3)';
   hint.textContent='Planned '+(cur==='JOD'?fJOD(planned):fRMB(planned))+'. The difference goes to Variance.';
+  var pv=document.createElement('div');pv.style.cssText='flex-basis:100%;font-size:11.5px;font-weight:700';
+  var _pool=0;try{_pool=calcSurplusByCur()[cur]||0;}catch(e){}
+  var _prefA='act-'+cKey+'-'+id+'-';
+  var _prevAdj=safeArr(S.surplusAdjustments).filter(function(a){return a&&String(a.id).indexOf(_prefA)===0&&!surplusAdjCleared(a);}).reduce(function(a,x){return a+(x.amount||0);},0);
+  function paintPv(){
+    var v=parseFloat(String(inp.value||'').replace(',','.'));
+    if(isNaN(v)||v<0){pv.textContent='';return;}
+    var d=n2(c.type==='in'?v-planned:planned-v),nv=n2(_pool-_prevAdj+d);
+    pv.innerHTML='Variance '+escHtml(cur)+' would become <span class="mono" style="color:'+(nv<0?'var(--red)':'var(--grn)')+'">'+varFmtSigned(nv)+'</span> <span style="font-weight:500;color:var(--ink3)">('+varFmtSigned(d)+')</span>';
+  }
+  inp.addEventListener('input',paintPv);
   ok.onclick=function(){
     var v=parseFloat(String(inp.value||'').replace(',','.'));
     if(isNaN(v)||v<0){inp.focus();return;}
@@ -3564,13 +3654,25 @@ function ccOpenActual(row,c,isCarry,tyr,tmo){
     var diff=n2(c.type==='in'?v-planned:planned-v);
     if(Math.abs(diff)>=0.01){
       var nm=String(c.name||'').replace(/<[^>]*>/g,'').replace(/^[^A-Za-z0-9]+/,'').trim();
-      var word=c.type==='in'?('received '+Math.abs(diff)+(diff>0?' more':' less')):('paid '+Math.abs(diff)+(diff<0?' more':' less'));
+      var word=c.type==='in'?('received '+Math.abs(diff)+(diff>0?' more':' less')):(v===0?'not spent (saved '+Math.abs(diff)+')':('paid '+Math.abs(diff)+(diff<0?' more':' less')));
       S.surplusAdjustments.push({id:pref+Date.now(),date:todayStr(),currency:cur,amount:diff,note:nm+': '+word});
     }
     ccNoteTick(isCarry?['cat-carry']:['sub-'+c.method,'cat-'+(c.type==='in'?'in':'out')]);
     autosave();sbPushNow();renderCommitments();if(currentPage==='dashboard')renderDashboard();
   };
-  f.appendChild(inp);f.appendChild(cu);f.appendChild(ok);f.appendChild(cx);f.appendChild(hint);
+  f.appendChild(inp);f.appendChild(cu);f.appendChild(ok);f.appendChild(cx);
+  if(c.type!=='in'){
+    var ns=document.createElement('button');ns.className='btn btn-xs';ns.textContent='Not spending this';
+    ns.title='Close this item and add the whole planned amount to Variance';
+    ns.onmouseenter=function(){var o=inp.value;inp.value='0';paintPv();inp.value=o;};
+    ns.onclick=function(){
+      var d=n2(planned),nv=n2(_pool-_prevAdj+d);
+      if(!confirm('Not spending this?\n\n'+(c.name||'').replace(/<[^>]*>/g,'')+' will be ticked as 0, and Variance '+cur+' becomes '+varFmtSigned(nv)+' ('+varFmtSigned(d)+').'))return;
+      inp.value='0';ok.onclick();
+    };
+    f.appendChild(ns);
+  }
+  f.appendChild(hint);f.appendChild(pv);paintPv();
   row.parentNode.insertBefore(f,row.nextSibling);
   setTimeout(function(){inp.focus();},30);
 }
@@ -4960,6 +5062,22 @@ function holNiceRange(h){
   var fb=b.getDate()+' '+M[b.getMonth()]+(b.getFullYear()!==ny||a.getFullYear()!==b.getFullYear()?' '+b.getFullYear():'');
   return fa+' \u2013 '+fb;
 }
+function holSetDailyBudget(id){
+  var h=safeArr(holidays).find(function(x){return x.id===id;});if(!h)return;
+  var it=safeArr(h.items).find(function(i){return i.type==='daily';});
+  if(!it){
+    var acct=h.account||'boc';
+    it={id:Date.now(),type:'daily',label:'Daily',amount:0,currency:holDefaultCurrency(acct),account:acct,nights:holDays(h)};
+    h.items=safeArr(h.items);h.items.push(it);autosave();
+  }
+  _holItemOpen[it.id]=true;holOpenState[id]=true;
+  showView('holidays');renderHolidays();
+  setTimeout(function(){
+    var row=document.getElementById('hitem-'+it.id);if(!row)return;
+    row.scrollIntoView({block:'center',behavior:'smooth'});
+    var a=row.querySelector('input[type=number]');if(a)setTimeout(function(){try{a.focus();a.select();}catch(e){}},300);
+  },120);
+}
 function holStartRename(id){
   holOpenState[id]=true;
   var body=document.getElementById('hbody-'+id);if(body)body.classList.add('open');
@@ -4992,6 +5110,22 @@ function holidayDaysInMonth(yr,mo){
     }
   });
   return {holidayDays:Object.keys(covered).length,totalDays:daysInMonth};
+}
+function budIsFixed(cat){var b=S.budgets&&S.budgets[cat];return !!(b&&typeof b==='object'&&b.fixed);}
+function budFrac(cat,yr,mo){return budIsFixed(cat)?1:nonHolidayFraction(yr,mo);}
+function linkedStreamAmt(s,amt,yr,mo){
+  // Budget-linked streams shrink for holiday days, except budgets marked Fixed
+  var fr=nonHolidayFraction(yr,mo);if(fr>=1)return amt;
+  var fixed=0;safeArr(s.linkedBudgetCats).forEach(function(cat){if(budIsFixed(cat))fixed+=toTarget(getBudgetAmount(cat),getBudgetCurrency(cat),s.currency);});
+  fixed=Math.min(fixed,amt);return n2((amt-fixed)*fr+fixed);
+}
+function budFixedBtn(cat){
+  var b=document.createElement('button');b.type='button';
+  function paint(){b.className='btn btn-xs'+(budIsFixed(cat)?' btn-p':'');b.textContent=budIsFixed(cat)?'\uD83D\uDCCC Fixed':'Fixed?';}
+  b.title='Fixed = stays the full amount every month, even during holidays (e.g. a bill)';
+  b.onclick=function(){if(!S.budgets[cat]||typeof S.budgets[cat]==='number')S.budgets[cat]={amount:getBudgetAmount(cat),currency:getBudgetCurrency(cat),account:'boc'};
+    if(S.budgets[cat].fixed)delete S.budgets[cat].fixed;else S.budgets[cat].fixed=true;autosave();paint();try{renderCatGrid();}catch(e){}};
+  paint();return b;
 }
 function nonHolidayFraction(yr,mo){
   var hd=holidayDaysInMonth(yr,mo);
@@ -5875,7 +6009,7 @@ function renderBudgetSettingsLS(){
     if(!isSurplusPool){
       var delBtn=document.createElement('button');delBtn.className='btn btn-xs btn-d';delBtn.textContent='Del';
       delBtn.onclick=(function(ct){return function(){deleteCategory(ct);};})(cat);
-      row.appendChild(handle);row.appendChild(colorInp);row.appendChild(nameInp);row.appendChild(budInp);row.appendChild(curSel);row.appendChild(acctSel);row.appendChild(delBtn);
+      row.appendChild(handle);row.appendChild(colorInp);row.appendChild(nameInp);row.appendChild(budInp);row.appendChild(curSel);row.appendChild(acctSel);row.appendChild(budFixedBtn(cat));row.appendChild(delBtn);
     } else {
       row.appendChild(budInp);row.appendChild(curSel);row.appendChild(acctSel);
     }
@@ -6214,7 +6348,7 @@ function renderBudgetSettings(){
     acctSel.onchange=(function(ct){return function(){if(!S.budgets[ct]||typeof S.budgets[ct]==='number')S.budgets[ct]={amount:getBudgetAmount(ct),currency:getBudgetCurrency(ct),account:'boc'};S.budgets[ct].account=this.value;autosave();};})(cat);
     var delBtn=document.createElement('button');delBtn.className='btn btn-xs btn-d';delBtn.textContent='Del';
     delBtn.onclick=(function(ct){return function(){deleteCategory(ct);};})(cat);
-    row.appendChild(handle);row.appendChild(colorInp);row.appendChild(nameInp);row.appendChild(budInp);row.appendChild(curSel);row.appendChild(acctSel);row.appendChild(delBtn);
+    row.appendChild(handle);row.appendChild(colorInp);row.appendChild(nameInp);row.appendChild(budInp);row.appendChild(curSel);row.appendChild(acctSel);row.appendChild(budFixedBtn(cat));row.appendChild(delBtn);
     bs.appendChild(row);
   });
 }
