@@ -89,6 +89,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .lu-p{flex:none;font-style:normal;width:16px;height:16px;border-radius:4px;background:#6366f1;color:#fff;font:800 10.5px/16px system-ui,sans-serif;text-align:center}
 .lu-dot{flex:none;width:8px;height:8px;border-radius:50%}
 .lu-pin{flex:none;color:#f59f00;display:inline-flex}
+.lu-hab{flex:none;color:#0ca678;display:inline-flex}
 .lu-pr{flex:none;display:inline-flex;gap:2px;margin-right:2px}.lu-pr i{width:6px;height:6px;border-radius:50%;background:#e03131}.lu-pr.p1 i{background:#f59f00}.lu-pr.p2 i{background:#f76707}
 .lu-b{flex:none;min-width:32px;min-height:32px;border:none;background:none;color:#adb5bd;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .lu-b:hover{color:#212529}
@@ -39051,7 +39052,7 @@ function _luE(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,
 function _luRaw(){try{return JSON.parse(localStorage.getItem('work_lineup')||'null')||{};}catch(e){return{};}}
 function _luEndH(){const v=_luRaw().end;return Number.isInteger(v)&&v>=0&&v<=6?v:3;}
 function _luDay(){return _dateToStr(new Date(Date.now()-_luEndH()*3600e3));}
-function _luList(){const r=_luRaw();return r.day===_luDay()&&Array.isArray(r.list)?r.list.filter(x=>x&&x.id&&(x.s==='p'||x.s==='w')):[];}
+function _luList(){const r=_luRaw();return r.day===_luDay()&&Array.isArray(r.list)?r.list.filter(x=>x&&x.id&&(x.s==='p'||x.s==='w'||x.s==='h')):[];}
 function _luSet(list){const e=_luEndH();
   const v={day:_dateToStr(new Date(Date.now()-e*3600e3)),list,end:e,set:Date.now()};
   try{localStorage.setItem('work_lineup',JSON.stringify(v));}catch(x){}_luPush(v);}
@@ -39098,33 +39099,36 @@ function _luOmniFor(ds){
     return{id:t.id,text:t.text||'',src:'omni',tier,dk,done:localStorage.getItem(dk)==='1',_t:t};});
 }
 function _luCands(){const ds=_luDay();return _luWorkFor(ds).concat(_luOmniFor(ds));}
-function _luK(t){return(t.src==='work'?'w':'p')+':'+t.id;}
+function _luK(t){return(t.src==='work'?'w':t.src==='lhab'?'h':'p')+':'+t.id;}
+// habits (Omni v72) are lined up in Omni only; Work shows them by their saved label, read-only
 function _luItems(){const m={};_luCands().forEach(t=>m[_luK(t)]=t);
-  return _luList().map(x=>({k:x.s+':'+x.id,t:m[x.s+':'+x.id]})).filter(x=>x.t);}
+  return _luList().map(x=>({k:x.s+':'+x.id,t:x.s==='h'?{src:'lhab',id:x.id,text:x.t||'Habit',tier:0,done:false}:m[x.s+':'+x.id]})).filter(x=>x.t);}
 // priority 0–3: Work's own (per week for repeating tasks); Omni's for personal tasks — a Sticky
 // personal task carries its latest priority forward (same rule as Omni)
 function _luPrio(t){
-  try{if(t.src==='work')return planPrio(t._t)||0;
+  try{if(t.src==='lhab')return 0;if(t.src==='work')return planPrio(t._t)||0;
     const o=t._t||{},ds=_luDay(),tier=o.tier||1;
     if(tier===3){const p=o.prioOn||{};if(ds in p)return p[ds]||0;let k=null;for(const x in p)if(x<=ds&&(!k||x>k))k=x;return k?(p[k]||0):(o.prio||0);}
     if(tier===1&&(o.recurring||!o.date))return(o.prioOn&&o.prioOn[ds])||0;
     return o.prio||0;}catch(e){return 0;}
 }
 function _luDots(n){return n?`<span class="lu-pr p${n}" title="Priority ${n}">${'<i></i>'.repeat(n)}</span>`:'';}
+const _LU_HAB='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.5l2.3 2.3 4.7-5"/></svg>';
 function _luSrcHtml(t){
+  if(t.src==='lhab')return`<span class="lu-hab" title="Habit (tick it in Omni)">${_LU_HAB}</span>`;
   if(t.src==='omni')return`<i class="lu-p" title="Personal (Omni)">P</i>${t.tier===3?`<span class="lu-pin" title="Sticky">${_LU_PIN}</span>`:''}`;
   const c=(S.planCategories||[]).find(x=>x.id===(t._t&&t._t.cat));
   return`<i class="lu-dot" style="background:${c?c.color:'#ced4da'}"></i>${t.tier===3?`<span class="lu-pin" title="Sticky">${_LU_PIN}</span>`:''}`;
 }
-function _luTx(t){if(t.src==='omni'&&!_omniNamesOn())return'<span style="opacity:.7">Personal task</span>';try{return awText(_luE(t.text));}catch(e){return _luE(t.text);}}
-function _luPlain(t){return t.src==='omni'&&!_omniNamesOn()?'Personal task':String(t.text||'');}
+function _luTx(t){if(t.src==='lhab'&&!_omniNamesOn())return'<span style="opacity:.7">Habit</span>';if(t.src==='omni'&&!_omniNamesOn())return'<span style="opacity:.7">Personal task</span>';try{return awText(_luE(t.text));}catch(e){return _luE(t.text);}}
+function _luPlain(t){return !_omniNamesOn()&&(t.src==='omni'||t.src==='lhab')?(t.src==='lhab'?'Habit':'Personal task'):String(t.text||'');}
 function _luIn(sec){const m=Math.max(1,Math.round(sec/60));return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');}
 function _luFixedHtml(){
   if(_luDay()!==_todayStr())return'';
   try{const n=amGetNext();if(n&&n.minUntil!=null&&n.minUntil>=0)return`<div class="lu-fx">${_LU_CLOCK}Next fixed: ${_luE(n.label)} ${_luE(n.st||'')} · in ${_luIn(n.minUntil*60)}</div>`;}catch(e){}
   return'';
 }
-function _luRow(x,i,now){const k=x.k,t=x.t,ro=t.src==='omni';
+function _luRow(x,i,now){const k=x.k,t=x.t,ro=t.src!=='work';
   return`<div class="lu-row${now?' now':''}${t.done?' done':''}" data-k="${k}">
     <button class="lu-n${ro?' ro':''}" onclick="luTick('${k}')" title="${ro?'Personal task: tick it in Omni':t.done?'Not done':'Done'}" aria-label="${ro?'Tick in Omni':t.done?'Mark not done':'Mark done'}">${t.done?'✓':i+1}</button>
     ${_luSrcHtml(t)}<div class="lu-tx">${now?'<span class="lu-tag">Now</span>':''}${_luTx(t)}</div>${t.done?'':_luDots(_luPrio(t))}
@@ -39162,7 +39166,8 @@ function luRemove(k){_luSet(_luList().filter(x=>x.s+':'+x.id!==k));_luRefresh();
 function luFront(k){const L=_luList(),i=L.findIndex(x=>x.s+':'+x.id===k);if(i<0)return;
   const firstOpen=_luItems().find(x=>!x.t.done);const x=L.splice(i,1)[0];
   const j=firstOpen?L.findIndex(y=>y.s+':'+y.id===firstOpen.k):0;L.splice(j<0?0:j,0,x);_luSet(L);_luRefresh();}
-function luTick(k){const t=_luFind(k);if(!t)return;
+function luTick(k){if(k.indexOf('h:')===0){showToastMsg('Habit: tick it in Omni','#868e96');return;}
+  const t=_luFind(k);if(!t)return;
   if(t.src==='omni'){showToastMsg('Personal task: tick it in Omni','#868e96');return;}
   const was=localStorage.getItem(t.dk)==='1';setDone(t.dk,!was);
   if(!was){const nx=_luItems().find(x=>!x.t.done);showToastMsg(nx?'✓ Next: '+_luPlain(nx.t).slice(0,40):'✓ Lineup done','#16a34a');}
@@ -39199,7 +39204,7 @@ document.addEventListener('pointerdown',e=>{
 // Focus: the lineup full screen
 function luFocusOpen(){if(!document.getElementById('lu-focus')){const d=document.createElement('div');d.id='lu-focus';document.body.appendChild(d);}_luAddOpen=false;_luFocusRender();}
 function luFocusClose(){document.getElementById('lu-focus')?.remove();}
-function _luNowCard(x,big){const ro=x.t.src==='omni';return`<div class="lu-nowc${big?' big':''}"><span class="lu-tag">Now</span><div class="lu-nowt">${_luTx(x.t)}</div>
+function _luNowCard(x,big){const ro=x.t.src!=='work';return`<div class="lu-nowc${big?' big':''}"><span class="lu-tag">Now</span><div class="lu-nowt">${_luTx(x.t)}</div>
   <button class="lu-go${ro?' ro':''}" onclick="event.stopPropagation();luTick('${x.k}')">${ro?'Personal · tick it in Omni':'✓ Done, next'}</button></div>`;}
 function _luFocusRender(){
   const f=document.getElementById('lu-focus');if(!f)return;const items=_luItems(),open=items.filter(x=>!x.t.done),dn=items.length-open.length;
@@ -39228,7 +39233,7 @@ function _luLive(){
     if(mode!=='off'){const d=document.createElement('div');d.id='live-lu';d.className='live-lu '+mode;
       if(!open.length)d.innerHTML=`<div class="llu-l">Lineup</div><div class="llu-e">Nothing lined up. Tasks → Lineup.</div>`;
       else if(mode==='big')d.innerHTML=`<div class="llu-ev"></div>${_luNowCard(open[0],true)}${open.slice(1,3).map((x,i)=>`<div class="llu-nx"><b>${i+2}</b>${_luTx(x.t)}</div>`).join('')}${open.length>3?`<div class="llu-more">+${open.length-3} more</div>`:''}`;
-      else d.innerHTML=`<div class="llu-l">Lineup</div><div class="llu-row"><div class="llu-t">${_luTx(open[0].t)}</div>${open[0].t.src==='omni'?'<span class="llu-ro">tick in Omni</span>':`<button onclick="event.stopPropagation();luTick('${open[0].k}')">✓ Done</button>`}</div>${open.length>1?`<div class="llu-then">then: ${open.slice(1,3).map(x=>_luE(_luPlain(x.t))).join(' → ')}${open.length>3?' …':''}</div>`:''}`;
+      else d.innerHTML=`<div class="llu-l">Lineup</div><div class="llu-row"><div class="llu-t">${_luTx(open[0].t)}</div>${open[0].t.src!=='work'?'<span class="llu-ro">tick in Omni</span>':`<button onclick="event.stopPropagation();luTick('${open[0].k}')">✓ Done</button>`}</div>${open.length>1?`<div class="llu-then">then: ${open.slice(1,3).map(x=>_luE(_luPlain(x.t))).join(' → ')}${open.length>3?' …':''}</div>`:''}`;
       const ref=document.getElementById('am-ut');if(ref)ref.insertAdjacentElement('afterend',d);else am.parentNode.insertBefore(d,am);}
   }
   const ev=document.querySelector('#live-lu .llu-ev');if(ev){const t=_luEvLine();if(ev.textContent!==t)ev.textContent=t;}
