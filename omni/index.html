@@ -1327,6 +1327,7 @@ body.chd-on #toast{z-index:8200}
 .lu-pr{flex:none;display:inline-flex;gap:2px;align-items:center}
 .lu-pr i{width:6px;height:6px;border-radius:50%;background:#f76707}
 .lu-pr.p3 i{background:#e03131}.lu-pr.p1 i{background:#f59f00}
+.lu-hab{flex:none;color:#0ca678;display:inline-flex}
 #oiq-badge{position:fixed;left:10px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:9000;border:none;border-radius:16px;min-height:32px;padding:0 12px;background:#b45309;color:#fff;font:700 12px/1 system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer}
 </style>
 </head>
@@ -7447,6 +7448,7 @@ async function renderHabits(dateStr,dayName,noLoad,tgt){
   </div>`;
 
   el.innerHTML=h;
+  try{_luHabScan(el,dateStr);}catch(e){}
 }
 
 function _tickHabitAndRefresh(type,dateStr){
@@ -10096,7 +10098,7 @@ function _luRaw(){try{return JSON.parse(localStorage.getItem('omni_lineup')||'nu
 function _luEndH(){const v=_luRaw().end;return Number.isInteger(v)&&v>=0&&v<=6?v:3;}
 function _luDay(){return _ld(new Date(Date.now()-_luEndH()*3600e3));}
 function _luOff(){return _luDay()===todayStr()?0:-1;}
-function _luList(){const r=_luRaw();return r.day===_luDay()&&Array.isArray(r.list)?r.list.filter(x=>x&&x.id&&(x.s==='p'||x.s==='w')):[];}
+function _luList(){const r=_luRaw();return r.day===_luDay()&&Array.isArray(r.list)?r.list.filter(x=>x&&x.id&&(x.s==='p'||x.s==='w'||x.s==='h')):[];}
 function _luSet(list,end){const e=end==null?_luEndH():end;
   const v={day:_ld(new Date(Date.now()-e*3600e3)),list,end:e,set:Date.now()};
   try{localStorage.setItem('omni_lineup',JSON.stringify(v));}catch(x){}_luPush(v);}
@@ -10113,18 +10115,32 @@ async function _luPull(){
     if(JSON.stringify(v)!==localStorage.getItem('omni_lineup')){localStorage.setItem('omni_lineup',JSON.stringify(v));_luRefresh();}
   }catch(e){}
 }
-function _luSrc(t){return t.src==='work'?'w':'p';}
+function _luSrc(t){return t.src==='work'?'w':t.src==='lhab'?'h':'p';}
+// Habits (gym, reading, film, course, activities) join the lineup too: read from Today's Habits as drawn,
+// ticked with the habit's own tick. Stored as {s:'h', id, t:label} so the Work app can show the label.
+const _LU_HAB='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.5l2.3 2.3 4.7-5"/></svg>';
+function _luHabScan(el,ds){
+  if(ds!==_luDay())return;const out=[];
+  el.querySelectorAll('.habit-row').forEach(r=>{const tk=r.querySelector('.habit-tick');const nm=r.querySelector('.habit-name');if(!tk||!nm)return;
+    const label=(nm.childNodes[0]&&nm.childNodes[0].nodeType===3?nm.childNodes[0].textContent:nm.textContent).trim();if(!label)return;
+    const id=r.id&&r.id.indexOf('hab-act-')===0?'act:'+r.id.slice(8):'n:'+label.split(' — ')[0].trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40);
+    out.push({id,label,done:r.classList.contains('done'),code:tk.getAttribute('onclick')||''});});
+  const prev=localStorage.getItem('omni_lu_hab'),next=JSON.stringify({ds,list:out});
+  if(prev!==next){try{localStorage.setItem('omni_lu_hab',next);}catch(e){}_luRefresh();}
+}
+function _luHabs(){try{const v=JSON.parse(localStorage.getItem('omni_lu_hab')||'{}');return v.ds===_luDay()&&Array.isArray(v.list)?v.list:[];}catch(e){return[];}}
 function _luK(t){return _luSrc(t)+':'+t.id;}
 // what can go in: the lineup day's tasks plus Sticky ones; Work ones when the Work tasks switch is on
 function _luCands(){
   const off=_luOff(),ds=_luDay();let L=[];try{L=getTasksFor(off);}catch(e){}
   let wOk=true;try{wOk=_pf().wt&&!(typeof _isHoliday==='function'&&_isHoliday(ds));}catch(e){}
-  return L.filter(t=>t&&t.id&&(t.src!=='work'||wOk));
+  return L.filter(t=>t&&t.id&&(t.src!=='work'||wOk)).concat(_luHabs().map(h=>({src:'lhab',id:h.id,text:h.label,tier:0,done:!!h.done,dk:null,_h:h})));
 }
 function _luItems(){const C=_luCands(),m={};C.forEach(t=>m[_luK(t)]=t);
   return _luList().map(x=>({k:x.s+':'+x.id,t:m[x.s+':'+x.id]})).filter(x=>x.t);}
 function _luSrcHtml(t){
   if(t.src==='work')return'<i class="lu-w">W</i>';
+  if(t.src==='lhab')return`<span class="lu-hab" title="Habit">${_LU_HAB}</span>`;
   const c=_otCat(t._t&&t._t.cat)||_pj(t._t&&t._t.proj);
   return(c?`<i class="lu-dot" style="background:${c.color}"></i>`:'<i class="lu-dot"></i>')+((t.tier===3)?`<span class="lu-pin" title="Sticky">${_LU_PIN}</span>`:'');
 }
@@ -10142,7 +10158,7 @@ function _luRow(x,i,now){const k=x.k,t=x.t;
     ${t.done?'':`${now?'':`<button class="lu-b" onclick="luFront('${k}')" title="Do this now" aria-label="Do this now">${_LU_FRONT}</button>`}<button class="lu-b" onclick="luRemove('${k}')" title="Take out of the lineup" aria-label="Take out">✕</button><span class="lu-grip" title="Drag to reorder" aria-hidden="true">⋮⋮</span>`}</div>`;}
 // priority (0–3) of a lineup task: Omni's own, or Work's (per week for recurring Work tasks)
 function _luPrio(t){
-  try{if(t.src!=='work')return _prioGet(t._t,_luDay())||0;
+  try{if(t.src==='lhab')return 0;if(t.src!=='work')return _prioGet(t._t,_luDay())||0;
     const w=t._t||{};if(w.scope==='recurring'){const d=new Date(_luDay()+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return(w.prioBy&&w.prioBy[_ld(d)])||0;}
     return w.prio||0;}catch(e){return 0;}
 }
@@ -10153,7 +10169,7 @@ function luShow(v){try{localStorage.setItem('omni_lu_show',v);}catch(e){}_luRefr
 function _luRestHtml(items){
   const inSet=new Set(items.map(x=>x.k)),show=_luShow();
   const all=_luCands().filter(t=>!t.done&&!inSet.has(_luK(t)));
-  const C=_luCands(),hasW=C.some(t=>t.src==='work'),hasP=C.some(t=>t.src!=='work');   // keep the switch even when one side is all lined up
+  const C=_luCands(),hasW=C.some(t=>t.src==='work'),hasP=C.some(t=>t.src!=='work');   // habits count as Personal   // keep the switch even when one side is all lined up
   const rest=all.filter(t=>show==='all'||(show==='w')===(t.src==='work'));
   const nx=items.filter(x=>!x.t.done).length+1;
   const seg=hasW&&hasP?`<span class="lu-seg">${[['all','All'],['p','Personal'],['w','Work']].map(([k,l])=>`<button class="${show===k?'on':''}" onclick="luShow('${k}')">${l}</button>`).join('')}</span>`:'';
@@ -10162,7 +10178,7 @@ function _luRestHtml(items){
   const P=rest.map((t,n)=>({t,n,p:_luPrio(t)}));
   const row=x=>`<button class="lu-rest" onclick="luAdd('${_luK(x.t)}')">${_luSrcHtml(x.t)}<span class="lu-tx">${_luTx(x.t)}</span>${_luDots(x.p)}<span class="lu-addn">＋ ${nx}</span></button>`;
   const sec=(lbl,L)=>L.length?`<div class="lu-sl">${lbl}</div>`+L.map(row).join(''):'';
-  return h+sec('Priority',P.filter(x=>x.p).sort((a,b)=>b.p-a.p||a.n-b.n))+sec('Today',P.filter(x=>!x.p&&x.t.tier!==3))+sec('Sticky',P.filter(x=>!x.p&&x.t.tier===3));
+  return h+sec('Priority',P.filter(x=>x.p).sort((a,b)=>b.p-a.p||a.n-b.n))+sec('Habits',P.filter(x=>x.t.src==='lhab'))+sec('Today',P.filter(x=>!x.p&&x.t.src!=='lhab'&&x.t.tier!==3))+sec('Sticky',P.filter(x=>!x.p&&x.t.tier===3));
 }
 function _luSectionHtml(){
   const items=_luItems(),open=items.filter(x=>!x.t.done),dn=items.filter(x=>x.t.done);
@@ -10175,12 +10191,18 @@ function _luSectionHtml(){
   return h;
 }
 function _luFind(k){return _luCands().find(t=>_luK(t)===k);}
-function luAdd(k){const L=_luList();if(!L.some(x=>x.s+':'+x.id===k)){const[s,...r]=k.split(':');L.push({s,id:r.join(':')});_luSet(L);}_luRefresh();}
+function luAdd(k){const L=_luList();if(!L.some(x=>x.s+':'+x.id===k)){const[s,...r]=k.split(':'),o={s,id:r.join(':')};if(s==='h'){const t=_luFind(k);if(t)o.t=t.text;}L.push(o);_luSet(L);}_luRefresh();}
 function luRemove(k){_luSet(_luList().filter(x=>x.s+':'+x.id!==k));_luRefresh();}
 function luFront(k){const L=_luList(),i=L.findIndex(x=>x.s+':'+x.id===k);if(i<0)return;
   const items=_luItems(),firstOpen=items.find(x=>!x.t.done);const x=L.splice(i,1)[0];
   const j=firstOpen?L.findIndex(y=>y.s+':'+y.id===firstOpen.k):0;L.splice(j<0?0:j,0,x);_luSet(L);_luRefresh();}
-function luTick(k){const t=_luFind(k);if(!t)return;const was=localStorage.getItem(t.dk)==='1';setDone(t.dk,!was);
+function luTick(k){const t=_luFind(k);if(!t)return;
+  if(t.src==='lhab'){const h=t._h,row=[...document.querySelectorAll('#day-habits .habit-row')].find(r=>{const tk=r.querySelector('.habit-tick');return tk&&tk.getAttribute('onclick')===h.code;});
+    try{if(row)row.querySelector('.habit-tick').click();else if(h.code)(new Function(h.code))();}catch(e){console.warn('habit tick',e);}
+    if(!h.done){const nx=_luItems().find(x=>!x.t.done&&x.k!==k);showToast(nx?'✓ Next: '+String(nx.t.text).slice(0,40):'✓ Lineup done',2000);}
+    h.done=!h.done;try{const v=JSON.parse(localStorage.getItem('omni_lu_hab')||'{}');(v.list||[]).forEach(x=>{if(x.id===h.id)x.done=h.done;});localStorage.setItem('omni_lu_hab',JSON.stringify(v));}catch(e){}
+    _luRefresh();setTimeout(()=>{try{if(_curTab==='planner'&&_pv==='day')renderDay();}catch(e){}},900);return;}
+  const was=localStorage.getItem(t.dk)==='1';setDone(t.dk,!was);
   if(t.src!=='work'&&t.tier===3){if(!was)t._t.doneAt=todayStr();else delete t._t.doneAt;saveOmniTasks();}
   if(!was){const nx=_luItems().find(x=>!x.t.done);showToast(nx?'✓ Next: '+String(nx.t.text).slice(0,40):'✓ Lineup done',2000);}
   _luRefresh();}
