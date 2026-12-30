@@ -61,6 +61,74 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 @keyframes sh-blink{0%,100%{opacity:1}50%{opacity:.15}}
 .bs-daytimes input::-webkit-calendar-picker-indicator{display:none}
 .sh-live-grp{display:flex;align-items:center;gap:6px}
+.lu-vseg{justify-self:end;display:inline-flex;border:1px solid var(--border,#dee2e6);border-radius:8px;overflow:hidden;background:#fff}
+.lu-vseg button{border:none;background:none;font:700 10px/1 system-ui,sans-serif;padding:0 8px;min-height:28px;color:#495057;cursor:pointer}
+.lu-vseg button+button{border-left:1px solid var(--border,#dee2e6)}
+.lu-vseg button.on{background:#212529;color:#fff}
+@media(max-width:560px){.task-sort-hdr .lu-vseg{grid-column:1/-1;justify-self:stretch;margin-top:6px}.task-sort-hdr .lu-vseg button{flex:1;min-height:32px;font-size:11px}}
+.lu-box{margin:.1rem 0 .6rem}
+.lu-hd{display:flex;align-items:baseline;gap:8px;margin:2px 0 6px}.lu-hd b{font-size:14px;color:#212529}.lu-hd span{font-size:12px;color:#868e96}
+.lu-focus{margin-left:auto;min-height:32px;border:none;background:none;color:#1c7ed6;font:700 12px system-ui,sans-serif;cursor:pointer}
+.lu-start{text-align:center;font-size:12.5px;color:#868e96;border:1.5px dashed #dee2e6;border-radius:12px;padding:12px 10px;margin-bottom:8px;line-height:1.5}
+.lu-slots{display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:6px}.lu-slots i{font-style:normal;width:24px;height:24px;border-radius:50%;border:1.5px dashed #ced4da;font:700 11px/21px system-ui;color:#adb5bd}.lu-slots em{font-style:normal;color:#ced4da}
+.lu-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}.lu-top:empty{display:none}
+.lu-fx{display:flex;align-items:center;gap:6px;font-size:12px;color:#868e96}
+.lu-chain{display:flex;flex-direction:column}
+.lu-row{position:relative;display:flex;align-items:center;gap:7px;min-height:42px;padding:2px 4px 2px 6px;border:1px solid #e9ecef;border-radius:10px;background:#fff}
+.lu-chain .lu-row+.lu-row{margin-top:20px}
+.lu-chain[data-lu] .lu-row+.lu-row::before{content:'↓';position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-size:13px;line-height:18px;color:#ced4da}
+.lu-row.now{border:2px solid #e8590c}
+.lu-row.drag{opacity:.75;box-shadow:0 6px 18px rgba(0,0,0,.18);z-index:2}
+.lu-row.done .lu-tx{text-decoration:line-through;opacity:.55}
+.lu-n{flex:none;width:32px;height:32px;border-radius:50%;border:1.5px solid #ced4da;background:#fff;color:#495057;font:700 13px/1 system-ui,sans-serif;cursor:pointer}
+.lu-row.now .lu-n{background:#e8590c;border-color:#e8590c;color:#fff}
+.lu-n.ro{border-style:dashed}
+.lu-row.done .lu-n{color:#16a34a}
+.lu-tx{flex:1;min-width:0;font-size:14px;color:#212529;line-height:1.3}
+.lu-tag{display:inline-block;font-size:11px;font-weight:800;color:#c2410c;background:#fff0e6;border-radius:5px;padding:1px 6px;margin-right:6px;text-transform:uppercase;letter-spacing:.04em;vertical-align:1px}
+.lu-p{flex:none;font-style:normal;width:16px;height:16px;border-radius:4px;background:#6366f1;color:#fff;font:800 10.5px/16px system-ui,sans-serif;text-align:center}
+.lu-dot{flex:none;width:8px;height:8px;border-radius:50%}
+.lu-pin{flex:none;color:#f59f00;display:inline-flex}
+.lu-pr{flex:none;display:inline-flex;gap:2px;margin-right:2px}.lu-pr i{width:6px;height:6px;border-radius:50%;background:#e03131}.lu-pr.p1 i{background:#f59f00}.lu-pr.p2 i{background:#f76707}
+.lu-b{flex:none;min-width:32px;min-height:32px;border:none;background:none;color:#adb5bd;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.lu-b:hover{color:#212529}
+.lu-grip{flex:none;width:28px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;color:#adb5bd;cursor:grab;touch-action:none;user-select:none;letter-spacing:-2px;font-size:14px}
+.lu-fold{display:block;min-height:32px;border:none;background:none;color:#868e96;font:700 12px system-ui,sans-serif;cursor:pointer;padding:0;margin:4px 0}
+.lu-restw{margin-top:14px}
+.lu-rl{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:12px;color:#adb5bd;margin-bottom:5px}
+.lu-seg{margin-left:auto;display:inline-flex;border:1px solid #dee2e6;border-radius:999px;overflow:hidden}
+.lu-seg button{border:none;background:#fff;font:700 11px/1 system-ui,sans-serif;color:#495057;padding:0 10px;min-height:32px;cursor:pointer}
+.lu-seg button.on{background:#212529;color:#fff}
+.lu-sl{font-size:10px;font-weight:700;color:#868e96;text-transform:uppercase;letter-spacing:.06em;margin:8px 0 4px}
+.lu-rest{display:flex;align-items:center;gap:7px;width:100%;min-height:38px;margin-bottom:5px;padding:2px 10px;border:1px dashed #ced4da;border-radius:10px;background:none;color:#495057;font:14px system-ui,sans-serif;text-align:left;cursor:pointer}
+.lu-rest .lu-tx{color:#495057}
+.lu-addn{flex:none;font:700 11px/1 system-ui,sans-serif;color:#e8590c;padding:5px 7px;border-radius:7px;background:#fff4e6}
+.lu-empty{font-size:13px;color:#adb5bd;padding:.4rem 0}
+#lu-focus{position:fixed;inset:0;z-index:9000;background:#f8f9fa;overflow-y:auto}
+.luf-in{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+.luf-h{display:flex;align-items:center;gap:10px;margin-bottom:16px}.luf-h b{font-size:18px}.luf-h span{font-size:12px;color:#16a34a;margin-left:auto}
+.lu-nowc{border:2px solid #e8590c;border-radius:14px;padding:16px 14px;text-align:center;background:#fff}
+.lu-nowt{font-size:20px;font-weight:700;color:#212529;margin:10px 0 14px;line-height:1.3}
+.lu-nowc.big .lu-nowt{font-size:24px}
+.lu-go{width:100%;min-height:44px;border:none;border-radius:10px;background:#e8590c;color:#fff;font:700 15px system-ui,sans-serif;cursor:pointer}
+.lu-go.ro{background:#e9ecef;color:#495057;cursor:default}
+#lu-focus .lu-fx{margin-top:16px}
+.am-lu-btn{flex-shrink:0;min-height:32px;border:1px solid #444;background:none;color:#b8a890;font:700 11px system-ui,sans-serif;padding:0 10px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.am-lu-btn.on{color:#ffa94d;border-color:#e8590c}
+.live-lu{margin:8px 12px 0;color:#e8dccb}
+.live-lu.card{padding:.55rem .8rem;border:1.5px solid #e8590c;border-radius:14px;background:rgba(232,89,12,.08)}
+.live-lu .llu-l{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:#ffa94d}
+.live-lu .llu-row{display:flex;align-items:center;gap:8px;margin-top:4px}
+.live-lu .llu-t{flex:1;font-size:15px;font-weight:700}
+.live-lu button{min-height:32px;border:1px solid #e8590c;background:none;color:#ffc078;font:700 12px system-ui,sans-serif;padding:0 12px;border-radius:999px;cursor:pointer}
+.live-lu .llu-ro{font-size:11px;color:#b8a890}
+.live-lu .llu-then,.live-lu .llu-e{font-size:12px;color:#b8a890;margin-top:4px}
+.live-lu.big .llu-ev{font-size:13px;color:#b8a890;text-align:center;margin-bottom:8px}.live-lu.big .llu-ev:empty{display:none}
+.live-lu.big .lu-nowc{background:rgba(232,89,12,.10)}.live-lu.big .lu-nowt{color:#fff4e6;font-size:28px}.live-lu.big .lu-tag{background:rgba(232,89,12,.25);color:#ffc078}
+.live-lu.big .lu-go{background:#e8590c;color:#fff;min-height:46px}.live-lu.big .lu-go.ro{background:rgba(255,255,255,.08);color:#b8a890}
+.live-lu .llu-nx{display:flex;gap:10px;align-items:baseline;font-size:14px;color:#d8ccbb;padding:7px 4px;border-bottom:1px solid #2a241c}.live-lu .llu-nx b{color:#8a7a68;font-size:12px}
+.live-lu .llu-more{font-size:12px;color:#8a7a68;padding:6px 4px}
+.live-lu .lu-tx{color:inherit}
 .ut-pill{display:flex;align-items:center;gap:7px;margin:5px auto 2px;padding:4px 6px 4px 11px;border:1.5px dashed #12b886;border-radius:999px;background:rgba(18,184,134,.10);color:#0ca678;font-size:13px;max-width:100%}
 .ut-pill b{font-weight:700;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ut-pill .ut-cd{font:700 17px/1 ui-monospace,Menlo,Consolas,monospace;color:#087f5b}
@@ -1498,6 +1566,7 @@ setTimeout(function(){var s=document.getElementById('boot-splash');if(!s)return;
       </div>
       <button id="am-star-btn" onclick="saveGlobalDefault()" title="Save as default" style="background:none;border:none;cursor:pointer;font-size:19px;padding:4px 6px;color:#444;line-height:1;border-radius:6px;-webkit-tap-highlight-color:transparent;flex-shrink:0">★</button>
       <button id="am-lock-btn" onclick="amToggleLock()" title="Freeze screen" style="display:none;background:none;border:none;cursor:pointer;font-size:17px;padding:4px 6px;color:#444;line-height:1;border-radius:6px;-webkit-tap-highlight-color:transparent;position:relative;z-index:600;flex-shrink:0">🛡</button>
+      <button id="am-lu-btn" class="am-lu-btn" onclick="luLiveCycle()" title="Lineup in Live: off · card · big">Lineup</button>
       <div id="am-extra-btns" style="display:flex;gap:4px;align-items:center;flex-shrink:0"></div>
     </div>
     <div style="display:flex;align-items:center;gap:6px;width:100%;position:relative">
@@ -3532,6 +3601,7 @@ function startClock(){
     if(de)de.textContent=now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
     _autoLockCheck(now);
     try{_utPaint();}catch(e){}
+    try{if(document.getElementById('am-panel')?.classList.contains('open'))_luLive();}catch(e){}
   }
   tick();setInterval(tick,1000);
 }
@@ -27244,7 +27314,7 @@ function renderTodayView(){
     }
     return false;
   });
-  if(_planTs.length){
+  if(_planTs.length||(_luOn()&&_dateToStr(date)===_luDay())){
     const _wNum=getWeekNumber(weekOffset);
     const _cats=(S.planCategories||[{id:'aor',name:'AOR QTS',color:'#7c3aed'},{id:'prep',name:'Lesson Prep',color:'#1d4ed8'},{id:'house',name:'Housemaster',color:'#d97706'}]);
     const _catMap={};_cats.forEach(ct=>{_catMap[ct.id]=ct;});
@@ -27297,14 +27367,14 @@ function renderTodayView(){
       <div class="task-sort-hdr" style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:.4rem">
         <div style="font-size:10px;font-weight:700;color:#868e96;text-transform:uppercase;letter-spacing:.06em">Tasks</div>
         <button class="pl-open-btn pl-open-big" onclick="plOpen('today')" title="Open the planner (tasks full screen)">⛶ Planner</button>
-        <button onclick="toggleTaskSort()" style="justify-self:end;font-size:10px;font-weight:700;padding:4px 9px;border-radius:7px;border:1px solid var(--border);background:#fff;color:${_taskSortMode()==='prio'?'#e03131':'#495057'};cursor:pointer">⇅ ${_taskSortMode()==='prio'?'By priority':'By category'}</button>
+        ${_luSegHtml()}
       </div>
-      ${_awBarHtml()}${_tHtml}
+      ${_luOn()&&_dateToStr(date)===_luDay()?`<div id="lu-box" class="lu-box">${_luSectionHtml()}</div>`:_awBarHtml()+_tHtml}
       <button onclick="planAddTask('${dayName}')" style="width:100%;padding:.45rem;border:1.5px dashed var(--border);border-radius:8px;background:transparent;color:#868e96;font-size:12px;cursor:pointer;margin-top:4px">＋ Add task for this day</button>
     </div>`;
   }
 
-  if(!_planTs.length){const _ob=(_isTodayView?_ovBoxHtml():'')+_aiqBoxHtml();if(_ob)html+=`<div style="margin-top:.75rem;padding:.5rem .25rem 0">${_ob}</div>`;}
+  if(!_planTs.length&&!(_luOn()&&_dateToStr(date)===_luDay())){const _ob=(_isTodayView?_ovBoxHtml():'')+_aiqBoxHtml();if(_ob)html+=`<div style="margin-top:.75rem;padding:.5rem .25rem 0">${_ob}</div>`;}
   el.innerHTML=_dayPointsSummaryHtml(dayName,offset)+`<div class="tv-cols"><div class="tv-sched">${_schedHtml}</div><div class="tv-tasks">${html}</div></div>`;
   _ovBadgeUpdate();
   _ttAfterRender(()=>curIdx>=0?document.getElementById('tslot-'+curIdx):null,_keepY);
@@ -38968,6 +39038,205 @@ function _plDayTasks(date){
 }
 function _plWeekScope(wn){return (S.planData||[]).filter(t=>t&&t.scope==='week'&&t.weekNum===wn&&!t.say&&!t.archived&&!t.dropped);}
 function _plSticky(ds){return (S.planData||[]).filter(t=>t&&t.scope==='sticky'&&!t.say&&!t.archived&&!t.dropped&&!_isAIQ(t)&&!_stickyGone(t,ds));}
+// ═══ LINEUP ═══ today's running order, shared with Omni (Omni v67–v70):
+// shared_lists key 'lineup', items = [{day,list:[{s:'p'|'w',id}],end,set}]. 'day' = the lineup's
+// day; it lasts until 'end' o'clock the next morning (default 3, set in Omni), then it's empty.
+// Work tasks tick here; personal (Omni) tasks are read-only in Work (Work never writes Omni data),
+// so they show "tick in Omni". Lining up / reordering edits only the shared lineup record.
+const _LU_FRONT='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V8M6 14l6-6 6 6M5 4h14"/></svg>';
+const _LU_PIN='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 14v7"/></svg>';
+const _LU_CLOCK='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+let _luDoneOpen=false,_luAddOpen=false,_luLiveKey='';
+function _luE(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function _luRaw(){try{return JSON.parse(localStorage.getItem('work_lineup')||'null')||{};}catch(e){return{};}}
+function _luEndH(){const v=_luRaw().end;return Number.isInteger(v)&&v>=0&&v<=6?v:3;}
+function _luDay(){return _dateToStr(new Date(Date.now()-_luEndH()*3600e3));}
+function _luList(){const r=_luRaw();return r.day===_luDay()&&Array.isArray(r.list)?r.list.filter(x=>x&&x.id&&(x.s==='p'||x.s==='w')):[];}
+function _luSet(list){const e=_luEndH();
+  const v={day:_dateToStr(new Date(Date.now()-e*3600e3)),list,end:e,set:Date.now()};
+  try{localStorage.setItem('work_lineup',JSON.stringify(v));}catch(x){}_luPush(v);}
+async function _luPush(v){
+  try{localStorage.setItem('work_lineup_pend','1');}catch(e){}
+  try{if(!supa)return;const{error}=await supa.from('shared_lists').upsert({key:'lineup',items:[v],updated_at:new Date().toISOString()},{onConflict:'key'});
+    if(!error)localStorage.removeItem('work_lineup_pend');}catch(e){}
+}
+async function _luPull(){
+  try{if(!supa)return;
+    if(localStorage.getItem('work_lineup_pend')==='1'){await _luPush(_luRaw());return;}
+    const{data,error}=await supa.from('shared_lists').select('items').eq('key','lineup').maybeSingle();if(error)return;
+    const v=data&&Array.isArray(data.items)&&data.items[0]||null;if(!v||typeof v!=='object'||!Array.isArray(v.list))return;
+    if(JSON.stringify(v)!==localStorage.getItem('work_lineup')){localStorage.setItem('work_lineup',JSON.stringify(v));_luRefresh();}
+  }catch(e){}
+}
+// Work tasks on a day (same rules as the day view's task list)
+function _luWorkFor(ds){
+  const d=new Date(ds+'T00:00:00'),dayName=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()],wn=_ovWeekNumOf(ds);
+  return (S.planData||[]).filter(t=>{
+    if(!t||!t.id||t.say||t.archived||t.dropped)return false;
+    try{if(_tpAnchorFuture(t))return false;}catch(e){}
+    if(_isAIQ(t))return false;
+    if(t.scope==='sticky')return !_stickyGone(t,ds);
+    if(t.scope==='week')return t.weekNum===wn;
+    if(t.scope==='week-day')return t.weekNum===wn&&t.day===dayName;
+    if(t.scope==='day'){if(t.date)return t.date===ds||(new Date(t.date+'T00:00:00').getDay()===d.getDay()&&t.weekNum===wn);return t.day===dayName&&t.weekNum===wn;}
+    if(t.scope==='recurring'){const rd=t.recurDay||t.day;if(rd!==dayName)return false;
+      if(t.recur==='biweekly')return(wn-(t.weekNum||1))%2===0;
+      if(t.recur==='monthly'){if(!t.date)return true;const wom=x=>Math.ceil(x.getDate()/7);return wom(new Date(t.date+'T00:00:00'))===wom(d);}
+      return true;}
+    return false;
+  }).map(t=>{const dk=t.scope==='sticky'?'plan_done_'+t.id:'plan_done_'+t.id+'_w'+wn;
+    return{id:t.id,text:t.text||'',src:'work',tier:t.scope==='sticky'?3:t.scope==='week'?2:1,dk,done:localStorage.getItem(dk)==='1',_t:t};});
+}
+function _luOmniFor(ds){
+  const d=new Date(ds+'T00:00:00'),dayName=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
+  return (typeof OMNI_TASKS!=='undefined'?OMNI_TASKS:[]).filter(t=>{
+    if(!t||!t.id||/^\s*AI:/.test(t.text||''))return false;
+    if(!_omniTaskOnDay(t,dayName,ds))return false;
+    if((t.tier||1)===3){const done=localStorage.getItem('omni_td_'+t.id)==='1';if(done&&ds>(t.doneAt||''))return false;}
+    return true;
+  }).map(t=>{const tier=t.tier||1,dk='omni_td_'+t.id+(tier===3?'':'_'+ds);
+    return{id:t.id,text:t.text||'',src:'omni',tier,dk,done:localStorage.getItem(dk)==='1',_t:t};});
+}
+function _luCands(){const ds=_luDay();return _luWorkFor(ds).concat(_luOmniFor(ds));}
+function _luK(t){return(t.src==='work'?'w':'p')+':'+t.id;}
+function _luItems(){const m={};_luCands().forEach(t=>m[_luK(t)]=t);
+  return _luList().map(x=>({k:x.s+':'+x.id,t:m[x.s+':'+x.id]})).filter(x=>x.t);}
+// priority 0–3: Work's own (per week for repeating tasks); Omni's for personal tasks — a Sticky
+// personal task carries its latest priority forward (same rule as Omni)
+function _luPrio(t){
+  try{if(t.src==='work')return planPrio(t._t)||0;
+    const o=t._t||{},ds=_luDay(),tier=o.tier||1;
+    if(tier===3){const p=o.prioOn||{};if(ds in p)return p[ds]||0;let k=null;for(const x in p)if(x<=ds&&(!k||x>k))k=x;return k?(p[k]||0):(o.prio||0);}
+    if(tier===1&&(o.recurring||!o.date))return(o.prioOn&&o.prioOn[ds])||0;
+    return o.prio||0;}catch(e){return 0;}
+}
+function _luDots(n){return n?`<span class="lu-pr p${n}" title="Priority ${n}">${'<i></i>'.repeat(n)}</span>`:'';}
+function _luSrcHtml(t){
+  if(t.src==='omni')return`<i class="lu-p" title="Personal (Omni)">P</i>${t.tier===3?`<span class="lu-pin" title="Sticky">${_LU_PIN}</span>`:''}`;
+  const c=(S.planCategories||[]).find(x=>x.id===(t._t&&t._t.cat));
+  return`<i class="lu-dot" style="background:${c?c.color:'#ced4da'}"></i>${t.tier===3?`<span class="lu-pin" title="Sticky">${_LU_PIN}</span>`:''}`;
+}
+function _luTx(t){if(t.src==='omni'&&!_omniNamesOn())return'<span style="opacity:.7">Personal task</span>';try{return awText(_luE(t.text));}catch(e){return _luE(t.text);}}
+function _luPlain(t){return t.src==='omni'&&!_omniNamesOn()?'Personal task':String(t.text||'');}
+function _luIn(sec){const m=Math.max(1,Math.round(sec/60));return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');}
+function _luFixedHtml(){
+  if(_luDay()!==_todayStr())return'';
+  try{const n=amGetNext();if(n&&n.minUntil!=null&&n.minUntil>=0)return`<div class="lu-fx">${_LU_CLOCK}Next fixed: ${_luE(n.label)} ${_luE(n.st||'')} · in ${_luIn(n.minUntil*60)}</div>`;}catch(e){}
+  return'';
+}
+function _luRow(x,i,now){const k=x.k,t=x.t,ro=t.src==='omni';
+  return`<div class="lu-row${now?' now':''}${t.done?' done':''}" data-k="${k}">
+    <button class="lu-n${ro?' ro':''}" onclick="luTick('${k}')" title="${ro?'Personal task: tick it in Omni':t.done?'Not done':'Done'}" aria-label="${ro?'Tick in Omni':t.done?'Mark not done':'Mark done'}">${t.done?'✓':i+1}</button>
+    ${_luSrcHtml(t)}<div class="lu-tx">${now?'<span class="lu-tag">Now</span>':''}${_luTx(t)}</div>${t.done?'':_luDots(_luPrio(t))}
+    ${t.done?'':`${now?'':`<button class="lu-b" onclick="luFront('${k}')" title="Do this now" aria-label="Do this now">${_LU_FRONT}</button>`}<button class="lu-b" onclick="luRemove('${k}')" title="Take out of the lineup" aria-label="Take out">✕</button><span class="lu-grip" title="Drag to reorder" aria-hidden="true">⋮⋮</span>`}</div>`;}
+// which tasks the "tap to add" list shows: all · personal · work (remembered on this device)
+function _luShow(){try{const v=localStorage.getItem('work_lu_show');return v==='p'||v==='w'?v:'all';}catch(e){return'all';}}
+function luShow(v){try{localStorage.setItem('work_lu_show',v);}catch(e){}_luRefresh();}
+function _luRestHtml(items){
+  const inSet=new Set(items.map(x=>x.k)),show=_luShow(),C=_luCands();
+  const all=C.filter(t=>!t.done&&!inSet.has(_luK(t)));
+  const hasW=C.some(t=>t.src==='work'),hasP=C.some(t=>t.src!=='work');   // the switch stays even when one side is all lined up
+  const rest=all.filter(t=>!(hasW&&hasP)||show==='all'||(show==='w')===(t.src==='work'));
+  const nx=items.filter(x=>!x.t.done).length+1;
+  const seg=hasW&&hasP?`<span class="lu-seg">${[['all','All'],['p','Personal'],['w','Work']].map(([k,l])=>`<button class="${show===k?'on':''}" onclick="luShow('${k}')">${l}</button>`).join('')}</span>`:'';
+  let h=`<div class="lu-rl"><span>${items.length?'Not in the lineup':'Your tasks'} · tap to add as <b>${nx}</b></span>${seg}</div>`;
+  if(!rest.length)return h+'<div class="lu-empty">'+(all.length?'All of these are in the lineup.':items.length?'Everything is in the lineup.':'No tasks today. Add some with ＋.')+'</div>';
+  const P=rest.map((t,n)=>({t,n,p:_luPrio(t)}));
+  const row=x=>`<button class="lu-rest" onclick="luAdd('${_luK(x.t)}')">${_luSrcHtml(x.t)}<span class="lu-tx">${_luTx(x.t)}</span>${_luDots(x.p)}<span class="lu-addn">＋ ${nx}</span></button>`;
+  const sec=(lbl,L)=>L.length?`<div class="lu-sl">${lbl}</div>`+L.map(row).join(''):'';
+  return h+sec('Priority',P.filter(x=>x.p).sort((a,b)=>b.p-a.p||a.n-b.n))+sec('Today',P.filter(x=>!x.p&&x.t.tier!==3))+sec('Sticky',P.filter(x=>!x.p&&x.t.tier===3));
+}
+function _luSectionHtml(){
+  const items=_luItems(),open=items.filter(x=>!x.t.done),dn=items.filter(x=>x.t.done);
+  let h=`<div class="lu-hd"><b>Lineup</b><span>${open.length?open.length+' to go'+(dn.length?' · '+dn.length+' done':''):dn.length?'All done':'today’s running order'}</span>${open.length?'<button class="lu-focus" onclick="luFocusOpen()">Focus ⤢</button>':''}</div>`;
+  if(!items.length)h+=`<div class="lu-start"><div class="lu-slots"><i>1</i><em>→</em><i>2</i><em>→</em><i>3</i></div>Tap tasks below in the order you’ll do them.<br>The first one becomes <b>Now</b>. Clears at ${String(_luEndH()).padStart(2,'0')}:00.</div>`;
+  h+=`<div class="lu-top">${_luFixedHtml()}</div>`;
+  if(dn.length)h+=`<button class="lu-fold" onclick="_luDoneOpen=!_luDoneOpen;_luRefresh()">${_luDoneOpen?'▾':'▸'} ✓ ${dn.length} done</button>${_luDoneOpen?`<div class="lu-chain">${dn.map((x,i)=>_luRow(x,i,false)).join('')}</div>`:''}`;
+  if(open.length)h+=`<div class="lu-chain" data-lu="1">${open.map((x,i)=>_luRow(x,i,i===0)).join('')}</div>`;
+  h+=`<div class="lu-restw">${_luRestHtml(items)}</div>`;
+  return h;
+}
+function _luFind(k){return _luCands().find(t=>_luK(t)===k);}
+function luAdd(k){const L=_luList();if(!L.some(x=>x.s+':'+x.id===k)){const[s,...r]=k.split(':');L.push({s,id:r.join(':')});_luSet(L);}_luRefresh();}
+function luRemove(k){_luSet(_luList().filter(x=>x.s+':'+x.id!==k));_luRefresh();}
+function luFront(k){const L=_luList(),i=L.findIndex(x=>x.s+':'+x.id===k);if(i<0)return;
+  const firstOpen=_luItems().find(x=>!x.t.done);const x=L.splice(i,1)[0];
+  const j=firstOpen?L.findIndex(y=>y.s+':'+y.id===firstOpen.k):0;L.splice(j<0?0:j,0,x);_luSet(L);_luRefresh();}
+function luTick(k){const t=_luFind(k);if(!t)return;
+  if(t.src==='omni'){showToastMsg('Personal task: tick it in Omni','#868e96');return;}
+  const was=localStorage.getItem(t.dk)==='1';setDone(t.dk,!was);
+  if(!was){const nx=_luItems().find(x=>!x.t.done);showToastMsg(nx?'✓ Next: '+_luPlain(nx.t).slice(0,40):'✓ Lineup done','#16a34a');}
+  _luRefresh();}
+function _luRefresh(){
+  try{const b=document.getElementById('lu-box');if(b)b.innerHTML=_luSectionHtml();}catch(e){}
+  try{if(document.getElementById('lu-focus'))_luFocusRender();}catch(e){}
+  try{_luLiveKey='';_luLive();}catch(e){}
+}
+// the day view's task area: Category · Priority · Lineup (Lineup remembered on this device)
+function _luOn(){try{return localStorage.getItem('work_task_line')==='1';}catch(e){return false;}}
+function setTaskView(v){
+  try{localStorage.setItem('work_task_line',v==='line'?'1':'0');}catch(e){}
+  if(v!=='line'&&_taskSortMode()!==v)toggleTaskSort();
+  else{try{if(ttView==='today')renderTodayView();}catch(e){}}
+}
+function _luSegHtml(){const cur=_luOn()?'line':_taskSortMode();
+  return`<span class="lu-vseg">${[['cat','Category'],['prio','Priority'],['line','Lineup']].map(([k,l])=>`<button class="${cur===k?'on':''}" onclick="setTaskView('${k}')">${l}</button>`).join('')}</span>`;}
+// drag the ⋮⋮ handle up or down
+document.addEventListener('pointerdown',e=>{
+  const g=e.target.closest&&e.target.closest('.lu-grip');if(!g)return;
+  const row=g.closest('.lu-row'),box=row&&row.parentElement;if(!box||!box.dataset.lu)return;
+  e.preventDefault();row.classList.add('drag');
+  const move=ev=>{const y=ev.clientY;let tgt=null;
+    for(const r of box.querySelectorAll('.lu-row')){if(r===row)continue;const b=r.getBoundingClientRect();if(y<b.top+b.height/2){tgt=r;break;}}
+    if(tgt){if(row.nextElementSibling!==tgt)box.insertBefore(row,tgt);}else if(box.lastElementChild!==row)box.appendChild(row);};
+  const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
+    row.classList.remove('drag');const order=[...box.querySelectorAll('.lu-row')].map(r=>r.dataset.k);
+    const L=_luList(),byK={};L.forEach(x=>byK[x.s+':'+x.id]=x);
+    const nl=order.map(k=>byK[k]).filter(Boolean).concat(L.filter(x=>order.indexOf(x.s+':'+x.id)<0));
+    if(JSON.stringify(nl)!==JSON.stringify(L))_luSet(nl);_luRefresh();};
+  document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+});
+// Focus: the lineup full screen
+function luFocusOpen(){if(!document.getElementById('lu-focus')){const d=document.createElement('div');d.id='lu-focus';document.body.appendChild(d);}_luAddOpen=false;_luFocusRender();}
+function luFocusClose(){document.getElementById('lu-focus')?.remove();}
+function _luNowCard(x,big){const ro=x.t.src==='omni';return`<div class="lu-nowc${big?' big':''}"><span class="lu-tag">Now</span><div class="lu-nowt">${_luTx(x.t)}</div>
+  <button class="lu-go${ro?' ro':''}" onclick="event.stopPropagation();luTick('${x.k}')">${ro?'Personal · tick it in Omni':'✓ Done, next'}</button></div>`;}
+function _luFocusRender(){
+  const f=document.getElementById('lu-focus');if(!f)return;const items=_luItems(),open=items.filter(x=>!x.t.done),dn=items.length-open.length;
+  let h=`<div class="luf-in"><div class="luf-h"><b>Lineup</b><span>${dn?'✓ '+dn+' done':''}</span><button class="lu-b" onclick="luFocusClose()" aria-label="Close">✕</button></div>`;
+  if(open.length){h+=_luNowCard(open[0],true);
+    if(open.length>1)h+=`<div class="lu-chain" data-lu="1" style="margin-top:22px">${open.slice(1).map((x,i)=>_luRow(x,i+1,false)).join('')}</div>`;}
+  else h+=`<div class="lu-empty" style="margin:2rem 0">${dn?'All done. ':''}Nothing lined up.</div>`;
+  h+=_luFixedHtml();
+  h+=`<button class="lu-fold" onclick="_luAddOpen=!_luAddOpen;_luFocusRender()">${_luAddOpen?'▾':'▸'} Add from your tasks</button>${_luAddOpen?`<div class="lu-restw">${_luRestHtml(items)}</div>`:''}</div>`;
+  f.innerHTML=h;
+}
+// Live: Off · Card · Big (the Lineup's Now card on top, the event on one line)
+function _luLiveMode(){try{const v=localStorage.getItem('work_lu_live');return v==='card'||v==='big'?v:'off';}catch(e){return'off';}}
+function luLiveCycle(){const m=_luLiveMode(),n=m==='off'?'card':m==='card'?'big':'off';try{localStorage.setItem('work_lu_live',n);}catch(e){}
+  showToastMsg(n==='off'?'Lineup hidden in Live':n==='card'?'Lineup card in Live':'Lineup big in Live','#495057');_luLiveKey='';_luLive();}
+function _luEvLine(){try{const c=amGetCtx();if(c&&c.label&&c.rem>0)return'Now: '+c.label+' · '+Math.ceil(c.rem)+' min left';
+  const n=amGetNext();if(n&&n.minUntil!=null)return'Next: '+n.label+' · '+n.st+' · in '+_luIn(n.minUntil*60);}catch(e){}return'';}
+function _luLive(){
+  const am=document.getElementById('am-body');if(!am)return;
+  let mode=_luLiveMode();const btn=document.getElementById('am-lu-btn');
+  if(btn){const t=mode==='off'?'Lineup':mode==='card'?'Lineup · card':'Lineup · big';if(btn.textContent!==t)btn.textContent=t;btn.classList.toggle('on',mode!=='off');}
+  const ut=!!_utGet();if(ut&&mode==='big')mode='card';   // your own timer keeps the big spot
+  const open=_luItems().filter(x=>!x.t.done);
+  const key=mode+'|'+ut+'|'+open.map(x=>x.k+(x.t.text||'')).join(',');
+  if(key!==_luLiveKey||(mode!=='off'&&!document.getElementById('live-lu'))){_luLiveKey=key;document.getElementById('live-lu')?.remove();
+    if(mode!=='off'){const d=document.createElement('div');d.id='live-lu';d.className='live-lu '+mode;
+      if(!open.length)d.innerHTML=`<div class="llu-l">Lineup</div><div class="llu-e">Nothing lined up. Tasks → Lineup.</div>`;
+      else if(mode==='big')d.innerHTML=`<div class="llu-ev"></div>${_luNowCard(open[0],true)}${open.slice(1,3).map((x,i)=>`<div class="llu-nx"><b>${i+2}</b>${_luTx(x.t)}</div>`).join('')}${open.length>3?`<div class="llu-more">+${open.length-3} more</div>`:''}`;
+      else d.innerHTML=`<div class="llu-l">Lineup</div><div class="llu-row"><div class="llu-t">${_luTx(open[0].t)}</div>${open[0].t.src==='omni'?'<span class="llu-ro">tick in Omni</span>':`<button onclick="event.stopPropagation();luTick('${open[0].k}')">✓ Done</button>`}</div>${open.length>1?`<div class="llu-then">then: ${open.slice(1,3).map(x=>_luE(_luPlain(x.t))).join(' → ')}${open.length>3?' …':''}</div>`:''}`;
+      const ref=document.getElementById('am-ut');if(ref)ref.insertAdjacentElement('afterend',d);else am.parentNode.insertBefore(d,am);}
+  }
+  const ev=document.querySelector('#live-lu .llu-ev');if(ev){const t=_luEvLine();if(ev.textContent!==t)ev.textContent=t;}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)_luPull();});
+setInterval(()=>{if(!document.hidden)_luPull();},20000);
+setTimeout(_luPull,3000);
+
 // ═══ YOUR OWN TIMER ═══ a countdown you start yourself (taxi ride, oven, a call…).
 // One at a time, synced across devices and apps (Omni reads the same record): shared_lists key
 // 'user_timer', items = [{id,label,start,end,set}] or [] when none. Teal + dashed + stopwatch, so it
@@ -42481,7 +42750,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v321';
+const APP_BUILD='v322';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
