@@ -438,6 +438,8 @@ input:focus,select:focus{border-color:var(--ink)}
 .wl-item.scheduled{border-left:3px solid var(--blu)}
 .wl-item.bought{opacity:.5;border-left:3px solid var(--grn-mid)}
 .wl-name{font-size:14px;font-weight:700;margin-bottom:2px}
+.wl-link{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:12.5px;font-weight:600;color:var(--blu);text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 9px;border:.5px solid var(--brd2);border-radius:8px;background:var(--surf)}
+.wl-details{margin-top:6px;font-size:12.5px;color:var(--ink2);white-space:pre-wrap;word-break:break-word;line-height:1.45}
 .wl-meta{font-size:11px;color:var(--ink3);display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:3px}
 .wl-amount{font-size:16px;font-weight:700;font-family:var(--mono);letter-spacing:-.03em}
 .wl-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
@@ -873,6 +875,8 @@ body.on-log:not(.log-banners-open) #finance-banner,body.on-log:not(.log-banners-
       </div>
     </div>
     <div class="ig"><label>Note (optional)</label><input type="text" id="wl-note-inp" placeholder="e.g. from Taobao"/></div>
+    <div class="ig"><label>Link (optional)</label><input type="url" inputmode="url" id="wl-url-inp" placeholder="Paste the product link or share text"/></div>
+    <div class="ig"><label>Details (optional)</label><textarea id="wl-details-inp" rows="3" placeholder="Size, colour, model, why you want it…" style="width:100%;resize:vertical;font:inherit;font-size:14px"></textarea></div>
     <div style="display:flex;gap:7px;margin-top:4px">
       <button class="btn btn-sm btn-p" onclick="wlAddItem()">Add to wishlist</button>
       <button class="btn btn-sm" onclick="wlToggleAddForm()">Cancel</button>
@@ -6897,14 +6901,29 @@ function wlToggleAddForm(){
   f.style.display=showing?'none':'block';
   if(!showing){setTimeout(function(){var n=document.getElementById('wl-name-inp');if(n)n.focus();},50);}
 }
+function wlCleanUrl(v){
+  // Accepts a bare link or app share text (e.g. Taobao) and keeps the first web link
+  v=String(v||'').trim();if(!v)return '';
+  var m=v.match(/https?:\/\/[^\s<>"'\u3000-\u303f\uff00-\uffef]+/i);
+  if(m)return m[0].replace(/[),.;!?]+$/,'');
+  if(/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v))return 'https://'+v;
+  return '';
+}
+function wlHost(u){try{return new URL(u).hostname.replace(/^www\./,'');}catch(e){return 'link';}}
 function wlAddItem(){
   var name=(document.getElementById('wl-name-inp').value||'').trim();
   var amount=parseFloat(document.getElementById('wl-amount-inp').value)||0;
   var currency=document.getElementById('wl-currency-inp').value||'RMB';
   var note=(document.getElementById('wl-note-inp').value||'').trim();
+  var urlRaw=(document.getElementById('wl-url-inp').value||'').trim(),url=wlCleanUrl(urlRaw);
+  var details=(document.getElementById('wl-details-inp').value||'').trim();
   if(!name)return alert('Enter an item name.');
   if(!amount)return alert('Enter an amount.');
-  wishlistItems.push({id:'w'+Date.now(),name:name,amount:amount,currency:currency,note:note,scheduledYr:null,scheduledMo:null,bought:false,addedDate:todayStr()});
+  if(urlRaw&&!url)return alert('That link doesn\u2019t look like a web address.');
+  var nw={id:'w'+Date.now(),name:name,amount:amount,currency:currency,note:note,scheduledYr:null,scheduledMo:null,bought:false,addedDate:todayStr()};
+  if(url)nw.url=url;if(details)nw.details=details;
+  wishlistItems.push(nw);
+  document.getElementById('wl-url-inp').value='';document.getElementById('wl-details-inp').value='';
   document.getElementById('wl-name-inp').value='';
   document.getElementById('wl-amount-inp').value='';
   document.getElementById('wl-note-inp').value='';
@@ -6973,6 +6992,8 @@ function wlEdit(id){
     '</select></div>'+
   '</div>'+
   '<div class="ig"><label>Note</label><input type="text" id="wl-edit-note-'+id+'" value="'+(w.note||'').replace(/"/g,'&quot;')+'"/></div>'+
+  '<div class="ig"><label>Link</label><input type="url" inputmode="url" id="wl-edit-url-'+id+'" value="'+escHtml(w.url||'')+'" placeholder="Paste the product link or share text"/></div>'+
+  '<div class="ig"><label>Details</label><textarea id="wl-edit-details-'+id+'" rows="3" style="width:100%;resize:vertical;font:inherit;font-size:14px" placeholder="Size, colour, model, why you want it\u2026">'+escHtml(w.details||'')+'</textarea></div>'+
   '<div style="display:flex;gap:7px;margin-top:4px">'+
     '<button class="btn btn-sm btn-p" onclick="wlSaveEdit(\''+id+'\')">Save</button>'+
     '<button class="btn btn-sm" onclick="wlEdit(\''+id+'\')">Cancel</button>'+
@@ -6986,9 +7007,14 @@ function wlSaveEdit(id){
   var amount=parseFloat(document.getElementById('wl-edit-amt-'+id).value)||0;
   var currency=document.getElementById('wl-edit-cur-'+id).value||w.currency;
   var note=(document.getElementById('wl-edit-note-'+id).value||'').trim();
+  var urlRaw=(document.getElementById('wl-edit-url-'+id).value||'').trim(),url=wlCleanUrl(urlRaw);
+  var details=(document.getElementById('wl-edit-details-'+id).value||'').trim();
   if(!name)return alert('Name cannot be empty.');
   if(!amount)return alert('Amount cannot be zero.');
+  if(urlRaw&&!url)return alert('That link doesn\u2019t look like a web address.');
   w.name=name;w.amount=amount;w.currency=currency;w.note=note;
+  if(url)w.url=url;else delete w.url;
+  if(details)w.details=details;else delete w.details;
   autosave();renderWishlist();
   if(currentPage==='commitments')renderCommitments();
   if(currentPage==='projection')renderProjection();
@@ -7044,13 +7070,15 @@ function renderWishlist(){
     var schedStr=w.scheduledYr?'<span class="wl-sched-badge">📅 '+MNAMES[w.scheduledMo-1]+' '+w.scheduledYr+'</span>':'';
     var boughtBadge=w.bought?'<span class="wl-bought-badge">✓ Bought</span>':'';
     card.innerHTML='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">'+
-      '<div><div class="wl-name">'+w.name+'</div>'+
+      '<div style="min-width:0"><div class="wl-name">'+escHtml(w.name)+'</div>'+
         '<div class="wl-meta">'+
           '<span class="wl-amount">'+amtStr+'</span>'+
-          (w.note?'<span>'+w.note+'</span>':'')+
+          (w.note?'<span>'+escHtml(w.note)+'</span>':'')+
           (w.currency==='RMB'?'<span>BOC</span>':'<span>Arab Bank</span>')+
           schedStr+boughtBadge+
         '</div>'+
+        (w.details?'<div class="wl-details">'+escHtml(w.details)+'</div>':'')+
+        (w.url?'<a class="wl-link" href="'+escHtml(w.url)+'" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">\uD83D\uDD17 Open on '+escHtml(wlHost(w.url))+'</a>':'')+
       '</div>'+
       '<div style="display:flex;gap:5px;flex-shrink:0">'+
         '<button class="btn btn-xs" onclick="wlEdit(\''+w.id+'\')">Edit</button>'+
