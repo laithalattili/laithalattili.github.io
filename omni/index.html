@@ -7707,20 +7707,28 @@ async function savePersonalSlot(){
     travel_mins,
     app_link:document.getElementById('ps-app-link')?.value||null,
   };
-  console.log('Saving personal slot:',JSON.stringify(row));
+  // Close at once (no waiting on the network), and only once even if Save is tapped twice
+  if(window._psSaving)return;window._psSaving=true;setTimeout(()=>{window._psSaving=false;},1500);
+  const editId=_editingPsId,tmpId='tmp_'+Date.now(),before=PERSONAL_SLOTS.slice();
+  if(editId)PERSONAL_SLOTS=PERSONAL_SLOTS.map(p=>p.id===editId?{...p,...row}:p);
+  else PERSONAL_SLOTS.push({...row,id:tmpId});
+  closePersonalSlotModal();renderDay();
+  showToast('Saved ✓ · '+_psWhere(row),4000);
   try{
-    if(_editingPsId){
-      await supaFrom('omni_personal_slots').update(row).eq('id',_editingPsId);
-      PERSONAL_SLOTS=PERSONAL_SLOTS.map(p=>p.id===_editingPsId?{...p,...row}:p);
-    }else{
-      const{data}=await supaFrom('omni_personal_slots').insert(row).select().single();
-      console.log('Saved personal slot:',JSON.stringify(data));
-      if(data)PERSONAL_SLOTS.push(data);
-    }
-    closePersonalSlotModal();
-    renderDay();
-    showToast('Saved ✓');
-  }catch(e){showToast('Save failed');console.error(e);}
+    if(editId){const{error}=await supaFrom('omni_personal_slots').update(row).eq('id',editId);if(error)throw error;}
+    else{const{data,error}=await supaFrom('omni_personal_slots').insert(row).select().single();if(error)throw error;
+      PERSONAL_SLOTS=PERSONAL_SLOTS.map(p=>p.id===tmpId?data:p);}
+  }catch(e){PERSONAL_SLOTS=before;try{renderDay();}catch(x){}showToast('Couldn’t save “'+title+'” · check the connection and try again',5000);console.error(e);}
+}
+// where a saved event shows, in words
+function _psWhere(r){
+  const t=(r.start_time||'')+(r.end_time?'–'+r.end_time:''),td=todayStr();
+  if(r.recurrence==='weekly')return'every '+(r.day_of_week||'week')+' '+t;
+  if(r.recurrence==='daily')return'every day '+t;
+  if(!r.date)return t;
+  const now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  if(r.date===td)return'today '+t+((r.end_time||r.start_time)<=hm?' · it has passed, so it’s under “past slots” at the top of the timetable':'');
+  return new Date(r.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' '+t;
 }
 async function deletePersonalSlot(){
   if(!_editingPsId)return;
