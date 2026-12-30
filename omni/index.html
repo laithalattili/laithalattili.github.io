@@ -1318,6 +1318,15 @@ body.chd-on #toast{z-index:8200}
 .lu-top:empty{display:none}
 .lu-rest{background:var(--bg)!important}
 .lu-addn{flex:none;font:700 11px/1 system-ui,sans-serif;color:#e8590c;border:1px solid #e8590c;border-radius:999px;padding:5px 8px}
+
+.lu-rl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lu-seg{margin-left:auto;display:inline-flex;border:1px solid var(--bd2);border-radius:8px;overflow:hidden}
+.lu-seg button{min-height:32px;padding:0 10px;border:none;background:none;color:var(--tx3);font:700 11.5px/1 system-ui,sans-serif;cursor:pointer}
+.lu-seg button.on{background:var(--tx);color:var(--bg)}
+.lu-sl{font-size:11px;font-weight:700;color:var(--tx4);text-transform:uppercase;letter-spacing:.06em;margin:10px 0 4px}
+.lu-pr{flex:none;display:inline-flex;gap:2px;align-items:center}
+.lu-pr i{width:6px;height:6px;border-radius:50%;background:#f76707}
+.lu-pr.p3 i{background:#e03131}.lu-pr.p1 i{background:#f59f00}
 #oiq-badge{position:fixed;left:10px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:9000;border:none;border-radius:16px;min-height:32px;padding:0 12px;background:#b45309;color:#fff;font:700 12px/1 system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer}
 </style>
 </head>
@@ -10129,14 +10138,31 @@ function _luIn(sec){const m=Math.max(1,Math.round(sec/60));return m<60?m+' min':
 function _luRow(x,i,now){const k=x.k,t=x.t;
   return`<div class="lu-row${now?' now':''}${t.done?' done':''}" data-k="${k}">
     <button class="lu-n" onclick="luTick('${k}')" title="${t.done?'Not done':'Done'}" aria-label="${t.done?'Mark not done':'Mark done'}">${t.done?'✓':i+1}</button>
-    ${_luSrcHtml(t)}<div class="lu-tx">${now?'<span class="lu-tag">Now</span>':''}${_luTx(t)}</div>
+    ${_luSrcHtml(t)}<div class="lu-tx">${now?'<span class="lu-tag">Now</span>':''}${_luTx(t)}</div>${t.done?'':_luDots(_luPrio(t))}
     ${t.done?'':`${now?'':`<button class="lu-b" onclick="luFront('${k}')" title="Do this now" aria-label="Do this now">${_LU_FRONT}</button>`}<button class="lu-b" onclick="luRemove('${k}')" title="Take out of the lineup" aria-label="Take out">✕</button><span class="lu-grip" title="Drag to reorder" aria-hidden="true">⋮⋮</span>`}</div>`;}
+// priority (0–3) of a lineup task: Omni's own, or Work's (per week for recurring Work tasks)
+function _luPrio(t){
+  try{if(t.src!=='work')return _prioGet(t._t,_luDay())||0;
+    const w=t._t||{};if(w.scope==='recurring'){const d=new Date(_luDay()+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return(w.prioBy&&w.prioBy[_ld(d)])||0;}
+    return w.prio||0;}catch(e){return 0;}
+}
+function _luDots(n){return n?`<span class="lu-pr p${n}" title="Priority ${n}">${'<i></i>'.repeat(n)}</span>`:'';}
+// which tasks the "tap to add" list shows: all · personal · work (this device)
+function _luShow(){try{const v=localStorage.getItem('omni_lu_show');return v==='p'||v==='w'?v:'all';}catch(e){return'all';}}
+function luShow(v){try{localStorage.setItem('omni_lu_show',v);}catch(e){}_luRefresh();}
 function _luRestHtml(items){
-  const inSet=new Set(items.map(x=>x.k)),rest=_luCands().filter(t=>!t.done&&!inSet.has(_luK(t)));
-  if(!rest.length)return items.length?'':'<div class="lu-empty">No tasks today. Add some with ＋.</div>';
+  const inSet=new Set(items.map(x=>x.k)),show=_luShow();
+  const all=_luCands().filter(t=>!t.done&&!inSet.has(_luK(t)));
+  const C=_luCands(),hasW=C.some(t=>t.src==='work'),hasP=C.some(t=>t.src!=='work');   // keep the switch even when one side is all lined up
+  const rest=all.filter(t=>show==='all'||(show==='w')===(t.src==='work'));
   const nx=items.filter(x=>!x.t.done).length+1;
-  return`<div class="lu-rl">${items.length?'Not in the lineup':'Your tasks'} · tap to add as <b>${nx}</b></div>`+
-    rest.map(t=>`<button class="lu-rest" onclick="luAdd('${_luK(t)}')">${_luSrcHtml(t)}<span class="lu-tx">${_luTx(t)}</span><span class="lu-addn">＋ ${nx}</span></button>`).join('');
+  const seg=hasW&&hasP?`<span class="lu-seg">${[['all','All'],['p','Personal'],['w','Work']].map(([k,l])=>`<button class="${show===k?'on':''}" onclick="luShow('${k}')">${l}</button>`).join('')}</span>`:'';
+  let h=`<div class="lu-rl"><span>${items.length?'Not in the lineup':'Your tasks'} · tap to add as <b>${nx}</b></span>${seg}</div>`;
+  if(!rest.length)return h+'<div class="lu-empty">'+(all.length?'All of these are in the lineup.':items.length?'Everything is in the lineup.':'No tasks today. Add some with ＋.')+'</div>';
+  const P=rest.map((t,n)=>({t,n,p:_luPrio(t)}));
+  const row=x=>`<button class="lu-rest" onclick="luAdd('${_luK(x.t)}')">${_luSrcHtml(x.t)}<span class="lu-tx">${_luTx(x.t)}</span>${_luDots(x.p)}<span class="lu-addn">＋ ${nx}</span></button>`;
+  const sec=(lbl,L)=>L.length?`<div class="lu-sl">${lbl}</div>`+L.map(row).join(''):'';
+  return h+sec('Priority',P.filter(x=>x.p).sort((a,b)=>b.p-a.p||a.n-b.n))+sec('Today',P.filter(x=>!x.p&&x.t.tier!==3))+sec('Sticky',P.filter(x=>!x.p&&x.t.tier===3));
 }
 function _luSectionHtml(){
   const items=_luItems(),open=items.filter(x=>!x.t.done),dn=items.filter(x=>x.t.done);
