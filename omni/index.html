@@ -1307,6 +1307,17 @@ body.chd-on #toast{z-index:8200}
 .live-lu.big .lu-go{border:none;background:#e8590c;color:#fff;min-height:46px;border-radius:10px;font-size:15px}
 .live-lu .llu-nx{display:flex;gap:10px;align-items:baseline;font-size:14px;color:#d8ccbb;padding:7px 4px;border-bottom:1px solid #2a241c}.live-lu .llu-nx b{color:#8a7a68;font-size:12px}
 .live-lu .llu-more{font-size:12px;color:#8a7a68;padding:6px 4px}
+
+.lu-hd{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:8px;border-radius:10px;background:#e8590c;color:#fff}
+.lu-hd b{font-size:14px}.lu-hd span{font-size:12px;opacity:.9}
+.lu-hd .lu-focus{color:#fff;margin-left:auto}
+.lu-start{border:2px dashed #e8590c;border-radius:12px;padding:12px;text-align:center;font-size:13px;color:var(--tx2,var(--tx));line-height:1.5;margin-bottom:10px;background:rgba(232,89,12,.06)}
+.lu-slots{display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:6px}
+.lu-slots i{font-style:normal;width:26px;height:26px;border-radius:50%;border:1.5px dashed #e8590c;color:#e8590c;font:700 12px/23px system-ui,sans-serif}
+.lu-slots em{font-style:normal;color:#e8590c}
+.lu-top:empty{display:none}
+.lu-rest{background:var(--bg)!important}
+.lu-addn{flex:none;font:700 11px/1 system-ui,sans-serif;color:#e8590c;border:1px solid #e8590c;border-radius:999px;padding:5px 8px}
 #oiq-badge{position:fixed;left:10px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:9000;border:none;border-radius:16px;min-height:32px;padding:0 12px;background:#b45309;color:#fff;font:700 12px/1 system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer}
 </style>
 </head>
@@ -4380,13 +4391,16 @@ function _awEdReset(){if(!confirm('Put the action words back to the standard eig
 // prioOn = {'YYYY-MM-DD': 1..3} for tasks that come back (weekly, day-name, ongoing): one day at a time.
 // (Work keys its own per-occurrence prioBy by the week's Monday; a separate name keeps the two apart.)
 function _prioPerDay(t){const tier=t.tier||1;return tier===3||(tier===1&&(t.recurring||!t.date));}
-function _prioGet(t,ds){if(!t)return 0;return _prioPerDay(t)?((t.prioOn&&t.prioOn[ds])||0):(t.prio||0);}
+function _prioGet(t,ds){if(!t)return 0;
+  if((t.tier||1)===3){const o=t.prioOn||{};if(ds in o)return o[ds]||0;let k=null;for(const x in o)if(x<=ds&&(!k||x>k))k=x;return k?(o[k]||0):(t.prio||0);}   // Sticky: the latest priority on or before this day
+  return _prioPerDay(t)?((t.prioOn&&t.prioOn[ds])||0):(t.prio||0);}
 function _prioSet(t,ds,n){
   if(_prioPerDay(t)){
     t.prioOn=t.prioOn||{};
-    if(n)t.prioOn[ds]=n;else delete t.prioOn[ds];
+    if((t.tier||1)===3){t.prioOn[ds]=n||0;}   // Sticky: a cleared priority is kept as 0 so it doesn't come back from an earlier day
+    else if(n)t.prioOn[ds]=n;else delete t.prioOn[ds];
     const ks=Object.keys(t.prioOn).sort();while(ks.length>30)delete t.prioOn[ks.shift()];   // keep the newest 30 days
-    if(!Object.keys(t.prioOn).length)delete t.prioOn;
+    if(!Object.keys(t.prioOn).length||Object.values(t.prioOn).every(v=>!v)&&(t.tier||1)!==3)delete t.prioOn;
   }else{if(n)t.prio=n;else delete t.prio;}
 }
 function _prioBtnHtml(n){return n?'<i></i>'.repeat(n):'<i></i>';}
@@ -10112,12 +10126,15 @@ function _luRow(x,i,now){const k=x.k,t=x.t;
 function _luRestHtml(items){
   const inSet=new Set(items.map(x=>x.k)),rest=_luCands().filter(t=>!t.done&&!inSet.has(_luK(t)));
   if(!rest.length)return items.length?'':'<div class="lu-empty">No tasks today. Add some with ＋.</div>';
-  return`<div class="lu-rl">${items.length?'Not in the lineup · tap to add as '+(items.filter(x=>!x.t.done).length+1):'Tap tasks in the order you’ll do them'}</div>`+
-    rest.map(t=>`<button class="lu-rest" onclick="luAdd('${_luK(t)}')"><span class="lu-plus">＋</span>${_luSrcHtml(t)}<span class="lu-tx">${_luTx(t)}</span></button>`).join('');
+  const nx=items.filter(x=>!x.t.done).length+1;
+  return`<div class="lu-rl">${items.length?'Not in the lineup':'Your tasks'} · tap to add as <b>${nx}</b></div>`+
+    rest.map(t=>`<button class="lu-rest" onclick="luAdd('${_luK(t)}')">${_luSrcHtml(t)}<span class="lu-tx">${_luTx(t)}</span><span class="lu-addn">＋ ${nx}</span></button>`).join('');
 }
 function _luSectionHtml(){
   const items=_luItems(),open=items.filter(x=>!x.t.done),dn=items.filter(x=>x.t.done);
-  let h=`<div class="lu-top">${_luFixedHtml()}${open.length?'<button class="lu-focus" onclick="luFocusOpen()">Focus ⤢</button>':''}</div>`;
+  let h=`<div class="lu-hd"><b>Lineup</b><span>${open.length?open.length+' to go'+(dn.length?' · '+dn.length+' done':''):dn.length?'All done':'today’s running order'}</span>${open.length?'<button class="lu-focus" onclick="luFocusOpen()">Focus ⤢</button>':''}</div>`;
+  if(!items.length)h+=`<div class="lu-start"><div class="lu-slots"><i>1</i><em>→</em><i>2</i><em>→</em><i>3</i></div>Tap tasks below in the order you’ll do them.<br>The first one becomes <b>Now</b>. Clears at ${String(_luEndH()).padStart(2,'0')}:00.</div>`;
+  h+=`<div class="lu-top">${_luFixedHtml()}</div>`;
   if(dn.length)h+=`<button class="lu-fold" onclick="_luDoneOpen=!_luDoneOpen;_luRefresh()">${_luDoneOpen?'▾':'▸'} ✓ ${dn.length} done</button>${_luDoneOpen?`<div class="lu-chain">${dn.map((x,i)=>_luRow(x,i,false)).join('')}</div>`:''}`;
   if(open.length)h+=`<div class="lu-chain" data-lu="1">${open.map((x,i)=>_luRow(x,i,i===0)).join('')}</div>`;
   h+=`<div class="lu-restw">${_luRestHtml(items)}</div>`;
