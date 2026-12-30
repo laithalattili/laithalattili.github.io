@@ -90,6 +90,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f2f5;min-heigh
 .lu-dot{flex:none;width:8px;height:8px;border-radius:50%}
 .lu-pin{flex:none;color:#f59f00;display:inline-flex}
 .lu-hab{flex:none;color:#0ca678;display:inline-flex}
+.lu-ro{margin-left:7px;font-size:11px;font-weight:600;color:#adb5bd;white-space:nowrap}
 .lu-pr{flex:none;display:inline-flex;gap:2px;margin-right:2px}.lu-pr i{width:6px;height:6px;border-radius:50%;background:#e03131}.lu-pr.p1 i{background:#f59f00}.lu-pr.p2 i{background:#f76707}
 .lu-b{flex:none;min-width:32px;min-height:32px;border:none;background:none;color:#adb5bd;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .lu-b:hover{color:#212529}
@@ -39130,8 +39131,8 @@ function _luFixedHtml(){
 }
 function _luRow(x,i,now){const k=x.k,t=x.t,ro=t.src!=='work';
   return`<div class="lu-row${now?' now':''}${t.done?' done':''}" data-k="${k}">
-    <button class="lu-n${ro?' ro':''}" onclick="luTick('${k}')" title="${ro?'Personal task: tick it in Omni':t.done?'Not done':'Done'}" aria-label="${ro?'Tick in Omni':t.done?'Mark not done':'Mark done'}">${t.done?'✓':i+1}</button>
-    ${_luSrcHtml(t)}<div class="lu-tx">${now?'<span class="lu-tag">Now</span>':''}${_luTx(t)}</div>${t.done?'':_luDots(_luPrio(t))}
+    <button class="lu-n${ro?' ro':''}" onclick="luTick('${k}')" title="${t.src==='lhab'?'Habit: tick it in Omni':ro?'Personal task: tick it in Omni':t.done?'Not done':'Done'}" aria-label="${ro?'Tick in Omni':t.done?'Mark not done':'Mark done'}">${t.done?'✓':i+1}</button>
+    ${_luSrcHtml(t)}<div class="lu-tx">${now?'<span class="lu-tag">Now</span>':''}${_luTx(t)}${t.src==='lhab'?'<span class="lu-ro">tick in Omni</span>':''}</div>${t.done?'':_luDots(_luPrio(t))}
     ${t.done?'':`${now?'':`<button class="lu-b" onclick="luFront('${k}')" title="Do this now" aria-label="Do this now">${_LU_FRONT}</button>`}<button class="lu-b" onclick="luRemove('${k}')" title="Take out of the lineup" aria-label="Take out">✕</button><span class="lu-grip" title="Drag to reorder" aria-hidden="true">⋮⋮</span>`}</div>`;}
 // which tasks the "tap to add" list shows: all · personal · work (remembered on this device)
 function _luShow(){try{const v=localStorage.getItem('work_lu_show');return v==='p'||v==='w'?v:'all';}catch(e){return'all';}}
@@ -39205,7 +39206,7 @@ document.addEventListener('pointerdown',e=>{
 function luFocusOpen(){if(!document.getElementById('lu-focus')){const d=document.createElement('div');d.id='lu-focus';document.body.appendChild(d);}_luAddOpen=false;_luFocusRender();}
 function luFocusClose(){document.getElementById('lu-focus')?.remove();}
 function _luNowCard(x,big){const ro=x.t.src!=='work';return`<div class="lu-nowc${big?' big':''}"><span class="lu-tag">Now</span><div class="lu-nowt">${_luTx(x.t)}</div>
-  <button class="lu-go${ro?' ro':''}" onclick="event.stopPropagation();luTick('${x.k}')">${ro?'Personal · tick it in Omni':'✓ Done, next'}</button></div>`;}
+  <button class="lu-go${ro?' ro':''}" onclick="event.stopPropagation();luTick('${x.k}')">${x.t.src==='lhab'?'Habit · tick it in Omni':ro?'Personal · tick it in Omni':'✓ Done, next'}</button></div>`;}
 function _luFocusRender(){
   const f=document.getElementById('lu-focus');if(!f)return;const items=_luItems(),open=items.filter(x=>!x.t.done),dn=items.length-open.length;
   let h=`<div class="luf-in"><div class="luf-h"><b>Lineup</b><span>${dn?'✓ '+dn+' done':''}</span><button class="lu-b" onclick="luFocusClose()" aria-label="Close">✕</button></div>`;
@@ -42755,7 +42756,7 @@ function initActiveMode(){
 <script>
 // Visible build number — must match the service worker's CACHE_NAME version.
 // Lets anyone confirm at a glance which build a device is actually running.
-const APP_BUILD='v322';
+const APP_BUILD='v323';
 try{document.getElementById('app-build-tag').textContent='build '+APP_BUILD;console.log('LA Work '+APP_BUILD);}catch(e){}
 </script>
 
